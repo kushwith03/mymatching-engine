@@ -1,0 +1,71 @@
+import { Response, NextFunction } from 'express';
+import { StatusCodes } from 'http-status-codes';
+import * as participationService from './participation.service.js';
+import { AuthRequest } from '../../middleware/auth.js';
+
+export const joinActivity = async (req: AuthRequest, res: Response, next: NextFunction) => {
+  try {
+    const participation = await participationService.createJoinRequest({
+      activity_id: req.params.id as string,
+      user_id: req.user!.id,
+      message: req.body.message,
+    });
+    res.status(StatusCodes.CREATED).json({ participation });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const listParticipants = async (req: AuthRequest, res: Response, next: NextFunction) => {
+  try {
+    const participants = await participationService.listByActivity(req.params.id as string);
+    res.status(StatusCodes.OK).json({ participants });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const getMyStatus = async (req: AuthRequest, res: Response, next: NextFunction) => {
+  try {
+    const participation = await participationService.findByActivityAndUser(req.params.id as string, req.user!.id);
+    res.status(StatusCodes.OK).json({ participation });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const approveParticipation = async (req: AuthRequest, res: Response, next: NextFunction) => {
+  try {
+    const participation = await participationService.transitionStatus(req.params.id as string, 'APPROVED', req.user!.id);
+    res.status(StatusCodes.OK).json({ participation });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const rejectParticipation = async (req: AuthRequest, res: Response, next: NextFunction) => {
+  try {
+    const participation = await participationService.transitionStatus(req.params.id as string, 'REJECTED', req.user!.id);
+    res.status(StatusCodes.OK).json({ participation });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const waitlistParticipation = async (req: AuthRequest, res: Response, next: NextFunction) => {
+  try {
+    const participation = await participationService.transitionStatus(req.params.id as string, 'WAITLISTED', req.user!.id);
+    res.status(StatusCodes.OK).json({ participation });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const cancelParticipation = async (req: AuthRequest, res: Response, next: NextFunction) => {
+  try {
+    const participation = await participationService.transitionStatus(req.params.id as string, 'CANCELLED', req.user!.id);
+    res.status(StatusCodes.OK).json({ participation });
+  } catch (error) {
+    next(error);
+  }
+};
