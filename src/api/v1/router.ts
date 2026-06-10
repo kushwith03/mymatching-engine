@@ -5,6 +5,7 @@ import activityRoutes from '../../modules/activity/activity.routes.js';
 import participationRoutes, { activityParticipationRoutes } from '../../modules/participation/participation.routes.js';
 import trustRoutes from '../../modules/trust/trust.routes.js';
 import attendanceRoutes, { activityAttendanceRoutes } from '../../modules/attendance/attendance.routes.js';
+import { userRouter as reviewUserRouter, reviewRouter as reviewManagementRouter, activityReviewRoutes } from '../../modules/review/review.routes.js';
 
 const router = Router();
 
@@ -17,11 +18,16 @@ router.use('/activities', activityRoutes);
 router.use('/participations', participationRoutes);
 router.use('/trust', trustRoutes);
 router.use('/attendance', attendanceRoutes);
+router.use('/users', reviewUserRouter);
+router.use('/reviews', reviewManagementRouter);
 
 // Nest participation routes under activities
 activityRoutes.use('/:id', activityParticipationRoutes);
 
 // Nest attendance routes under activities
 activityRoutes.use('/:id/attendance', activityAttendanceRoutes);
+
+// Nest review routes under activities
+activityRoutes.use('/:id/reviews', activityReviewRoutes);
 
 export default router;

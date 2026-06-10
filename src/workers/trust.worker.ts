@@ -1,6 +1,7 @@
 import { Queue, Worker, Job } from 'bullmq';
 import { Redis } from 'ioredis';
 import * as trustOutcomeService from '../modules/trust/trust.outcome.service.js';
+import * as reviewService from '../modules/review/review.service.js';
 import logger from '../utils/logger.js';
 
 const connection = new Redis(process.env.REDIS_URL || 'redis://localhost:6379', {
@@ -17,6 +18,12 @@ export const startTrustWorker = () => {
         const { activityId } = job.data;
         logger.info(`Worker: Processing outcomes for activity ${activityId}`);
         await trustOutcomeService.processActivityOutcomes(activityId);
+      }
+
+      if (job.name === 'release-review-visibility') {
+        const { reviewId } = job.data;
+        logger.info(`Worker: Releasing visibility for review ${reviewId}`);
+        await reviewService.releaseVisibility(reviewId);
       }
     },
     { connection: connection as any }
