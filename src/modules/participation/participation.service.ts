@@ -1,6 +1,7 @@
 import db from '../../database/knex.js';
 import { Participation, ParticipationStatus, PARTICIPATION_VALID_TRANSITIONS } from './participation.types.js';
 import * as activityService from '../activity/activity.service.js';
+import * as attendanceService from '../attendance/attendance.service.js';
 
 export interface JoinRequestDTO {
   activity_id: string;
@@ -139,6 +140,11 @@ export const transitionStatus = async (id: string, newStatus: ParticipationStatu
       .returning('*');
 
     await updateCounters(activity.id, trx);
+
+    // Create initial attendance record if approved
+    if (newStatus === 'APPROVED') {
+      await attendanceService.createInitialRecord(activity.id, p.user_id);
+    }
 
     return updated;
   });
