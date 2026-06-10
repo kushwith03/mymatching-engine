@@ -3,6 +3,7 @@ import { Participation, ParticipationStatus, PARTICIPATION_VALID_TRANSITIONS } f
 import * as activityService from '../activity/activity.service.js';
 import * as attendanceService from '../attendance/attendance.service.js';
 import * as trustOutcomeService from '../trust/trust.outcome.service.js';
+import * as restrictionService from '../trust/trust.restriction.service.js';
 
 export interface JoinRequestDTO {
   activity_id: string;
@@ -11,6 +12,12 @@ export interface JoinRequestDTO {
 }
 
 export const createJoinRequest = async (data: JoinRequestDTO): Promise<Participation> => {
+  // Check for active restrictions (CRITICAL FIX)
+  const restrictions = await restrictionService.getActiveRestrictions(data.user_id);
+  if (restrictions.length > 0) {
+    throw new Error(`Account Restricted: ${restrictions[0].reason}`);
+  }
+
   return await db.transaction(async (trx) => {
     const activity = await activityService.findById(data.activity_id);
     if (!activity) throw new Error('Activity not found');

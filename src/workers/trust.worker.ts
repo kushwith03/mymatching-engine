@@ -2,6 +2,7 @@ import { Queue, Worker, Job } from 'bullmq';
 import { Redis } from 'ioredis';
 import * as trustOutcomeService from '../modules/trust/trust.outcome.service.js';
 import * as reviewService from '../modules/review/review.service.js';
+import * as activityService from '../modules/activity/activity.service.js';
 import logger from '../utils/logger.js';
 
 const connection = new Redis(process.env.REDIS_URL || 'redis://localhost:6379', {
@@ -25,9 +26,19 @@ export const startTrustWorker = () => {
         logger.info(`Worker: Releasing visibility for review ${reviewId}`);
         await reviewService.releaseVisibility(reviewId);
       }
+
+      if (job.name === 'auto-complete-activities') {
+        logger.info('Worker: Running auto-completion sweep');
+        await activityService.processAutoCompletion();
+      }
     },
     { connection: connection as any }
   );
+
+  // Schedule auto-completion every 30 minutes
+  trustQueue.add('auto-complete-activities', {}, {
+    repeat: { every: 30 * 60 * 1000 },
+  });
 
   worker.on('completed', (job) => {
     logger.info(`Worker: Job ${job.id} completed`);

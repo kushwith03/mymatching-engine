@@ -97,6 +97,24 @@ export const softDelete = async (id: string, hostId?: string): Promise<void> => 
   if (count === 0 && hostId) throw new Error('Unauthorized or activity not found');
 };
 
+export const processAutoCompletion = async () => {
+  const bufferHours = 2; // Configurable buffer
+  const cutoff = new Date(Date.now() - bufferHours * 60 * 60 * 1000);
+
+  const activities = await db('activities')
+    .whereIn('status', ['OPEN', 'FULL'])
+    .where('end_time', '<', cutoff)
+    .whereNull('deleted_at');
+
+  for (const activity of activities) {
+    try {
+      await transitionStatus(activity.id, 'COMPLETED');
+    } catch (error) {
+      console.error(`Auto-completion failed for activity ${activity.id}:`, error);
+    }
+  }
+};
+
 export const listMarketplace = async (filters: ActivityFilters) => {
   const limit = filters.limit || 20;
   let query = db('activities')
@@ -113,21 +131,21 @@ export const listMarketplace = async (filters: ActivityFilters) => {
     .limit(limit);
 
   if (filters.category) {
-    query = query.where({ category: filters.category });
+    query = query.where({ 'activities.category': filters.category });
   }
 
   if (filters.status) {
-    query = query.where({ status: filters.status });
+    query = query.where({ 'activities.status': filters.status });
   } else {
-    query = query.whereIn('status', ['OPEN', 'FULL']);
+    query = query.whereIn('activities.status', ['OPEN', 'FULL']);
   }
 
   if (filters.start_date) {
-    query = query.where('start_time', '>=', filters.start_date);
+    query = query.where('activities.start_time', '>=', filters.start_date);
   }
 
   if (filters.end_date) {
-    query = query.where('start_time', '<=', filters.end_date);
+    query = query.where('activities.start_time', '<=', filters.end_date);
   }
 
   // Geospatial filtering
@@ -145,9 +163,9 @@ export const listMarketplace = async (filters: ActivityFilters) => {
   if (filters.cursor) {
     const [cursorTime, cursorId] = Buffer.from(filters.cursor, 'base64').toString().split('|');
     query = query.where((builder) => {
-      builder.where('start_time', '>', cursorTime)
+      builder.where('activities.start_time', '>', cursorTime)
         .orWhere((inner) => {
-          inner.where('start_time', '=', cursorTime).andWhere('id', '>', cursorId);
+          inner.where('activities.start_time', '=', cursorTime).andWhere('activities.id', '>', cursorId);
         });
     });
   }
