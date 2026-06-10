@@ -2,6 +2,7 @@ import db from '../../database/knex.js';
 import { Participation, ParticipationStatus, PARTICIPATION_VALID_TRANSITIONS } from './participation.types.js';
 import * as activityService from '../activity/activity.service.js';
 import * as attendanceService from '../attendance/attendance.service.js';
+import * as trustOutcomeService from '../trust/trust.outcome.service.js';
 
 export interface JoinRequestDTO {
   activity_id: string;
@@ -141,9 +142,13 @@ export const transitionStatus = async (id: string, newStatus: ParticipationStatu
 
     await updateCounters(activity.id, trx);
 
-    // Create initial attendance record if approved
+    // Handle Trust Impacts
     if (newStatus === 'APPROVED') {
       await attendanceService.createInitialRecord(activity.id, p.user_id);
+    }
+
+    if (newStatus === 'CANCELLED') {
+      await trustOutcomeService.handleCancellation(activity.id, p.user_id, trx);
     }
 
     return updated;

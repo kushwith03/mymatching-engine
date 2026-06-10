@@ -15,8 +15,20 @@ export enum TrustTier {
   ELITE_MEMBER = 'ELITE_MEMBER',
 }
 
+export enum AttendanceOutcome {
+  ATTENDED = 'ATTENDED',
+  NO_SHOW = 'NO_SHOW',
+  CANCELLED_EARLY = 'CANCELLED_EARLY',
+  CANCELLED_LATE = 'CANCELLED_LATE',
+}
+
+export enum RestrictionType {
+  NO_SHOW_BAN = 'NO_SHOW_BAN',
+  REPUTATION_RESTRICTION = 'REPUTATION_RESTRICTION',
+}
+
 export const TRUST_CONFIG = {
-  DEFAULT_SCORE: 4.0, // New users start here
+  DEFAULT_SCORE: 4.0,
   TIERS: {
     [TrustTier.NEW_MEMBER]: { minActivities: 0, minScore: 0 },
     [TrustTier.RELIABLE_MEMBER]: { minActivities: 3, minScore: 4.0 },
@@ -29,7 +41,9 @@ export const TRUST_CONFIG = {
     [TrustEventType.LATE_CANCELLATION]: -0.5,
     [TrustEventType.NO_SHOW]: -1.0,
     [TrustEventType.ATTENDANCE_CONFIRMED]: 0.05,
-  }
+  },
+  CANCELLATION_THRESHOLD_HOURS: 2, // 2 hours before start
+  NO_SHOW_BAN_DURATION_HOURS: 24, // 24 hours
 };
 
 export interface TrustHistoryEntry {

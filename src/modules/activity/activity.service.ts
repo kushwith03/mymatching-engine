@@ -1,5 +1,6 @@
 import db from '../../database/knex.js';
 import { Activity, ActivityStatus, VALID_TRANSITIONS } from './activity.types.js';
+import { trustQueue } from '../../workers/trust.worker.js';
 
 export interface CreateActivityDTO {
   host_id: string;
@@ -72,7 +73,13 @@ export const transitionStatus = async (id: string, newStatus: ActivityStatus): P
     throw new Error(`Invalid status transition from ${activity.status} to ${newStatus}`);
   }
 
-  return update(id, { status: newStatus });
+  const updated = await update(id, { status: newStatus });
+
+  if (newStatus === 'COMPLETED') {
+    await trustQueue.add('process-activity-outcomes', { activityId: id });
+  }
+
+  return updated;
 };
 
 export const softDelete = async (id: string): Promise<void> => {

@@ -1,0 +1,126 @@
+import db from '../../database/knex.js';
+import { AttendanceOutcome, TrustEventType, TRUST_CONFIG, RestrictionType } from './trust.types.js';
+import * as trustService from './trust.service.js';
+import * as restrictionService from './trust.restriction.service.js';
+
+export const processActivityOutcomes = async (activityId: string) => {
+  return await db.transaction(async (trx) => {
+    const activity = await trx('activities').where({ id: activityId }).first();
+    if (!activity) throw new Error('Activity not found');
+
+    // Only process if completed
+    if (activity.status !== 'COMPLETED') return;
+
+    // Get all approved participants
+    const participants = await trx('activity_participants')
+      .where({ activity_id: activityId, status: 'APPROVED' });
+
+    for (const p of participants) {
+      // Check for attendance record
+      const attendance = await trx('attendance')
+        .where({ activity_id: activityId, user_id: p.user_id })
+        .first();
+
+      const isPresent = attendance && (attendance.status === 'CHECKED_IN' || attendance.status === 'HOST_CONFIRMED');
+      
+      let outcome: AttendanceOutcome;
+      let pointsDelta = 0;
+      let eventType: TrustEventType | null = null;
+
+      if (isPresent) {
+        outcome = AttendanceOutcome.ATTENDED;
+        pointsDelta = TRUST_CONFIG.POINTS[TrustEventType.ACTIVITY_COMPLETED];
+        eventType = TrustEventType.ACTIVITY_COMPLETED;
+      } else {
+        outcome = AttendanceOutcome.NO_SHOW;
+        pointsDelta = TRUST_CONFIG.POINTS[TrustEventType.NO_SHOW];
+        eventType = TrustEventType.NO_SHOW;
+        
+        // Create 24h restriction for no-show
+        await restrictionService.createRestriction({
+          user_id: p.user_id,
+          type: RestrictionType.NO_SHOW_BAN,
+          durationHours: TRUST_CONFIG.NO_SHOW_BAN_DURATION_HOURS,
+          reason: `No-show for activity: ${activity.title}`,
+          trx,
+        });
+
+        await trx('users').where({ id: p.user_id }).increment('no_show_count', 1);
+      }
+
+      // Record outcome
+      await trx('attendance_outcomes').insert({
+        activity_id: activityId,
+        user_id: p.user_id,
+        outcome,
+      });
+
+      // Log trust event
+      if (eventType) {
+        await trustService.logTrustEvent({
+          user_id: p.user_id,
+          event_type: eventType,
+          points_delta: pointsDelta,
+          reason: `Outcome: ${outcome} for activity: ${activity.title}`,
+          metadata: { activity_id: activityId },
+          trx,
+        });
+      }
+
+      if (isPresent) {
+        await trx('users').where({ id: p.user_id }).increment('completed_activities_count', 1);
+      }
+    }
+
+    // Process Host bonus
+    await trustService.logTrustEvent({
+      user_id: activity.host_id,
+      event_type: TrustEventType.HOSTED_ACTIVITY_COMPLETED,
+      points_delta: TRUST_CONFIG.POINTS[TrustEventType.HOSTED_ACTIVITY_COMPLETED],
+      reason: `Successfully hosted: ${activity.title}`,
+      metadata: { activity_id: activityId },
+      trx,
+    });
+    
+    await trx('users').where({ id: activity.host_id }).increment('completed_activities_count', 1);
+  });
+};
+
+export const handleCancellation = async (activityId: string, userId: string, trx: any) => {
+  const activity = await trx('activities').where({ id: activityId }).first();
+  if (!activity) return;
+
+  const now = new Date();
+  const startTime = new Date(activity.start_time);
+  const diffHours = (startTime.getTime() - now.getTime()) / (1000 * 60 * 60);
+
+  let outcome: AttendanceOutcome;
+  let pointsDelta = 0;
+  let eventType: TrustEventType | null = null;
+
+  if (diffHours >= TRUST_CONFIG.CANCELLATION_THRESHOLD_HOURS) {
+    outcome = AttendanceOutcome.CANCELLED_EARLY;
+  } else {
+    outcome = AttendanceOutcome.CANCELLED_LATE;
+    pointsDelta = TRUST_CONFIG.POINTS[TrustEventType.LATE_CANCELLATION];
+    eventType = TrustEventType.LATE_CANCELLATION;
+    await trx('users').where({ id: userId }).increment('late_cancel_count', 1);
+  }
+
+  await trx('attendance_outcomes').insert({
+    activity_id: activityId,
+    user_id: userId,
+    outcome,
+  });
+
+  if (eventType) {
+    await trustService.logTrustEvent({
+      user_id: userId,
+      event_type: eventType,
+      points_delta: pointsDelta,
+      reason: `Late cancellation for: ${activity.title}`,
+      metadata: { activity_id: activityId },
+      trx,
+    });
+  }
+};

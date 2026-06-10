@@ -3,11 +3,15 @@ import { config } from './config/index.js';
 import logger from './utils/logger.js';
 import { connectPostgres } from './database/postgres.js';
 import { connectRedis } from './database/redis.js';
+import { startTrustWorker } from './workers/trust.worker.js';
 
 const startServer = async () => {
   try {
     await connectPostgres();
     await connectRedis();
+    
+    startTrustWorker();
+    logger.info('Workers initialized');
 
     app.listen(config.port, () => {
       logger.info(`Server running on port ${config.port} in ${config.nodeEnv} mode`);
