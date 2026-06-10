@@ -21,7 +21,7 @@ connection.on('connect', () => {
 
 connection.on('error', (err) => {
   isRedisConnected = false;
-  if (err.code === 'ECONNREFUSED') return; // Silence logs
+  if ((err as any).code === 'ECONNREFUSED') return; // Silence logs
 });
 
 export const trustQueue = new Queue('trust-jobs', { connection: connection as any });
