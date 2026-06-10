@@ -24,4 +24,4 @@
 | :--- | :--- | :--- | :--- |
 | **OTP Brute Force** | Medium | Medium | Implemented IP-based rate limiting (3 requests/hour). |
 | **Unauthorized Activity Edit** | High | Low | Service-layer host-id validation on all write operations. |
-| **XSS/CSRF** | High | Low | JWTs in `HttpOnly` cookies. Strict `SameSite` policy. No tokens in LocalStorage. |
+| **XSS/CSRF** | High | Low | JWTs in `HttpOnly` cookies. Strict `SameSite` policy. Required `X-CSRF-Protection` custom header for all mutations. |

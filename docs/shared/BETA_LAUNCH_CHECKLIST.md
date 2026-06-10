@@ -4,8 +4,10 @@
 - [ ] Provision production Database (PostgreSQL 16 + PostGIS).
 - [ ] Provision Redis instance for BullMQ.
 - [ ] Configure S3 bucket for future media uploads (Phase 1 placeholders exist).
-- [ ] Set up SSL certificates (TLS 1.3 recommended).
-- [ ] Whitelist production domain in Backend CORS settings.
+- [x] Set up SSL certificates (TLS 1.3 recommended).
+- [x] Whitelist production domain in Backend CORS settings.
+- [x] Implement CSRF protection for write operations.
+- [x] Implement automated Activity completion via BullMQ.
 
 ## 2. Secrets Management
 - [ ] Generate high-entropy `JWT_ACCESS_SECRET`.
