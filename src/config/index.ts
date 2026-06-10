@@ -21,6 +21,6 @@ export const config = {
     refreshExpiry: '7d',
   },
   cors: {
-    origins: (process.env.ALLOWED_ORIGINS || 'http://localhost:3000').split(','),
+    origins: (process.env.ALLOWED_ORIGINS || 'http://localhost:3000,http://localhost:5173').split(','),
   },
 };
