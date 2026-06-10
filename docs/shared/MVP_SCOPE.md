@@ -7,12 +7,14 @@ Prove that users are willing to meet strangers based on the platform's reputatio
 
 ### 1. Authentication & Profile
 * Simple OTP Login (JWTs via HttpOnly Cookies).
-* The "New User" baseline (no numerical RS until 3 activities completed).
+* **Trust Hierarchy:** Implementation of New Member, Reliable Member, and Trusted Member tiers.
 * Bifurcated Profile Stats: "Host Rating" vs "Participant Rating".
 
 ### 2. Activity Lifecycle & Trust Enforcement
-* **Create/Discover/Join:** Standard location-based feed.
-* **Waitlists:** Users can queue for full activities. Auto-promoted via `mymatching-worker` if a slot opens.
+* **Create/Discover/Join:** Side-by-side Split View feed.
+* **Commitment Step:** Join request requires reliability acknowledgement.
+* **Waitlists:**
+ Users can queue for full activities. Auto-promoted via `mymatching-worker` if a slot opens.
 * **Dual-Verification Check-in:** Primary Geo-Check-in (GPS < 100m) with a Host Override fallback.
 * **No-Show Penalties:** Automated RS drops for accepted users who fail to check-in.
 * **Mutual Review Lock:** Ratings are hidden until both parties review or 48h passes (Airbnb style).

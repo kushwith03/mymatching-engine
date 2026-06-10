@@ -19,8 +19,13 @@
 *   **Mechanic 2 (Frictionless Join):** 1-tap request. 
 
 ## 5. Trust & Retention Loops
-*   **The "New User" Onramp:** New users do not receive an arbitrary 0.0 or 5.0 Reliability Score (RS). They are designated as "New User" until they complete 3 activities, earning their initial trust baseline.
-*   **Dual-Verification Check-in:** Trust is our moat. Users must physically check-in (GPS < 100m) to prove attendance, with a Host Override fallback if GPS fails.
+*   **Trust Tiers (Progression):** New users enter as "New Member" (Silver). As they complete activities and maintain a high RS, they progress to "Reliable" (Green), "Trusted" (Gold), and "Elite" (Platinum). 
+*   **Tier Benefits:** Unlocking tiers provides tangible benefits:
+    *   **Trusted Member:** Priority in waitlists for popular activities.
+    *   **Elite Member:** Ability to moderate local activity communities (Phase 2).
+*   **Commitment Friction:** The Join Flow requires an explicit acknowledgement of the No-Show penalty to increase psychological commitment.
+*   **Dual-Verification Check-in:**
+ Trust is our moat. Users must physically check-in (GPS < 100m) to prove attendance, with a Host Override fallback if GPS fails.
 *   **The Ghosting Penalty:** Automated -1.0 Reliability Score drop for No-shows, executed via background worker.
 *   **Communities (Phase 2):** After meeting once, users can form a "Community." Future activities can be broadcast to the Community first, then fall back to the public feed if slots aren't filled. This stops "WhatsApp Leakage."
 

@@ -6,7 +6,12 @@ MyMatching facilitates the end-to-end flow from discovery to physical meetup. Th
 ## 2. Core Functional Requirements (MVP)
 
 ### FR1: Trust & Accountability Engine
-* **The "New User" Baseline:** New users do NOT start with a 0.0 or 5.0 Reliability Score. They are marked as "New User" until they complete 3 activities. Hosts are visually informed that the applicant is new to the platform.
+* **Trust Tiers:** Users are categorized into tiers based on activity volume and Reliability Score (RS):
+    1. **New Member:** < 3 activities. Silver badge. Restricted from hosting "High-Stakes" events.
+    2. **Reliable Member:** 3+ activities, RS > 4.0. Green badge.
+    3. **Trusted Member:** 10+ activities, RS > 4.5. Gold badge. Earns "Priority Join" status for full activities.
+    4. **Elite Member:** 25+ activities, RS > 4.8. Platinum badge. Eligible for local community moderation.
+* **Commitment Step:** The join flow must include an explicit acknowledgement of the reliability rules before a request is submitted.
 * **Dual-Verification Check-in:**
   1. **Primary (Geo-Check-in):** The frontend requests location permissions and validates the user's GPS is within 100m of the `location_point`.
   2. **Fallback (Host Override):** If GPS fails, the Host can manually mark the user as `CHECKED_IN` via the Organizer Dashboard.
