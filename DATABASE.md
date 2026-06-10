@@ -22,17 +22,18 @@
 
 ### 2. Activities
 * `id` (UUID, PK)
-* `creator_id` (FK)
+* `host_id` (FK to users)
+* `title` (String)
+* `description` (Text)
 * `category` (Enum: INDOOR, OUTDOOR, TRAVEL)
-* `title`, `description`, `location_name`
+* `venue_name` (String)
 * `location_point` (GEOGRAPHY(Point, 4326))
-* `scheduled_at` (Timestamp)
+* `start_time` (Timestamp)
+* `end_time` (Timestamp)
 * `max_participants` (Int)
+* `approved_count` (Int)
+* `waitlist_count` (Int)
 * `status` (Enum: DRAFT, OPEN, FULL, ONGOING, COMPLETED, CANCELLED)
-* `cost_amount` (Decimal) - Prep for Phase 3 Payments
-* `currency` (String) - Prep for Phase 3 Payments
-* `parent_activity_id` (FK, Nullable) - Prep for Phase 2 Recurring
-* `recurrence_rule` (String, Nullable) - Prep for Phase 2 Recurring
 * `created_at`, `updated_at`, `deleted_at` (Nullable)
 
 ### 3. Activity_Participants (Matching Table)
@@ -89,7 +90,7 @@
 
 ## Indexing Strategy
 1. **GIST Index** on `activities.location_point` for spatial queries.
-2. **B-Tree Index** on `activities.scheduled_at`.
+2. **B-Tree Index** on `activities.start_time`.
 3. **Compound Index** on `activity_participants(activity_id, status)` for fast participant retrieval.
 4. **Compound Index** on `activity_participants(user_id, status)` to speed up "My Activities" dashboard loads.
 5. **Partial Index** on `activity_participants(activity_id, waitlist_position)` WHERE `status = 'WAITLISTED'` for rapid queue promotion.

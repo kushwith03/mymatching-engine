@@ -1,0 +1,30 @@
+export type ActivityStatus = 'DRAFT' | 'OPEN' | 'FULL' | 'ONGOING' | 'COMPLETED' | 'CANCELLED';
+export type ActivityCategory = 'INDOOR' | 'OUTDOOR' | 'TRAVEL';
+
+export interface Activity {
+  id: string;
+  host_id: string;
+  title: string;
+  description: string | null;
+  category: ActivityCategory;
+  venue_name: string | null;
+  location_point: { x: number; y: number } | string; // knex returns as string or object depending on driver
+  start_time: Date;
+  end_time: Date;
+  max_participants: number;
+  approved_count: number;
+  waitlist_count: number;
+  status: ActivityStatus;
+  created_at: Date;
+  updated_at: Date;
+  deleted_at: Date | null;
+}
+
+export const VALID_TRANSITIONS: Record<ActivityStatus, ActivityStatus[]> = {
+  DRAFT: ['OPEN', 'CANCELLED'],
+  OPEN: ['FULL', 'ONGOING', 'CANCELLED'],
+  FULL: ['OPEN', 'ONGOING', 'CANCELLED'],
+  ONGOING: ['COMPLETED', 'CANCELLED'],
+  COMPLETED: [],
+  CANCELLED: [],
+};
