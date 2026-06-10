@@ -18,10 +18,16 @@ export interface CreateActivityDTO {
 }
 
 export const create = async (data: CreateActivityDTO): Promise<Activity> => {
-  return await activityRepository.create({
+  const activity = await activityRepository.create({
     ...data,
     status: 'OPEN',
   });
+
+  // Fetch the full activity with host details for the response
+  const fullActivity = await findById(activity.id);
+  if (!fullActivity) throw new Error('Failed to retrieve created activity');
+  
+  return fullActivity;
 };
 
 export const findById = async (id: string): Promise<Activity | null> => {
