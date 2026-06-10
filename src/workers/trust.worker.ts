@@ -13,49 +13,75 @@ const connection = new Redis(process.env.REDIS_URL || 'redis://localhost:6379', 
   }
 });
 
+let isRedisConnected = false;
+
+connection.on('connect', () => {
+  isRedisConnected = true;
+});
+
+connection.on('error', (err) => {
+  isRedisConnected = false;
+  if (err.code === 'ECONNREFUSED') return; // Silence logs
+});
+
 export const trustQueue = new Queue('trust-jobs', { connection: connection as any });
 
+// Silence queue errors to prevent process crash
+trustQueue.on('error', (err: any) => {
+  if (err.code === 'ECONNREFUSED') return;
+});
+
 export const startTrustWorker = () => {
-  // Check if connection was successful
-  connection.on('error', (err) => {
-    if (err.code === 'ECONNREFUSED') return; // Silence
-  });
+  // If Redis never connected, don't even try to start the worker or scheduler
+  if (!isRedisConnected && connection.status === 'end') {
+    logger.warn('Trust Worker: Redis connection failed. Skipping worker start.');
+    return null;
+  }
 
-  const worker = new Worker(
-    'trust-jobs',
-    async (job: Job) => {
-      if (job.name === 'process-activity-outcomes') {
-        const { activityId } = job.data;
-        logger.info(`Worker: Processing outcomes for activity ${activityId}`);
-        await trustOutcomeService.processActivityOutcomes(activityId);
-      }
+  try {
+    const worker = new Worker(
+      'trust-jobs',
+      async (job: Job) => {
+        if (job.name === 'process-activity-outcomes') {
+          const { activityId } = job.data;
+          logger.info(`Worker: Processing outcomes for activity ${activityId}`);
+          await trustOutcomeService.processActivityOutcomes(activityId);
+        }
 
-      if (job.name === 'release-review-visibility') {
-        const { reviewId } = job.data;
-        logger.info(`Worker: Releasing visibility for review ${reviewId}`);
-        await reviewService.releaseVisibility(reviewId);
-      }
+        if (job.name === 'release-review-visibility') {
+          const { reviewId } = job.data;
+          logger.info(`Worker: Releasing visibility for review ${reviewId}`);
+          await reviewService.releaseVisibility(reviewId);
+        }
 
-      if (job.name === 'auto-complete-activities') {
-        logger.info('Worker: Running auto-completion sweep');
-        await activityService.processAutoCompletion();
-      }
-    },
-    { connection: connection as any }
-  );
+        if (job.name === 'auto-complete-activities') {
+          logger.info('Worker: Running auto-completion sweep');
+          await activityService.processAutoCompletion();
+        }
+      },
+      { connection: connection as any }
+    );
 
-  // Schedule auto-completion every 30 minutes
-  trustQueue.add('auto-complete-activities', {}, {
-    repeat: { every: 30 * 60 * 1000 },
-  });
+    // Schedule auto-completion every 30 minutes
+    trustQueue.add('auto-complete-activities', {}, {
+      repeat: { every: 30 * 60 * 1000 },
+    }).catch(() => {}); // Catch silent failures
 
-  worker.on('completed', (job) => {
-    logger.info(`Worker: Job ${job.id} completed`);
-  });
+    worker.on('completed', (job) => {
+      logger.info(`Worker: Job ${job.id} completed`);
+    });
 
-  worker.on('failed', (job, err) => {
-    logger.error(`Worker: Job ${job?.id} failed with ${err.message}`);
-  });
+    worker.on('failed', (job, err) => {
+      logger.error(`Worker: Job ${job?.id} failed with ${err.message}`);
+    });
 
-  return worker;
+    worker.on('error', (err) => {
+      if ((err as any).code === 'ECONNREFUSED') return;
+    });
+
+    return worker;
+  } catch (error) {
+    logger.warn('Trust Worker: Failed to initialize worker logic.');
+    return null;
+  }
 };
