@@ -14,4 +14,10 @@ export const config = {
   redis: {
     url: process.env.REDIS_URL || 'redis://localhost:6379',
   },
+  jwt: {
+    accessSecret: process.env.JWT_ACCESS_SECRET || 'supersecretaccess',
+    refreshSecret: process.env.JWT_REFRESH_SECRET || 'supersecretrefresh',
+    accessExpiry: '15m',
+    refreshExpiry: '7d',
+  },
 };

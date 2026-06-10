@@ -8,9 +8,11 @@
 * **Error Handling:** Standardized error format `{ "error": "code", "message": "human readable" }`. HTTP status codes must accurately reflect the error (e.g., 401, 403, 429).
 
 ### 1. Authentication
-* `POST /auth/send-otp`: Payload `{ phone }` -> Request OTP.
-* `POST /auth/verify-otp`: Payload `{ phone, code }` -> Sets HttpOnly Cookie.
-* `POST /auth/logout`: Clears HttpOnly Cookie.
+* `POST /auth/request-otp`: Payload `{ phone }` -> Request OTP (Rate limited).
+* `POST /auth/verify-otp`: Payload `{ phone, code }` -> Sets HttpOnly Cookies (`access_token`, `refresh_token`).
+* `POST /auth/refresh`: Rotates `refresh_token` and issues new `access_token`.
+* `POST /auth/logout`: Clears HttpOnly Cookies and revokes `refresh_token`.
+* `GET /auth/me`: Current user profile (Authenticated).
 
 ### 2. Users & Profiles
 * `GET /users/me`: Current user profile.
