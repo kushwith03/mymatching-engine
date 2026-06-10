@@ -2,6 +2,8 @@ import { Request, Response, NextFunction } from 'express';
 import { StatusCodes } from 'http-status-codes';
 import * as authService from './auth.service.js';
 import * as userService from '../user/user.service.js';
+import * as trustService from '../trust/trust.service.js';
+import { TrustEventType } from '../trust/trust.types.js';
 
 const COOKIE_OPTIONS = {
   httpOnly: true,
@@ -33,6 +35,12 @@ export const verifyOTP = async (req: Request, res: Response, next: NextFunction)
     let user = await userService.findByPhoneNumber(phone);
     if (!user) {
       user = await userService.create(phone);
+      await trustService.logTrustEvent({
+        user_id: user.id,
+        event_type: TrustEventType.ACCOUNT_CREATED,
+        points_delta: 0,
+        reason: 'Welcome to MyMatching',
+      });
     }
 
     const { accessToken, refreshToken } = authService.generateTokens(user.id);

@@ -3,6 +3,7 @@ import { StatusCodes } from 'http-status-codes';
 import authRoutes from '../../modules/auth/auth.routes.js';
 import activityRoutes from '../../modules/activity/activity.routes.js';
 import participationRoutes, { activityParticipationRoutes } from '../../modules/participation/participation.routes.js';
+import trustRoutes from '../../modules/trust/trust.routes.js';
 
 const router = Router();
 
@@ -13,6 +14,7 @@ router.get('/health', (_req, res) => {
 router.use('/auth', authRoutes);
 router.use('/activities', activityRoutes);
 router.use('/participations', participationRoutes);
+router.use('/trust', trustRoutes);
 
 // Nest participation routes under activities
 activityRoutes.use('/:id', activityParticipationRoutes);

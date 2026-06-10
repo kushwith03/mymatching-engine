@@ -42,8 +42,15 @@ export const create = async (data: CreateActivityDTO): Promise<Activity> => {
 
 export const findById = async (id: string): Promise<Activity | null> => {
   const activity = await db('activities')
-    .where({ id })
-    .whereNull('deleted_at')
+    .join('users', 'activities.host_id', '=', 'users.id')
+    .select(
+      'activities.*',
+      'users.display_name as host_display_name',
+      'users.reliability_score as host_reliability_score',
+      'users.completed_activities_count as host_completed_activities_count'
+    )
+    .where({ 'activities.id': id })
+    .whereNull('activities.deleted_at')
     .first();
   return activity || null;
 };
@@ -75,10 +82,16 @@ export const softDelete = async (id: string): Promise<void> => {
 export const listMarketplace = async (filters: ActivityFilters) => {
   const limit = filters.limit || 20;
   let query = db('activities')
-    .select('*')
-    .whereNull('deleted_at')
-    .orderBy('start_time', 'asc')
-    .orderBy('id', 'asc')
+    .join('users', 'activities.host_id', '=', 'users.id')
+    .select(
+      'activities.*',
+      'users.display_name as host_display_name',
+      'users.reliability_score as host_reliability_score',
+      'users.completed_activities_count as host_completed_activities_count'
+    )
+    .whereNull('activities.deleted_at')
+    .orderBy('activities.start_time', 'asc')
+    .orderBy('activities.id', 'asc')
     .limit(limit);
 
   if (filters.category) {

@@ -1,9 +1,12 @@
 export type ActivityStatus = 'DRAFT' | 'OPEN' | 'FULL' | 'ONGOING' | 'COMPLETED' | 'CANCELLED';
 export type ActivityCategory = 'INDOOR' | 'OUTDOOR' | 'TRAVEL';
 
-export interface Activity {
+export interface Activity extends Record<string, any> {
   id: string;
   host_id: string;
+  host_display_name?: string;
+  host_reliability_score?: number;
+  host_completed_activities_count?: number;
   title: string;
   description: string | null;
   category: ActivityCategory;

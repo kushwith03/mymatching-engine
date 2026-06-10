@@ -20,6 +20,9 @@
 * `GET /users/:id`: Public profile view.
 
 ### 3. Trust & Safety
+* `GET /trust/me`: Current user trust profile (Tier, Score, Stats).
+* `GET /trust/me/history`: Current user reputation audit trail (Paginated).
+* `GET /trust/:userId`: Public trust profile for any user.
 * `POST /users/report`: Payload `{ reportedId, activityId, reason, description }` -> Creates moderation queue item.
 * `POST /users/block`: Payload `{ blockedId, reason }` -> Prevents future matching and hides activities.
 
