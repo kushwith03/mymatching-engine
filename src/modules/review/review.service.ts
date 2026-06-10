@@ -99,6 +99,7 @@ export const updateAggregatedRatings = async (userId: string, trx?: any) => {
   // Host rating
   const hostStats = await connection('reviews')
     .where({ reviewee_id: userId, review_type: ReviewType.PARTICIPANT_REVIEWING_HOST, is_visible: true })
+    .whereNull('deleted_at')
     .avg('rating as avg_rating')
     .count('id as total_count')
     .first();
@@ -106,6 +107,7 @@ export const updateAggregatedRatings = async (userId: string, trx?: any) => {
   // Participant rating
   const participantStats = await connection('reviews')
     .where({ reviewee_id: userId, review_type: ReviewType.HOST_REVIEWING_PARTICIPANT, is_visible: true })
+    .whereNull('deleted_at')
     .avg('rating as avg_rating')
     .count('id as total_count')
     .first();

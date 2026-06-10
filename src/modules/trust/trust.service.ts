@@ -24,7 +24,12 @@ export const logTrustEvent = async (params: {
 }) => {
   const connection = params.trx || db;
   
-  const user = await connection('users').where({ id: params.user_id }).first();
+  // Lock user record for update
+  const user = await connection('users')
+    .where({ id: params.user_id })
+    .forUpdate()
+    .first();
+    
   if (!user) throw new Error('User not found');
 
   const previousScore = parseFloat(user.reliability_score || TRUST_CONFIG.DEFAULT_SCORE);

@@ -16,6 +16,13 @@ export const processActivityOutcomes = async (activityId: string) => {
       .where({ activity_id: activityId, status: 'APPROVED' });
 
     for (const p of participants) {
+      // Idempotency check: Skip if outcome already recorded
+      const existingOutcome = await trx('attendance_outcomes')
+        .where({ activity_id: activityId, user_id: p.user_id })
+        .first();
+      
+      if (existingOutcome) continue;
+
       // Check for attendance record
       const attendance = await trx('attendance')
         .where({ activity_id: activityId, user_id: p.user_id })
@@ -72,17 +79,30 @@ export const processActivityOutcomes = async (activityId: string) => {
       }
     }
 
-    // Process Host bonus
-    await trustService.logTrustEvent({
-      user_id: activity.host_id,
-      event_type: TrustEventType.HOSTED_ACTIVITY_COMPLETED,
-      points_delta: TRUST_CONFIG.POINTS[TrustEventType.HOSTED_ACTIVITY_COMPLETED],
-      reason: `Successfully hosted: ${activity.title}`,
-      metadata: { activity_id: activityId },
-      trx,
-    });
-    
-    await trx('users').where({ id: activity.host_id }).increment('completed_activities_count', 1);
+    // Process Host bonus (Idempotency check: Skip if host already got bonus)
+    const hostOutcome = await trx('attendance_outcomes')
+      .where({ activity_id: activityId, user_id: activity.host_id, outcome: AttendanceOutcome.ATTENDED })
+      .first();
+
+    if (!hostOutcome) {
+      await trustService.logTrustEvent({
+        user_id: activity.host_id,
+        event_type: TrustEventType.HOSTED_ACTIVITY_COMPLETED,
+        points_delta: TRUST_CONFIG.POINTS[TrustEventType.HOSTED_ACTIVITY_COMPLETED],
+        reason: `Successfully hosted: ${activity.title}`,
+        metadata: { activity_id: activityId },
+        trx,
+      });
+      
+      await trx('users').where({ id: activity.host_id }).increment('completed_activities_count', 1);
+
+      // Record dummy outcome for host to prevent re-processing
+      await trx('attendance_outcomes').insert({
+        activity_id: activityId,
+        user_id: activity.host_id,
+        outcome: AttendanceOutcome.ATTENDED,
+      });
+    }
   });
 };
 

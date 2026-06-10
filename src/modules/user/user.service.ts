@@ -17,12 +17,12 @@ export interface User {
 }
 
 export const findByPhoneNumber = async (phoneNumber: string): Promise<User | null> => {
-  const user = await db('users').where({ phone_number: phoneNumber }).first();
+  const user = await db('users').where({ phone_number: phoneNumber }).whereNull('deleted_at').first();
   return user || null;
 };
 
 export const findById = async (id: string): Promise<User | null> => {
-  const user = await db('users').where({ id }).first();
+  const user = await db('users').where({ id }).whereNull('deleted_at').first();
   return user || null;
 };
 

@@ -56,24 +56,31 @@ export const findById = async (id: string): Promise<Activity | null> => {
   return activity || null;
 };
 
-export const update = async (id: string, data: Partial<Activity>): Promise<Activity | null> => {
-  const [activity] = await db('activities')
-    .where({ id })
-    .update({ ...data, updated_at: new Date() })
-    .returning('*');
+export const update = async (id: string, data: Partial<Activity>, hostId?: string): Promise<Activity | null> => {
+  const query = db('activities').where({ id });
+  
+  if (hostId) {
+    query.andWhere({ host_id: hostId });
+  }
+
+  const [activity] = await query.update({ ...data, updated_at: new Date() }).returning('*');
   return activity || null;
 };
 
-export const transitionStatus = async (id: string, newStatus: ActivityStatus): Promise<Activity | null> => {
+export const transitionStatus = async (id: string, newStatus: ActivityStatus, hostId?: string): Promise<Activity | null> => {
   const activity = await findById(id);
   if (!activity) return null;
+  
+  if (hostId && activity.host_id !== hostId) {
+    throw new Error('Unauthorized');
+  }
 
   const allowed = VALID_TRANSITIONS[activity.status];
   if (!allowed.includes(newStatus)) {
     throw new Error(`Invalid status transition from ${activity.status} to ${newStatus}`);
   }
 
-  const updated = await update(id, { status: newStatus });
+  const updated = await update(id, { status: newStatus }, hostId);
 
   if (newStatus === 'COMPLETED') {
     await trustQueue.add('process-activity-outcomes', { activityId: id });
@@ -82,8 +89,12 @@ export const transitionStatus = async (id: string, newStatus: ActivityStatus): P
   return updated;
 };
 
-export const softDelete = async (id: string): Promise<void> => {
-  await db('activities').where({ id }).update({ deleted_at: new Date() });
+export const softDelete = async (id: string, hostId?: string): Promise<void> => {
+  const query = db('activities').where({ id });
+  if (hostId) query.andWhere({ host_id: hostId });
+  
+  const count = await query.update({ deleted_at: new Date() });
+  if (count === 0 && hostId) throw new Error('Unauthorized or activity not found');
 };
 
 export const listMarketplace = async (filters: ActivityFilters) => {
