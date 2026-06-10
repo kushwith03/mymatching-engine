@@ -13,7 +13,7 @@ export const connectRedis = async () => {
     await redisClient.connect();
     logger.info('Redis connected successfully');
   } catch (error) {
-    logger.error('Redis connection error:', error);
-    process.exit(1);
+    logger.warn('WARNING: Redis unavailable. Trust Engine automation and Rate Limiting are DISABLED.');
+    // Do not exit process, allow server to run without workers
   }
 };

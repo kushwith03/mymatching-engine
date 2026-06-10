@@ -60,9 +60,13 @@ export const createReview = async (params: {
       await aggregationService.updateAggregatedRatings(params.reviewer_id, trx);
       await aggregationService.updateAggregatedRatings(params.reviewee_id, trx);
     } else {
-      await trustQueue.add('release-review-visibility', { reviewId: review.id }, {
-        delay: REVIEW_CONFIG.VISIBILITY_TIMEOUT_HOURS * 60 * 60 * 1000,
-      });
+      try {
+        await trustQueue.add('release-review-visibility', { reviewId: review.id }, {
+          delay: REVIEW_CONFIG.VISIBILITY_TIMEOUT_HOURS * 60 * 60 * 1000,
+        });
+      } catch (e) {
+        console.warn('Queue Error: Could not schedule review lock release (Redis down)');
+      }
     }
 
     return review;

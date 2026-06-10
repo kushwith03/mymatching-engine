@@ -18,7 +18,11 @@ export const transitionStatus = async (id: string, newStatus: ActivityStatus, ho
   const updated = await activityRepository.update(id, { status: newStatus }, hostId);
 
   if (newStatus === 'COMPLETED') {
-    await trustQueue.add('process-activity-outcomes', { activityId: id });
+    try {
+      await trustQueue.add('process-activity-outcomes', { activityId: id });
+    } catch (e) {
+      console.warn('Queue Error: Could not trigger trust processing (Redis down)');
+    }
   }
 
   return updated;

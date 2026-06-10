@@ -12,6 +12,11 @@ const connection = new Redis(process.env.REDIS_URL || 'redis://localhost:6379', 
 export const trustQueue = new Queue('trust-jobs', { connection: connection as any });
 
 export const startTrustWorker = () => {
+  if (!connection.status || connection.status !== 'ready') {
+    logger.warn('Worker skipped: Redis connection not ready');
+    return null;
+  }
+
   const worker = new Worker(
     'trust-jobs',
     async (job: Job) => {

@@ -7,12 +7,17 @@
     "doc": "docs"
   },
   "scripts": {
-    "dev": "ts-node-dev --respawn --transpile-only -r tsconfig-paths/register src/server.ts",
+    "dev": "tsx watch src/server.ts",
     "build": "tsc",
     "start": "node dist/server.js",
     "lint": "eslint src --ext .ts",
     "format": "prettier --write \"src/**/*.ts\"",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "migrate:latest": "npx knex migrate:latest --knexfile src/database/knexfile.ts",
+    "migrate:rollback": "npx knex migrate:rollback --knexfile src/database/knexfile.ts",
+    "migrate:make": "npx knex migrate:make --knexfile src/database/knexfile.ts -x ts",
+    "seed:run": "npx knex seed:run --knexfile src/database/knexfile.ts",
+    "seed:make": "npx knex seed:make --knexfile src/database/knexfile.ts"
   },
   "repository": {
     "type": "git",
@@ -62,6 +67,7 @@
     "prettier": "^3.8.4",
     "ts-node-dev": "^2.0.0",
     "tsconfig-paths": "^4.2.0",
+    "tsx": "^4.22.4",
     "typescript": "^6.0.3"
   }
 }
