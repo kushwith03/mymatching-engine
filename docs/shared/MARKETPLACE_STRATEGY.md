@@ -15,12 +15,13 @@
 
 ## 4. Demand-Side Strategy (The Participants)
 *   **Goal:** Maximize fill rate while ensuring attendance.
-*   **Mechanic 1 (Waitlists):** Never turn away intent. If a game is full, users join the waitlist. When someone drops out, an async queue (Redis) notifies the waitlist instantly.
+*   **Mechanic 1 (Waitlists):** Never turn away intent. If a game is full, users join the waitlist. When someone drops out, an async worker notifies the waitlist instantly.
 *   **Mechanic 2 (Frictionless Join):** 1-tap request. 
 
 ## 5. Trust & Retention Loops
-*   **The Geo-Check-in:** Trust is our moat. Users must physically check-in (GPS < 100m) to prove attendance. 
-*   **The Ghosting Penalty:** Automated -1.0 Reliability Score drop for No-shows. 
+*   **The "New User" Onramp:** New users do not receive an arbitrary 0.0 or 5.0 Reliability Score (RS). They are designated as "New User" until they complete 3 activities, earning their initial trust baseline.
+*   **Dual-Verification Check-in:** Trust is our moat. Users must physically check-in (GPS < 100m) to prove attendance, with a Host Override fallback if GPS fails.
+*   **The Ghosting Penalty:** Automated -1.0 Reliability Score drop for No-shows, executed via background worker.
 *   **Communities (Phase 2):** After meeting once, users can form a "Community." Future activities can be broadcast to the Community first, then fall back to the public feed if slots aren't filled. This stops "WhatsApp Leakage."
 
 ## 6. Success Metrics (KPIs)
@@ -30,6 +31,6 @@
 *   **Retention:** 2nd-activity participation within 30 days. (Target: > 40%).
 
 ## 7. Strategic Risks
-1.  **Supply Collapse:** Organizers burn out from managing bad participants. (Mitigation: Strict RS filtering).
-2.  **Safety Incidents:** A physical altercation. (Mitigation: Mutual reviews, easy blocking, future AI moderation).
+1.  **Supply Collapse:** Organizers burn out from managing bad participants. (Mitigation: Strict RS filtering, Host Override).
+2.  **Safety Incidents:** A physical altercation. (Mitigation: Mutual reviews, easy blocking, strict reporting workflows).
 3.  **Platform Leakage:** Users matching once and moving to WhatsApp. (Mitigation: Communities and in-app waitlists/payments that WhatsApp cannot provide).

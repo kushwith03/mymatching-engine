@@ -1,20 +1,28 @@
 # SECURITY & TRUST
 
 ## Authentication & Authorization
-* **JWT:** Standard Bearer tokens for API security.
-* **RBAC:** Simple Role-Based Access Control (User vs. Admin).
-* **Ownership Middleware:** Ensure only the creator of an activity can approve requests or cancel it.
+* **JWT Strategy:** JWTs MUST be delivered and stored via `HttpOnly`, `Secure`, `SameSite=Strict` cookies. Storing JWTs in `localStorage` or `sessionStorage` is strictly forbidden to prevent XSS exfiltration.
+* **RBAC:** Simple Role-Based Access Control (User, Admin, SuperAdmin).
+* **Ownership Middleware:** Ensure only the creator of an activity can approve requests, verify attendance (host override), or cancel the event.
 
 ## Data Privacy (PII)
-* **Phone Numbers:** Never exposed in the API. Masked even in the "Accepted" state until a user chooses to share.
-* **Location Privacy:** Activities should not show the exact house address in the public feed; only a 100m fuzzy radius or venue name.
+* **Phone Numbers:** Never exposed in the API. Fully masked.
+* **Location Privacy:** 
+  * Public Feeds: Geofencing Blur applies a +/- 200m randomized offset to `location_point` in API responses for non-approved users to prevent venue stalking.
+  * Approved Users: Receive exact coordinates to facilitate the physical meetup and Geo-Check-in.
 
-## Abuse Prevention
-* **Rate Limiting:** Global limits on API requests; strict limits on OTP generation (e.g., max 3 per hour per IP).
-* **Content Moderation:** Basic keyword filtering for activity descriptions and chat.
-* **User Reporting:** One-tap "Report User" in profile and chat. Reported users are flagged for manual admin review.
+## Abuse & Fraud Prevention
+* **Rate Limiting:** IP-based and User-based rate limiting on all REST and WebSocket endpoints via Redis.
+* **SMS Toll Fraud Prevention:** The `/auth/send-otp` endpoint must be protected by strict velocity checks (e.g., max 3 requests per IP per hour) and optionally require a Captcha/device fingerprinting solution to prevent bot-driven financial drain.
+* **Content Moderation:** Basic keyword filtering for activity descriptions and chat. Future: AWS Rekognition for image uploads.
+
+## Trust Workflows
+* **Reporting System:** Users can report others for harassment, spam, or safety issues. Reports immediately enter a moderation queue.
+* **Block System:** Blocking a user instantly filters all their past/future activities from the feed and prevents matching.
+* **Moderation Actions:** Admins can issue warnings, temporary bans, or permanent bans. Safety-critical reports (Level 3) trigger immediate temporary holds pending review.
+* **Appeals:** Users penalized by the automated No-Show system (e.g., due to GPS failure without Host Override) can submit an appeal ticket.
 
 ## Infrastructure Security
-* **HTTPS Only:** SSL/TLS for all traffic.
+* **HTTPS Only:** SSL/TLS for all traffic. HSTS enforced.
 * **VPC:** Database and Redis instances placed in private subnets, not accessible from the public internet.
 * **CORS:** Strict whitelist of allowed frontend domains.

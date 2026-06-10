@@ -1,35 +1,46 @@
 # SYSTEM DESIGN
 
 ## Architecture Overview
-A monolithic Node.js/TypeScript backend for the MVP to minimize dev-ops overhead, designed for horizontal scaling.
+The backend is split into two logical Node.js/TypeScript processes to decouple synchronous API traffic from heavy asynchronous background tasks, ensuring high availability and event loop stability.
 
-## Components
+## Core Components
 
-### 1. Application Layer (Node.js/Express)
-* Stateless API servers.
-* Handles business logic, validation, and orchestration.
+### 1. `mymatching-api` (Application Layer)
+* **Tech:** Node.js / Express.
+* **Role:** Stateless API servers handling synchronous REST requests (Auth, Activity CRUD, Feed queries).
+* **Real-time:** Hosts the Socket.io server for chat and live UI updates.
 
-### 2. Real-time Layer (Socket.io + Redis)
-* **Redis Pub/Sub:** Used to synchronize messages across multiple Socket.io nodes.
-* **Sticky Sessions:** Required at the Load Balancer for WebSocket stability.
+### 2. `mymatching-worker` (Background Processing)
+* **Tech:** Node.js / BullMQ + Redis.
+* **Role:** Dedicated worker process to handle CPU-intensive or scheduled tasks without blocking the API event loop.
+* **Tasks:**
+  * Activity status transitions (e.g., OPEN -> ONGOING -> COMPLETED).
+  * Automated No-Show penalty execution (RS recalculations).
+  * Check-in reminder dispatch.
+  * Waitlist queue promotion logic.
 
 ### 3. Data Persistence
-* **PostgreSQL:** Source of truth for all relational data.
-* **PostGIS:** Specialized geography functions for "Find within X km" queries.
+* **PostgreSQL (Primary DB):** Source of truth for all relational data.
+* **PostGIS:** Specialized geography functions for proximity queries.
 
-### 4. Cache & Queue (Redis)
-* **Caching:** Store frequently accessed "Nearby Activities" to reduce DB load.
-* **Rate Limiting:** Protect OTP and Login endpoints.
+### 4. Real-time & Caching (Redis)
+* **Pub/Sub:** Synchronizes messages across multiple `mymatching-api` Socket.io nodes.
+* **Job Queue:** Backs BullMQ for the `mymatching-worker`.
+* **Caching & Rate Limiting:** Protects endpoints and stores temporary session state.
 
-### 5. Media Storage (AWS S3)
+### 5. Notification Architecture (Web-First)
+* **Mechanism:** Web Push Notifications via Service Workers and the standard Push API.
+* **Role:** Delivers crucial alerts (Join Approvals, Waitlist Promotions, Chat Messages) directly to desktop and mobile browsers even when the app is backgrounded. Mobile-native push (APNs/FCM) is deferred to the Phase 2 React Native migration.
+
+### 6. Media Storage (AWS S3)
 * Profiles and activity images stored as objects.
 * Serve via CloudFront (CDN) for low-latency image loading.
 
-### 6. External Services
-* **Google Maps API:** For Place Autocomplete (Address to Lat/Lng) and Map Rendering.
-* **SMS Gateway:** Twilio or Firebase Auth for OTP delivery.
+### 7. External Services
+* **Google Maps API:** For Place Autocomplete and Map Rendering.
+* **SMS Gateway:** Twilio or AWS SNS for OTP delivery.
 
 ## Scalability Path
-* **Phase 1:** Single RDS instance, Single ECS/App instance.
-* **Phase 2:** Read Replicas for PostgreSQL; Auto-scaling groups for the API.
-* **Phase 3:** Extract Chat into a microservice if message volume exceeds API capacity.
+* **Phase 1 (MVP):** Single PostgreSQL RDS instance. Auto-scaling ECS tasks for `mymatching-api`. 1-2 ECS tasks for `mymatching-worker`.
+* **Phase 2:** Read Replicas for PostgreSQL. Dedicated Elasticsearch for full-text search.
+* **Phase 3:** Extract Chat into a dedicated `mymatching-realtime` microservice to isolate high-throughput WebSocket traffic from standard REST traffic.
