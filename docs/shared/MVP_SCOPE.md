@@ -1,7 +1,7 @@
 # MVP SCOPE - Phase 1
 
 ## Core Objective
-Prove that users are willing to meet strangers based on the platform's reputation system, while severely penalizing bad actors to ensure high marketplace liquidity. This will be delivered as a stable **Web-First Application** targeting desktop and mobile browsers.
+Prove that users are willing to meet strangers based on the platform's reputation system, while severely penalizing bad actors to ensure high marketplace liquidity. This will be delivered as a stable **Desktop-First Web Application** targeting modern desktop browsers. Mobile responsiveness will be supported but not optimized for the MVP.
 
 ## In-Scope (The "Must-Haves")
 

@@ -30,7 +30,7 @@ The backend is split into two logical Node.js/TypeScript processes to decouple s
 
 ### 5. Notification Architecture (Web-First)
 * **Mechanism:** Web Push Notifications via Service Workers and the standard Push API.
-* **Role:** Delivers crucial alerts (Join Approvals, Waitlist Promotions, Chat Messages) directly to desktop and mobile browsers even when the app is backgrounded. Mobile-native push (APNs/FCM) is deferred to the Phase 2 React Native migration.
+* **Role:** Delivers crucial alerts (Join Approvals, Waitlist Promotions, Chat Messages) directly to desktop browsers even when the app is backgrounded. Mobile-responsive browser support is secondary. Mobile-native push (APNs/FCM) is deferred to the Phase 2 React Native migration.
 
 ### 6. Media Storage (AWS S3)
 * Profiles and activity images stored as objects.

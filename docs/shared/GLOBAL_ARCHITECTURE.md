@@ -14,7 +14,7 @@ The project is split to ensure clean separation of concerns while maintaining a 
 * **Responsibility:** UI, State Management, Map Interaction, Real-time Chat UI.
 * **Source of Truth:** User Experience & Interaction Design.
 * **Direct Access:** APIs & WebSockets only. No direct database access.
-* **Strategy:** Web-First development. Build a stable, high-performance web application before migrating to React Native.
+* **Strategy:** Desktop-First development. Build a stable, high-performance desktop web application before migrating to mobile-optimized versions or native apps.
 
 ### 2. `mymatching-engine` (The Core)
 * **Responsibility:** Business Logic, Authentication, Matching Algorithm, Geospatial Search, Data Persistence.

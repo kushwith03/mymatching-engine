@@ -1,7 +1,7 @@
 # PRODUCT REQUIREMENTS DOCUMENT (PRD)
 
 ## 1. Executive Summary
-MyMatching facilitates the end-to-end flow from discovery to physical meetup. The platform prioritizes a Web-First strategy, proving Product-Market Fit via desktop and mobile browsers before migrating to native apps. To protect marketplace integrity, the platform enforces strict accountability through a Dual-Verification Check-in System and a bifurcated Reputation System.
+MyMatching facilitates the end-to-end flow from discovery to physical meetup. The platform prioritizes a Desktop-First Web strategy, proving Product-Market Fit via desktop browsers before migrating to native apps. To protect marketplace integrity, the platform enforces strict accountability through a Dual-Verification Check-in System and a bifurcated Reputation System.
 
 ## 2. Core Functional Requirements (MVP)
 

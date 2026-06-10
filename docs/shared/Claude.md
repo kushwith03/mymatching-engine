@@ -120,7 +120,8 @@
    * Trust-First: We are the only platform that punishes no-shows at the protocol level.
 
   28. Founder Notes
-   * Decision: We are Web-First. Desktop and Mobile-browser stability is our first priority.
+   * Decision: We are Desktop-First. Desktop browser stability and utility is our first priority.
+
    * Assumption: People are willing to meet strangers if the reputation system is robust.
 
   ---
