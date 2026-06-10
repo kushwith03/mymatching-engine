@@ -15,17 +15,18 @@ export const create = async (data: any): Promise<Activity> => {
 };
 
 export const findById = async (id: string): Promise<Activity | null> => {
-  return await db('activities')
-    .join('users', 'activities.host_id', '=', 'users.id')
+  const activity = await db('activities')
+    .leftJoin('users', 'activities.host_id', 'users.id')
     .select(
       'activities.*',
       'users.display_name as host_display_name',
       'users.reliability_score as host_reliability_score',
       'users.completed_activities_count as host_completed_activities_count'
     )
-    .where({ 'activities.id': id })
+    .where('activities.id', id)
     .whereNull('activities.deleted_at')
     .first();
+  return activity || null;
 };
 
 export const update = async (id: string, data: Partial<Activity>, hostId?: string): Promise<Activity | null> => {
