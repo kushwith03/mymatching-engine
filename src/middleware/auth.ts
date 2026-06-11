@@ -27,3 +27,20 @@ export const authMiddleware = (req: AuthRequest, res: Response, next: NextFuncti
     return res.status(StatusCodes.UNAUTHORIZED).json({ error: 'Invalid or expired access token' });
   }
 };
+
+export const optionalAuth = (req: AuthRequest, res: Response, next: NextFunction) => {
+  const token = req.cookies.access_token;
+
+  if (!token) {
+    return next();
+  }
+
+  try {
+    const payload = jwt.verify(token, config.jwt.accessSecret) as { sub: string };
+    req.user = { id: payload.sub };
+    next();
+  } catch (error) {
+    // If token is invalid/expired, we just treat them as unauthenticated
+    next();
+  }
+};

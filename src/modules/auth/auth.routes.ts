@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import * as authController from './auth.controller.js';
 import * as oauthController from './oauth.controller.js';
-import { authMiddleware } from '../../middleware/auth.js';
+import { authMiddleware, optionalAuth } from '../../middleware/auth.js';
 import { rateLimit } from 'express-rate-limit';
 
 const router = Router();
@@ -15,7 +15,7 @@ const otpLimiter = rateLimit({
 });
 
 router.post('/request-otp', otpLimiter, authController.requestOTP);
-router.post('/verify-otp', authController.verifyOTP);
+router.post('/verify-otp', optionalAuth, authController.verifyOTP);
 router.post('/refresh', authController.refresh);
 router.post('/logout', authController.logout);
 router.get('/me', authMiddleware, authController.getMe);

@@ -1,4 +1,5 @@
 import { StatusCodes } from 'http-status-codes';
+import db from '../../database/knex.js';
 import * as userService from '../user/user.service.js';
 import * as restrictionService from '../trust/trust.restriction.service.js';
 import logger from '../../utils/logger.js';
@@ -58,7 +59,7 @@ export const resolveGoogleIdentity = async (profile: GoogleProfile, currentUserI
     }
     
     const user = await userService.findById(currentUserId);
-    if (!user) throw new IdentityError(StatusCodes.NOT_FOUND, 'User not found');
+    if (!user) throw new IdentityError(StatusCodes.NOT_FOUND, 'User find failed after linking');
     return user;
 
   } else {
@@ -86,12 +87,13 @@ export const resolveGoogleIdentity = async (profile: GoogleProfile, currentUserI
       }
     }
 
-    // Create User (Tier 0 - Google Only, No Phone)
-    logger.info(`Provisioning new Tier 0 user via Google OAuth: ${profile.id}`);
-    const newUser = await userService.create(null, profile.email, profile.name, profile.picture);
-    await userService.linkIdentity(newUser.id, 'GOOGLE', profile.id, profile.email);
-    
-    return newUser;
+    // Provision new Tier 0 user in a single transaction
+    return await db.transaction(async (trx) => {
+      logger.info(`Provisioning new Tier 0 user via Google OAuth: ${profile.id}`);
+      const newUser = await userService.create(null, profile.email, profile.name, profile.picture, trx);
+      await userService.linkIdentity(newUser.id, 'GOOGLE', profile.id, profile.email, trx);
+      return newUser;
+    });
   }
 };
 

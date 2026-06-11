@@ -41,21 +41,23 @@ export const findById = async (id: string): Promise<User | null> => {
   return user || null;
 };
 
-export const create = async (phoneNumber?: string | null, primaryEmail?: string | null, displayName?: string | null, profilePhotoUrl?: string | null): Promise<User> => {
+export const create = async (phoneNumber?: string | null, primaryEmail?: string | null, displayName?: string | null, profilePhotoUrl?: string | null, trx?: any): Promise<User> => {
   const payload: any = {};
   if (phoneNumber) payload.phone_number = phoneNumber;
   if (primaryEmail) payload.primary_email = primaryEmail;
   if (displayName) payload.display_name = displayName;
   if (profilePhotoUrl) payload.profile_photo_url = profilePhotoUrl;
 
-  const [user] = await db('users')
+  const connection = trx || db;
+  const [user] = await connection('users')
     .insert(payload)
     .returning('*');
   return user;
 };
 
-export const update = async (id: string, updates: Partial<User>): Promise<User | null> => {
-  const [user] = await db('users')
+export const update = async (id: string, updates: Partial<User>, trx?: any): Promise<User | null> => {
+  const connection = trx || db;
+  const [user] = await connection('users')
     .where({ id })
     .update({ ...updates, updated_at: new Date() })
     .returning('*');
@@ -71,8 +73,9 @@ export const findIdentity = async (provider: string, providerId: string): Promis
   return identity || null;
 };
 
-export const linkIdentity = async (userId: string, provider: string, providerId: string, providerEmail?: string | null): Promise<UserIdentity> => {
-  const [identity] = await db('user_identities')
+export const linkIdentity = async (userId: string, provider: string, providerId: string, providerEmail?: string | null, trx?: any): Promise<UserIdentity> => {
+  const connection = trx || db;
+  const [identity] = await connection('user_identities')
     .insert({
       user_id: userId,
       provider,

@@ -1,9 +1,11 @@
 import { Request, Response, NextFunction } from 'express';
 import { StatusCodes } from 'http-status-codes';
+import db from '../../database/knex.js';
 import * as authService from './auth.service.js';
 import * as userService from '../user/user.service.js';
 import * as trustService from '../trust/trust.service.js';
 import { TrustEventType } from '../trust/trust.types.js';
+import { AuthRequest } from '../../middleware/auth.js';
 
 const COOKIE_OPTIONS = {
   httpOnly: true,
@@ -23,7 +25,7 @@ export const requestOTP = async (req: Request, res: Response, next: NextFunction
   }
 };
 
-export const verifyOTP = async (req: Request, res: Response, next: NextFunction) => {
+export const verifyOTP = async (req: AuthRequest, res: Response, next: NextFunction) => {
   try {
     const { phone, code } = req.body;
     const isValid = await authService.verifyOTP(phone, code);
@@ -32,16 +34,56 @@ export const verifyOTP = async (req: Request, res: Response, next: NextFunction)
       return res.status(StatusCodes.UNAUTHORIZED).json({ error: 'Invalid or expired OTP' });
     }
 
-    let user = await userService.findByPhoneNumber(phone);
-    if (!user) {
-      user = await userService.create(phone);
-      await trustService.logTrustEvent({
-        user_id: user.id,
-        event_type: TrustEventType.ACCOUNT_CREATED,
-        points_delta: 0,
-        reason: 'Welcome to MyMatching',
-      });
-    }
+    const currentUserId = req.user?.id;
+
+    const user = await db.transaction(async (trx) => {
+      // 1. Check if phone is already associated with an identity
+      const existingIdentity = await userService.findIdentity('OTP', phone);
+      const phoneOwner = await userService.findByPhoneNumber(phone);
+
+      if (currentUserId) {
+        // --- SCENARIO B: LINKING PHONE TO LOGGED-IN ACCOUNT ---
+        
+        // Check for phone collision
+        if (phoneOwner && phoneOwner.id !== currentUserId) {
+          throw new Error('PHONE_COLLISION');
+        }
+
+        // Link identity if not already linked
+        if (!existingIdentity) {
+          await userService.linkIdentity(currentUserId, 'OTP', phone, null, trx);
+        }
+
+        // Update user record
+        return await userService.update(currentUserId, { phone_number: phone }, trx);
+
+      } else {
+        // --- STANDARD LOGIN / SIGNUP ---
+        
+        if (phoneOwner) {
+          // Returning user. Ensure OTP identity exists (legacy or consistency fix)
+          if (!existingIdentity) {
+            await userService.linkIdentity(phoneOwner.id, 'OTP', phone, null, trx);
+          }
+          return phoneOwner;
+        }
+
+        // New User provisioning
+        const newUser = await userService.create(phone, null, null, null, trx);
+        await userService.linkIdentity(newUser.id, 'OTP', phone, null, trx);
+        
+        await trustService.logTrustEvent({
+          user_id: newUser.id,
+          event_type: TrustEventType.ACCOUNT_CREATED,
+          points_delta: 0,
+          reason: 'Welcome to MyMatching',
+        });
+
+        return newUser;
+      }
+    });
+
+    if (!user) throw new Error('Failed to resolve user');
 
     const { accessToken, refreshToken } = authService.generateTokens(user.id);
     await authService.storeRefreshToken(user.id, refreshToken);
@@ -53,7 +95,10 @@ export const verifyOTP = async (req: Request, res: Response, next: NextFunction)
     });
 
     res.status(StatusCodes.OK).json({ user });
-  } catch (error) {
+  } catch (error: any) {
+    if (error.message === 'PHONE_COLLISION') {
+      return res.status(StatusCodes.CONFLICT).json({ error: 'Phone number already associated with another account.' });
+    }
     next(error);
   }
 };
