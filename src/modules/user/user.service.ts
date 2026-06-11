@@ -2,7 +2,8 @@ import db from '../../database/knex.js';
 
 export interface User {
   id: string;
-  phone_number: string;
+  phone_number: string | null;
+  primary_email: string | null;
   display_name: string | null;
   profile_photo_url: string | null;
   city: string | null;
@@ -16,8 +17,22 @@ export interface User {
   updated_at: Date;
 }
 
+export interface UserIdentity {
+  id: string;
+  user_id: string;
+  provider: string;
+  provider_id: string;
+  provider_email: string | null;
+  created_at: Date;
+}
+
 export const findByPhoneNumber = async (phoneNumber: string): Promise<User | null> => {
   const user = await db('users').where({ phone_number: phoneNumber }).whereNull('deleted_at').first();
+  return user || null;
+};
+
+export const findByPrimaryEmail = async (email: string): Promise<User | null> => {
+  const user = await db('users').where({ primary_email: email }).whereNull('deleted_at').first();
   return user || null;
 };
 
@@ -26,9 +41,44 @@ export const findById = async (id: string): Promise<User | null> => {
   return user || null;
 };
 
-export const create = async (phoneNumber: string): Promise<User> => {
+export const create = async (phoneNumber?: string | null, primaryEmail?: string | null, displayName?: string | null, profilePhotoUrl?: string | null): Promise<User> => {
+  const payload: any = {};
+  if (phoneNumber) payload.phone_number = phoneNumber;
+  if (primaryEmail) payload.primary_email = primaryEmail;
+  if (displayName) payload.display_name = displayName;
+  if (profilePhotoUrl) payload.profile_photo_url = profilePhotoUrl;
+
   const [user] = await db('users')
-    .insert({ phone_number: phoneNumber })
+    .insert(payload)
     .returning('*');
   return user;
+};
+
+export const update = async (id: string, updates: Partial<User>): Promise<User | null> => {
+  const [user] = await db('users')
+    .where({ id })
+    .update({ ...updates, updated_at: new Date() })
+    .returning('*');
+  return user || null;
+};
+
+// --- Identity Repository Methods ---
+
+export const findIdentity = async (provider: string, providerId: string): Promise<UserIdentity | null> => {
+  const identity = await db('user_identities')
+    .where({ provider, provider_id: providerId })
+    .first();
+  return identity || null;
+};
+
+export const linkIdentity = async (userId: string, provider: string, providerId: string, providerEmail?: string | null): Promise<UserIdentity> => {
+  const [identity] = await db('user_identities')
+    .insert({
+      user_id: userId,
+      provider,
+      provider_id: providerId,
+      provider_email: providerEmail || null,
+    })
+    .returning('*');
+  return identity;
 };
