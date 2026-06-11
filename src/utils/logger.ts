@@ -1,12 +1,20 @@
 import winston from 'winston';
 
+const isDevelopment = process.env.NODE_ENV === 'development';
+
 const logger = winston.createLogger({
-  level: process.env.NODE_ENV === 'development' ? 'debug' : 'info',
-  format: winston.format.combine(winston.format.timestamp(), winston.format.json()),
+  level: isDevelopment ? 'debug' : 'info',
+  format: winston.format.combine(
+    winston.format.timestamp(),
+    isDevelopment 
+      ? winston.format.colorize() 
+      : winston.format.uncolorize(),
+    isDevelopment 
+      ? winston.format.simple() 
+      : winston.format.json()
+  ),
   transports: [
-    new winston.transports.Console({
-      format: winston.format.combine(winston.format.colorize(), winston.format.simple()),
-    }),
+    new winston.transports.Console()
   ],
 });
 
