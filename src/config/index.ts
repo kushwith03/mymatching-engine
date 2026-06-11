@@ -23,4 +23,10 @@ export const config = {
   cors: {
     origins: (process.env.ALLOWED_ORIGINS || 'http://localhost:3000,http://localhost:5173').split(','),
   },
+  google: {
+    clientId: process.env.GOOGLE_CLIENT_ID || '',
+    clientSecret: process.env.GOOGLE_CLIENT_SECRET || '',
+    callbackUrl: process.env.GOOGLE_CALLBACK_URL || 'http://localhost:4000/v1/auth/google/callback',
+  },
+  frontendUrl: process.env.FRONTEND_URL || 'http://localhost:5173',
 };

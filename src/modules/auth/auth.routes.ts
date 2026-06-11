@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import * as authController from './auth.controller.js';
+import * as oauthController from './oauth.controller.js';
 import { authMiddleware } from '../../middleware/auth.js';
 import { rateLimit } from 'express-rate-limit';
 
@@ -18,5 +19,9 @@ router.post('/verify-otp', authController.verifyOTP);
 router.post('/refresh', authController.refresh);
 router.post('/logout', authController.logout);
 router.get('/me', authMiddleware, authController.getMe);
+
+// OAuth Routes
+router.get('/google', oauthController.initiateGoogleOAuth);
+router.get('/google/callback', oauthController.googleCallback);
 
 export default router;
