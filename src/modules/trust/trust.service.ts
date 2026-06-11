@@ -36,3 +36,11 @@ export const getTrustProfile = async (userId: string): Promise<UserTrustProfile>
 export const getTrustHistory = async (userId: string, limit = 50) => {
   return await trustRepository.getHistory(userId, limit);
 };
+
+export const getMyOutcomes = async (userId: string) => {
+  return await db('attendance_outcomes')
+    .join('activities', 'attendance_outcomes.activity_id', '=', 'activities.id')
+    .select('attendance_outcomes.*', 'activities.title as activity_title')
+    .where({ user_id: userId })
+    .orderBy('attendance_outcomes.created_at', 'desc');
+};

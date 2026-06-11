@@ -2,7 +2,6 @@ import { Request, Response, NextFunction } from 'express';
 import { StatusCodes } from 'http-status-codes';
 import * as trustService from './trust.service.js';
 import * as restrictionService from './trust.restriction.service.js';
-import db from '../../database/knex.js';
 import { AuthRequest } from '../../middleware/auth.js';
 
 export const getMyTrustProfile = async (req: AuthRequest, res: Response, next: NextFunction) => {
@@ -43,12 +42,7 @@ export const getMyRestrictions = async (req: AuthRequest, res: Response, next: N
 
 export const getMyOutcomes = async (req: AuthRequest, res: Response, next: NextFunction) => {
   try {
-    const outcomes = await db('attendance_outcomes')
-      .join('activities', 'attendance_outcomes.activity_id', '=', 'activities.id')
-      .select('attendance_outcomes.*', 'activities.title as activity_title')
-      .where({ user_id: req.user!.id })
-      .orderBy('attendance_outcomes.created_at', 'desc');
-
+    const outcomes = await trustService.getMyOutcomes(req.user!.id);
     res.status(StatusCodes.OK).json({ outcomes });
   } catch (error) {
     next(error);
