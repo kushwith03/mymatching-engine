@@ -1,5 +1,5 @@
 import app from './app.js';
-import { config } from './config/index.js';
+import { config, validateConfig } from './config/index.js';
 import logger from './utils/logger.js';
 import { connectPostgres } from './database/postgres.js';
 import { connectRedis } from './database/redis.js';
@@ -7,6 +7,7 @@ import { startTrustWorker } from './workers/trust.worker.js';
 
 const startServer = async () => {
   try {
+    validateConfig();
     await connectPostgres();
     await connectRedis();
     

@@ -30,3 +30,20 @@ export const config = {
   },
   frontendUrl: process.env.FRONTEND_URL || 'http://localhost:5173',
 };
+
+export const validateConfig = () => {
+  const required = [
+    { key: 'DB_URL', value: config.db.url },
+    { key: 'REDIS_URL', value: config.redis.url },
+    { key: 'JWT_ACCESS_SECRET', value: config.jwt.accessSecret },
+    { key: 'JWT_REFRESH_SECRET', value: config.jwt.refreshSecret },
+    { key: 'GOOGLE_CLIENT_ID', value: config.google.clientId },
+    { key: 'GOOGLE_CLIENT_SECRET', value: config.google.clientSecret },
+  ];
+
+  const missing = required.filter(r => !r.value || r.value === 'supersecretaccess' || r.value === 'supersecretrefresh');
+
+  if (config.nodeEnv === 'production' && missing.length > 0) {
+    throw new Error(`CRITICAL CONFIG ERROR: Missing or insecure production environment variables: ${missing.map(m => m.key).join(', ')}`);
+  }
+};
