@@ -7,6 +7,9 @@ export interface AuthRequest extends Request {
   user?: {
     id: string;
   };
+  body: any;
+  params: any;
+  query: any;
 }
 
 export const authMiddleware = (req: AuthRequest, res: Response, next: NextFunction) => {
