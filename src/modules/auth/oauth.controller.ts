@@ -18,6 +18,9 @@ export const initiateGoogleOAuth = (req: Request, res: Response) => {
   // Generate secure state to prevent CSRF
   const state = crypto.randomBytes(32).toString('hex');
   
+  // LOG: State generation
+  logger.info(`OAuth state generated: ${state.substring(0, 8)}...`);
+
   // Store state in a short-lived, httpOnly cookie
   res.cookie('oauth_state', state, {
     ...COOKIE_OPTIONS,
@@ -32,15 +35,18 @@ export const googleCallback = async (req: Request, res: Response, next: NextFunc
   try {
     const { code, state, error } = req.query;
 
+    // LOG: Incoming state comparison
+    const storedState = req.cookies.oauth_state;
+    logger.info(`OAuth Callback Check - Received: ${state ? (state as string).substring(0, 8) : 'MISSING'}..., Stored: ${storedState ? storedState.substring(0, 8) : 'MISSING'}...`);
+
     if (error) {
       logger.warn(`Google OAuth error from provider: ${error}`);
       return res.redirect(`${config.frontendUrl}/auth/login?error=${encodeURIComponent('Google authentication failed.')}`);
     }
 
     // 1. CSRF State Verification
-    const storedState = req.cookies.oauth_state;
     if (!state || state !== storedState) {
-      logger.warn('Google OAuth state mismatch or missing.');
+      logger.warn(`Google OAuth state mismatch. Query: ${!!state}, Cookie: ${!!storedState}`);
       return res.redirect(`${config.frontendUrl}/auth/login?error=${encodeURIComponent('Invalid security state. Please try again.')}`);
     }
     res.clearCookie('oauth_state');
