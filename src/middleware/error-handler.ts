@@ -14,9 +14,7 @@ export const errorHandler = (
   const message = err.message || 'Internal Server Error';
 
   res.status(statusCode).json({
-    error: {
-      message,
-      status: statusCode,
-    },
+    error: message,
+    status: statusCode,
   });
 };
