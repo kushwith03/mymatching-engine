@@ -101,6 +101,8 @@ export const googleCallback = async (req: Request, res: Response, next: NextFunc
       maxAge: 7 * 24 * 60 * 60 * 1000,
     });
 
+    logger.info(`OAuth Success - User: ${user.id}. Redirecting to: ${config.frontendUrl}`);
+
     // 6. Redirect to Frontend Dashboard
     res.redirect(config.frontendUrl);
 
