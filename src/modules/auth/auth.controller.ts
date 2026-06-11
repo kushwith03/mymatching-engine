@@ -8,7 +8,7 @@ import { TrustEventType } from '../trust/trust.types.js';
 const COOKIE_OPTIONS = {
   httpOnly: true,
   secure: process.env.NODE_ENV === 'production',
-  sameSite: 'strict' as const,
+  sameSite: process.env.NODE_ENV === 'production' ? 'none' as const : 'lax' as const,
 };
 
 export const requestOTP = async (req: Request, res: Response, next: NextFunction) => {
