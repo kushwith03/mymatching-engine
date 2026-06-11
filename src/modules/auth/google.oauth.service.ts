@@ -13,9 +13,9 @@ export const getAuthorizationUrl = (state: string) => {
   return oAuth2Client.generateAuthUrl({
     access_type: 'offline',
     scope: [
-      'https://www.googleapis.com/auth/userinfo.profile',
-      'https://www.googleapis.com/auth/userinfo.email',
-      'openid'
+      'openid',
+      'email',
+      'profile'
     ],
     state,
     prompt: 'consent',

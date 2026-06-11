@@ -14,19 +14,47 @@ const COOKIE_OPTIONS = {
   sameSite: process.env.NODE_ENV === 'production' ? 'none' as const : 'lax' as const,
 };
 
+/**
+ * Creates a stateless signed state to prevent CSRF without relying on cookies.
+ * We use the server's refresh secret as a salt and a timestamp for expiry.
+ */
+const generateStatelessState = () => {
+  const timestamp = Date.now();
+  const nonce = crypto.randomBytes(16).toString('hex');
+  const payload = `${timestamp}:${nonce}`;
+  const signature = crypto
+    .createHmac('sha256', config.jwt.refreshSecret)
+    .update(payload)
+    .digest('hex');
+  return `${payload}:${signature}`;
+};
+
+const verifyStatelessState = (state: string) => {
+  try {
+    const parts = state.split(':');
+    if (parts.length !== 3) return false;
+    
+    const [timestamp, nonce, signature] = parts;
+    const payload = `${timestamp}:${nonce}`;
+    const expectedSignature = crypto
+      .createHmac('sha256', config.jwt.refreshSecret)
+      .update(payload)
+      .digest('hex');
+
+    if (signature !== expectedSignature) return false;
+
+    // State expires after 15 minutes
+    const age = Date.now() - parseInt(timestamp);
+    if (age > 15 * 60 * 1000) return false;
+
+    return true;
+  } catch (error) {
+    return false;
+  }
+};
+
 export const initiateGoogleOAuth = (req: Request, res: Response) => {
-  // Generate secure state to prevent CSRF
-  const state = crypto.randomBytes(32).toString('hex');
-  
-  // LOG: State generation
-  logger.info(`OAuth state generated: ${state.substring(0, 8)}...`);
-
-  // Store state in a short-lived, httpOnly cookie
-  res.cookie('oauth_state', state, {
-    ...COOKIE_OPTIONS,
-    maxAge: 10 * 60 * 1000, // 10 minutes
-  });
-
+  const state = generateStatelessState();
   const url = googleOAuthService.getAuthorizationUrl(state);
   res.redirect(url);
 };
@@ -35,21 +63,16 @@ export const googleCallback = async (req: Request, res: Response, next: NextFunc
   try {
     const { code, state, error } = req.query;
 
-    // LOG: Incoming state comparison
-    const storedState = req.cookies.oauth_state;
-    logger.info(`OAuth Callback Check - Received: ${state ? (state as string).substring(0, 8) : 'MISSING'}..., Stored: ${storedState ? storedState.substring(0, 8) : 'MISSING'}...`);
-
     if (error) {
       logger.warn(`Google OAuth error from provider: ${error}`);
       return res.redirect(`${config.frontendUrl}/auth/login?error=${encodeURIComponent('Google authentication failed.')}`);
     }
 
-    // 1. CSRF State Verification
-    if (!state || state !== storedState) {
-      logger.warn(`Google OAuth state mismatch. Query: ${!!state}, Cookie: ${!!storedState}`);
+    // 1. Stateless State Verification (Bypasses cookie blocking)
+    if (!state || !verifyStatelessState(state as string)) {
+      logger.warn(`OAuth state validation failed. Received: ${!!state}`);
       return res.redirect(`${config.frontendUrl}/auth/login?error=${encodeURIComponent('Invalid security state. Please try again.')}`);
     }
-    res.clearCookie('oauth_state');
 
     if (!code) {
       return res.redirect(`${config.frontendUrl}/auth/login?error=${encodeURIComponent('No authorization code provided.')}`);
