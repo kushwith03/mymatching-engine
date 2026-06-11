@@ -56,7 +56,14 @@ const verifyStatelessState = (state: string) => {
 export const initiateGoogleOAuth = (req: Request, res: Response) => {
   const state = generateStatelessState();
   logger.info(`OAuth Stateless State Generated: ${state.substring(0, 12)}...`);
+  
+  // Force browser to fetch fresh URL (prevents redirect_uri_mismatch caching)
+  res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
+  res.setHeader('Pragma', 'no-cache');
+  res.setHeader('Expires', '0');
+
   const url = googleOAuthService.getAuthorizationUrl(state);
+  logger.info(`Redirecting to Google with callback: ${config.google.callbackUrl}`);
   res.redirect(url);
 };
 
