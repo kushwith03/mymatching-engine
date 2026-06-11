@@ -139,8 +139,11 @@ export const logout = async (req: Request, res: Response, next: NextFunction) =>
       await authService.revokeRefreshToken(token);
     }
 
-    res.clearCookie('access_token');
-    res.clearCookie('refresh_token');
+    res.clearCookie('access_token', COOKIE_OPTIONS);
+    res.clearCookie('refresh_token', COOKIE_OPTIONS);
+    // Also clear the legacy oauth_state cookie just in case it exists from previous versions
+    res.clearCookie('oauth_state', COOKIE_OPTIONS);
+    
     res.status(StatusCodes.OK).json({ message: 'Logged out successfully' });
   } catch (error) {
     next(error);

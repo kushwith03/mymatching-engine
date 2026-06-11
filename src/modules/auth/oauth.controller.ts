@@ -55,6 +55,7 @@ const verifyStatelessState = (state: string) => {
 
 export const initiateGoogleOAuth = (req: Request, res: Response) => {
   const state = generateStatelessState();
+  logger.info(`OAuth Stateless State Generated: ${state.substring(0, 12)}...`);
   const url = googleOAuthService.getAuthorizationUrl(state);
   res.redirect(url);
 };
@@ -62,6 +63,8 @@ export const initiateGoogleOAuth = (req: Request, res: Response) => {
 export const googleCallback = async (req: Request, res: Response, next: NextFunction) => {
   try {
     const { code, state, error } = req.query;
+    
+    logger.info(`OAuth Callback Received - State: ${state ? (state as string).substring(0, 12) : 'MISSING'}...`);
 
     if (error) {
       logger.warn(`Google OAuth error from provider: ${error}`);
@@ -70,7 +73,7 @@ export const googleCallback = async (req: Request, res: Response, next: NextFunc
 
     // 1. Stateless State Verification (Bypasses cookie blocking)
     if (!state || !verifyStatelessState(state as string)) {
-      logger.warn(`OAuth state validation failed. Received: ${!!state}`);
+      logger.warn(`OAuth state validation failed logic. State present: ${!!state}`);
       return res.redirect(`${config.frontendUrl}/auth/login?error=${encodeURIComponent('Invalid security state. Please try again.')}`);
     }
 
