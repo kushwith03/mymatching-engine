@@ -5,6 +5,15 @@
 * **RBAC:** Simple Role-Based Access Control (User, Admin, SuperAdmin).
 * **Ownership Middleware:** Ensure only the creator of an activity can approve requests, verify attendance (host override), or cancel the event.
 
+## Authentication Integrity (OAuth & OTP)
+* **Stateless Handshake:** Google OAuth uses a cryptographically signed, timestamped `state` parameter (HMAC-SHA256) to prevent CSRF without relying on fragile cross-domain cookies.
+* **Token Isolation:** Third-party tokens (Google ID/Access) are processed in memory and **never** stored in the database or sent to the browser.
+* **Collision Policy:** Strict "No Auto-Merge" rule. If an OAuth email matches an existing OTP account, the user is forced to log in via OTP and link the account manually to prevent account takeover.
+* **Ban Enforcement:** The `UnifiedIdentityService` verifies active restrictions before every login or linking operation. A ban on a `user_id` invalidates all attached identities.
+* **Verification Tiers:** 
+  * Tier 0 (Google Only): Restricted permissions (No hosting).
+  * Tier 1 (Phone Verified): Full platform access.
+
 ## Data Privacy (PII)
 * **Phone Numbers:** Never exposed in the API. Fully masked.
 * **Location Privacy:** 

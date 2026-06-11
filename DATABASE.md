@@ -10,17 +10,24 @@
 
 ### 1. Users
 * `id` (UUID, PK)
-* `phone_number` (Unique)
+* `phone_number` (String, Nullable, Unique) - Required for Tier 1.
+* `primary_email` (String, Nullable, Unique) - Collected via Google OAuth.
 * `full_name`, `bio`, `gender`, `dob`, `profile_photo_url`
 * `completed_activities_count` (Int) - Determines if user is "New" (< 3)
 * `reliability_score` (Decimal, Nullable) - Computed only after 3 completed activities.
-* `host_rating` (Decimal, Nullable)
-* `participant_rating` (Decimal, Nullable)
-* `no_show_count` (Int)
-* `late_cancel_count` (Int)
+* `host_rating`, `participant_rating` (Decimal, Nullable)
+* `no_show_count`, `late_cancel_count` (Int)
 * `created_at`, `updated_at`, `deleted_at` (Nullable)
 
-### 2. Activities
+### 2. User_Identities
+* `id` (UUID, PK)
+* `user_id` (FK to users, CASCADE)
+* `provider` (Enum: GOOGLE, APPLE, OTP)
+* `provider_id` (String) - Google `sub` or Phone Number.
+* `provider_email` (String, Nullable)
+* `created_at`
+
+### 3. Activities
 * `id` (UUID, PK)
 * `host_id` (FK to users)
 * `title` (String)
