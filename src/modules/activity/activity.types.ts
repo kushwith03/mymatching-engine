@@ -18,6 +18,8 @@ export interface Activity extends Record<string, any> {
   approved_count: number;
   waitlist_count: number;
   status: ActivityStatus;
+  min_identity_tier: number;
+  min_reputation_tier: string | null;
   created_at: Date;
   updated_at: Date;
   deleted_at: Date | null;

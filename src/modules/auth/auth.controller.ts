@@ -55,7 +55,7 @@ export const verifyOTP = async (req: AuthRequest, res: Response, next: NextFunct
         }
 
         // Update user record
-        return await userService.update(currentUserId, { phone_number: phone }, trx);
+        return await userService.update(currentUserId, { phone_number: phone, identity_tier: 1 }, trx);
 
       } else {
         // --- STANDARD LOGIN / SIGNUP ---
@@ -65,11 +65,16 @@ export const verifyOTP = async (req: AuthRequest, res: Response, next: NextFunct
           if (!existingIdentity) {
             await userService.linkIdentity(phoneOwner.id, 'OTP', phone, null, trx);
           }
+          // Ensure they are at least Tier 1
+          if (phoneOwner.identity_tier < 1) {
+            await userService.update(phoneOwner.id, { identity_tier: 1 }, trx);
+          }
           return phoneOwner;
         }
 
         // New User provisioning
         const newUser = await userService.create(phone, null, null, null, trx);
+        await userService.update(newUser.id, { identity_tier: 1 }, trx);
         await userService.linkIdentity(newUser.id, 'OTP', phone, null, trx);
         
         await trustService.logTrustEvent({

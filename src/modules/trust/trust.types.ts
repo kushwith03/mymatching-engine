@@ -65,4 +65,5 @@ export interface UserTrustProfile {
   no_show_count: number;
   late_cancel_count: number;
   attendance_rate: number; // Placeholder/Calculated
+  identity_tier: number;
 }

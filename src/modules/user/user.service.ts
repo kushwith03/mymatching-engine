@@ -13,6 +13,7 @@ export interface User {
   participant_rating: number | null;
   no_show_count: number;
   late_cancel_count: number;
+  identity_tier: number;
   created_at: Date;
   updated_at: Date;
 }

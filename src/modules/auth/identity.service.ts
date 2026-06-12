@@ -56,6 +56,11 @@ export const resolveGoogleIdentity = async (profile: GoogleProfile, currentUserI
     // Proceed with Link
     if (!existingIdentity) {
       await userService.linkIdentity(currentUserId, 'GOOGLE', profile.id, profile.email);
+      // Bump to Tier 0 if not already higher
+      const user = await userService.findById(currentUserId);
+      if (user && user.identity_tier < 0) {
+        await userService.update(currentUserId, { identity_tier: 0 });
+      }
     }
     
     const user = await userService.findById(currentUserId);
@@ -91,6 +96,7 @@ export const resolveGoogleIdentity = async (profile: GoogleProfile, currentUserI
     return await db.transaction(async (trx) => {
       logger.info(`Provisioning new Tier 0 user via Google OAuth: ${profile.id}`);
       const newUser = await userService.create(null, profile.email, profile.name, profile.picture, trx);
+      await userService.update(newUser.id, { identity_tier: 0 }, trx);
       await userService.linkIdentity(newUser.id, 'GOOGLE', profile.id, profile.email, trx);
       return newUser;
     });

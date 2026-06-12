@@ -30,6 +30,7 @@ export const getTrustProfile = async (userId: string): Promise<UserTrustProfile>
     no_show_count: parseInt(user.no_show_count),
     late_cancel_count: parseInt(user.late_cancel_count),
     attendance_rate: Math.round(attendanceRate),
+    identity_tier: user.identity_tier,
   };
 };
 
