@@ -117,7 +117,8 @@ export const processAadhaarZip = async (userId: string, zipBuffer: Buffer, share
         unique_hash: uniqueHash, 
         verification_method: 'XML_EXTRACT',
         verified_name: name,
-        verified_age: age
+        verified_age: age,
+        verified_dob: dob
       }),
       verified_at: new Date(),
     });
