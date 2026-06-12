@@ -1,6 +1,7 @@
 import { StatusCodes } from 'http-status-codes';
 import db from '../../database/knex.js';
 import * as userService from '../user/user.service.js';
+import * as trustTierService from '../trust/trust.tier.service.js';
 import * as restrictionService from '../trust/trust.restriction.service.js';
 import logger from '../../utils/logger.js';
 
@@ -56,11 +57,7 @@ export const resolveGoogleIdentity = async (profile: GoogleProfile, currentUserI
     // Proceed with Link
     if (!existingIdentity) {
       await userService.linkIdentity(currentUserId, 'GOOGLE', profile.id, profile.email);
-      // Bump to Tier 0 if not already higher
-      const user = await userService.findById(currentUserId);
-      if (user && user.identity_tier < 0) {
-        await userService.update(currentUserId, { identity_tier: 0 });
-      }
+      await trustTierService.recalculateIdentityTier(currentUserId);
     }
     
     const user = await userService.findById(currentUserId);
@@ -96,8 +93,8 @@ export const resolveGoogleIdentity = async (profile: GoogleProfile, currentUserI
     return await db.transaction(async (trx) => {
       logger.info(`Provisioning new Tier 0 user via Google OAuth: ${profile.id}`);
       const newUser = await userService.create(null, profile.email, profile.name, profile.picture, trx);
-      await userService.update(newUser.id, { identity_tier: 0 }, trx);
       await userService.linkIdentity(newUser.id, 'GOOGLE', profile.id, profile.email, trx);
+      await trustTierService.recalculateIdentityTier(newUser.id, trx);
       return newUser;
     });
   }

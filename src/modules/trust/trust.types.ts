@@ -15,6 +15,12 @@ export enum TrustTier {
   ELITE_MEMBER = 'ELITE_MEMBER',
 }
 
+export enum IdentityTier {
+  GOOGLE_VERIFIED = 0,
+  PHONE_VERIFIED = 1,
+  GOV_ID_VERIFIED = 2,
+}
+
 export enum AttendanceOutcome {
   ATTENDED = 'ATTENDED',
   NO_SHOW = 'NO_SHOW',

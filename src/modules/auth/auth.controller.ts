@@ -4,6 +4,7 @@ import db from '../../database/knex.js';
 import * as authService from './auth.service.js';
 import * as userService from '../user/user.service.js';
 import * as trustService from '../trust/trust.service.js';
+import * as trustTierService from '../trust/trust.tier.service.js';
 import * as legalService from '../legal/legal.service.js';
 import { TrustEventType } from '../trust/trust.types.js';
 import { AuthRequest } from '../../middleware/auth.js';
@@ -57,7 +58,9 @@ export const verifyOTP = async (req: AuthRequest, res: Response, next: NextFunct
         }
 
         // Update user record
-        resolvedUser = await userService.update(currentUserId, { phone_number: phone, identity_tier: 1 }, trx);
+        await userService.update(currentUserId, { phone_number: phone }, trx);
+        await trustTierService.recalculateIdentityTier(currentUserId, trx);
+        resolvedUser = await userService.findById(currentUserId);
 
       } else {
         // --- STANDARD LOGIN / SIGNUP ---
@@ -67,16 +70,14 @@ export const verifyOTP = async (req: AuthRequest, res: Response, next: NextFunct
           if (!existingIdentity) {
             await userService.linkIdentity(phoneOwner.id, 'OTP', phone, null, trx);
           }
-          // Ensure they are at least Tier 1
-          if (phoneOwner.identity_tier < 1) {
-            await userService.update(phoneOwner.id, { identity_tier: 1 }, trx);
-          }
-          resolvedUser = phoneOwner;
+          
+          await trustTierService.recalculateIdentityTier(phoneOwner.id, trx);
+          resolvedUser = await userService.findById(phoneOwner.id);
         } else {
           // New User provisioning
           const newUser = await userService.create(phone, null, null, null, trx);
-          await userService.update(newUser.id, { identity_tier: 1 }, trx);
           await userService.linkIdentity(newUser.id, 'OTP', phone, null, trx);
+          await trustTierService.recalculateIdentityTier(newUser.id, trx);
           
           await trustService.logTrustEvent({
             user_id: newUser.id,

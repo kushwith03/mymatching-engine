@@ -3,6 +3,7 @@ import { XMLParser } from 'fast-xml-parser';
 import crypto from 'crypto';
 import db from '../../database/knex.js';
 import * as userService from '../user/user.service.js';
+import * as trustTierService from '../trust/trust.tier.service.js';
 import logger from '../../utils/logger.js';
 import { StatusCodes } from 'http-status-codes';
 
@@ -126,7 +127,7 @@ export const processAadhaarZip = async (userId: string, zipBuffer: Buffer, share
     });
 
     // Bump user to Tier 2
-    await trx('users').where({ id: userId }).update({ identity_tier: 2, updated_at: new Date() });
+    await trustTierService.recalculateIdentityTier(userId, trx);
   });
 
   logger.info(`User ${userId} successfully completed Aadhaar Offline e-KYC.`);
