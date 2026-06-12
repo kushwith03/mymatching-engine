@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { StatusCodes } from 'http-status-codes';
 import authRoutes from '../../modules/auth/auth.routes.js';
+import legalRoutes from '../../modules/legal/legal.routes.js';
 import activityRoutes from '../../modules/activity/activity.routes.js';
 import participationRoutes, { activityParticipationRoutes } from '../../modules/participation/participation.routes.js';
 import trustRoutes from '../../modules/trust/trust.routes.js';
@@ -14,6 +15,7 @@ router.get('/health', (_req, res) => {
 });
 
 router.use('/auth', authRoutes);
+router.use('/legal', legalRoutes);
 router.use('/activities', activityRoutes);
 router.use('/participations', participationRoutes);
 router.use('/trust', trustRoutes);

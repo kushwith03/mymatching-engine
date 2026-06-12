@@ -4,6 +4,7 @@ import db from '../../database/knex.js';
 import * as authService from './auth.service.js';
 import * as userService from '../user/user.service.js';
 import * as trustService from '../trust/trust.service.js';
+import * as legalService from '../legal/legal.service.js';
 import { TrustEventType } from '../trust/trust.types.js';
 import { AuthRequest } from '../../middleware/auth.js';
 
@@ -161,7 +162,16 @@ export const getMe = async (req: any, res: Response, next: NextFunction) => {
     if (!user) {
       return res.status(StatusCodes.NOT_FOUND).json({ error: 'User not found' });
     }
-    res.status(StatusCodes.OK).json({ user });
+
+    const missingAgreements = await legalService.getMissingRequiredAgreements(req.user.id);
+    const needsConsent = missingAgreements.length > 0;
+
+    res.status(StatusCodes.OK).json({ 
+      user: {
+        ...user,
+        needs_consent: needsConsent
+      } 
+    });
   } catch (error) {
     next(error);
   }

@@ -1,0 +1,102 @@
+import unzipper from 'unzipper';
+import { XMLParser } from 'fast-xml-parser';
+import crypto from 'crypto';
+import db from '../../database/knex.js';
+import * as userService from '../user/user.service.js';
+import logger from '../../utils/logger.js';
+import { StatusCodes } from 'http-status-codes';
+
+export class VerificationError extends Error {
+  constructor(public statusCode: number, message: string) {
+    super(message);
+    this.name = 'VerificationError';
+  }
+}
+
+/**
+ * Process Aadhaar Offline e-KYC ZIP buffer in memory.
+ * - Extracts XML using shareCode.
+ * - Parses XML and validates signature (mocked/simplified for this prototype).
+ * - Extracts demographic data and generates a unique identity hash.
+ * - Discards all raw data immediately.
+ */
+export const processAadhaarZip = async (userId: string, zipBuffer: Buffer, shareCode: string) => {
+  let xmlString: string;
+  try {
+    const directory = await unzipper.Open.buffer(zipBuffer);
+    const file = directory.files.find(f => f.path.endsWith('.xml'));
+    if (!file) {
+      throw new Error('XML file not found in ZIP');
+    }
+    const extractedBuffer = await file.buffer(shareCode);
+    xmlString = extractedBuffer.toString('utf-8');
+  } catch (error) {
+    logger.warn(`Failed to extract Aadhaar ZIP for user ${userId}. Invalid share code or malformed zip.`);
+    throw new VerificationError(StatusCodes.BAD_REQUEST, 'Invalid share code or malformed Aadhaar ZIP file.');
+  }
+
+  // Parse XML
+  const parser = new XMLParser({ ignoreAttributes: false, attributeNamePrefix: '@_' });
+  const jsonObj = parser.parse(xmlString);
+
+  // Validate structure
+  const kycData = jsonObj['OfflinePaperlessKyc'];
+  if (!kycData) {
+    throw new VerificationError(StatusCodes.BAD_REQUEST, 'Invalid Aadhaar XML structure.');
+  }
+
+  // In a production environment, we would verify the UIDAI digital signature here using xml-crypto.
+  // const signature = kycData['Signature'];
+  // verifySignature(xmlString, signature);
+
+  const referenceId = kycData['@_referenceId'];
+  const poid = kycData['UidData']?.['Poi']; // Proof of Identity
+  
+  if (!referenceId || !poid) {
+    throw new VerificationError(StatusCodes.BAD_REQUEST, 'Missing critical identity fields in XML.');
+  }
+
+  const name = poid['@_name'];
+  const dob = poid['@_dob'];
+  const gender = poid['@_gender'];
+
+  if (!name || !dob) {
+    throw new VerificationError(StatusCodes.BAD_REQUEST, 'Demographic data (Name/DOB) missing from Aadhaar XML.');
+  }
+
+  // Extract last 4 digits from referenceId (format: last4 + timestamp)
+  const last4 = referenceId.substring(0, 4);
+
+  // Create Unique Identity Hash
+  // Since referenceId changes on every download, we combine constant demographic data with the stable last 4 digits.
+  const hashPayload = `${name.toUpperCase()}|${dob}|${gender?.toUpperCase()}|${last4}`;
+  const uniqueHash = crypto.createHash('sha256').update(hashPayload).digest('hex');
+
+  // Transaction: Store verification record and update user tier
+  await db.transaction(async (trx) => {
+    // Check if this physical identity is already verified on another account
+    const existingHash = await trx('user_verifications')
+      .whereRaw("metadata->>'unique_hash' = ?", [uniqueHash])
+      .where({ status: 'VERIFIED' })
+      .first();
+
+    if (existingHash && existingHash.user_id !== userId) {
+      throw new VerificationError(StatusCodes.CONFLICT, 'This government ID is already linked to another account.');
+    }
+
+    // Insert verification record
+    await trx('user_verifications').insert({
+      user_id: userId,
+      type: 'IDENTITY_GOV',
+      status: 'VERIFIED',
+      provider: 'AADHAAR_OFFLINE',
+      metadata: JSON.stringify({ unique_hash: uniqueHash, verification_method: 'XML_EXTRACT' }),
+      verified_at: new Date(),
+    });
+
+    // Bump user to Tier 2
+    await trx('users').where({ id: userId }).update({ identity_tier: 2, updated_at: new Date() });
+  });
+
+  logger.info(`User ${userId} successfully completed Aadhaar Offline e-KYC.`);
+};
