@@ -1,46 +1,5 @@
-import fs from 'fs/promises';
-import path from 'path';
-import { fileURLToPath } from 'url';
 import db from '../../database/knex.js';
 import logger from '../../utils/logger.js';
-
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-// Base path for docs/legal relative to this file
-// src/modules/legal/legal.service.ts -> ../../../../docs/legal
-const DOCS_BASE_PATH = path.resolve(__dirname, '../../../../docs/legal');
-
-export interface Policy {
-  id: string;
-  slug: string;
-  title: string;
-  version: string;
-  file_path: string;
-  policy_scope: string;
-  content?: string;
-}
-
-export const getActivePolicies = async (): Promise<Policy[]> => {
-  const policies = await db('policies')
-    .where('is_active', true)
-    .select('id', 'slug', 'title', 'version', 'file_path', 'policy_scope');
-
-  const policiesWithContent = await Promise.all(
-    policies.map(async (policy) => {
-      try {
-        // file_path in DB is relative to project root, e.g. 'docs/legal/TERMS_OF_SERVICE.md'
-        // We resolve it relative to the workspace root
-        const fullPath = path.resolve(__dirname, '../../../../', policy.file_path);
-        const content = await fs.readFile(fullPath, 'utf-8');
-        return { ...policy, content };
-      } catch (error) {
-        logger.error(`Failed to read policy file: ${policy.file_path}`, error);
-        return { ...policy, content: 'Error loading policy content.' };
-      }
-    })
-  );
-
-  return policiesWithContent;
-};
 
 export const getUserAgreements = async (userId: string) => {
   return db('user_agreements')

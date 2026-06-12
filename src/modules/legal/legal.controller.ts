@@ -1,18 +1,8 @@
-import { Request, Response } from 'express';
+import { Response } from 'express';
 import { StatusCodes } from 'http-status-codes';
 import * as legalService from './legal.service.js';
 import logger from '../../utils/logger.js';
 import { AuthRequest } from '../../middleware/auth.js';
-
-export const getActivePolicies = async (req: Request, res: Response) => {
-  try {
-    const policies = await legalService.getActivePolicies();
-    res.status(StatusCodes.OK).json(policies);
-  } catch (error) {
-    logger.error('Error fetching active policies', error);
-    res.status(StatusCodes.INTERNAL_SERVER_ERROR).json({ error: 'Failed to fetch policies' });
-  }
-};
 
 export const getUserAgreements = async (req: AuthRequest, res: Response) => {
   try {
