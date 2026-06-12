@@ -202,6 +202,7 @@ export const getMe = async (req: any, res: Response, next: NextFunction) => {
           verified_name: verification.metadata?.verified_name,
           verified_age: verification.metadata?.verified_age,
           verified_dob: verification.metadata?.verified_dob,
+          verified_gender: verification.metadata?.verified_gender,
         };
       }
     }

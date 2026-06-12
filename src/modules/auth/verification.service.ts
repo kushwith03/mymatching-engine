@@ -118,7 +118,8 @@ export const processAadhaarZip = async (userId: string, zipBuffer: Buffer, share
         verification_method: 'XML_EXTRACT',
         verified_name: name,
         verified_age: age,
-        verified_dob: dob
+        verified_dob: dob,
+        verified_gender: gender
       }),
       verified_at: new Date(),
     });
