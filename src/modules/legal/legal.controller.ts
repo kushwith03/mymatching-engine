@@ -2,6 +2,7 @@ import { Request, Response } from 'express';
 import { StatusCodes } from 'http-status-codes';
 import * as legalService from './legal.service.js';
 import logger from '../../utils/logger.js';
+import { AuthRequest } from '../../middleware/auth.js';
 
 export const getActivePolicies = async (req: Request, res: Response) => {
   try {
@@ -13,7 +14,7 @@ export const getActivePolicies = async (req: Request, res: Response) => {
   }
 };
 
-export const getUserAgreements = async (req: Request, res: Response) => {
+export const getUserAgreements = async (req: AuthRequest, res: Response) => {
   try {
     const userId = req.user?.id;
     if (!userId) {
@@ -28,7 +29,7 @@ export const getUserAgreements = async (req: Request, res: Response) => {
   }
 };
 
-export const recordAgreements = async (req: Request, res: Response) => {
+export const recordAgreements = async (req: AuthRequest, res: Response) => {
   try {
     const userId = req.user?.id;
     if (!userId) {
@@ -52,7 +53,7 @@ export const recordAgreements = async (req: Request, res: Response) => {
   }
 };
 
-export const getMissingAgreements = async (req: Request, res: Response) => {
+export const getMissingAgreements = async (req: AuthRequest, res: Response) => {
   try {
     const userId = req.user?.id;
     if (!userId) {

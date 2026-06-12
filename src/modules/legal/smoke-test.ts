@@ -26,7 +26,7 @@ async function testLegalService() {
     try {
       const missing = await getMissingRequiredAgreements(userId);
       console.log(`User ${userId} is missing ${missing.length} required agreements.`);
-    } catch (e) {
+    } catch (e: any) {
       console.log('Missing agreements check failed (probably user_id FK constraint):', e.message);
     }
 
