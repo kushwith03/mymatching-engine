@@ -67,6 +67,29 @@ export const processAadhaarZip = async (userId: string, zipBuffer: Buffer, share
   // Extract last 4 digits from referenceId (format: last4 + timestamp)
   const last4 = referenceId.substring(0, 4);
 
+  // Calculate age from DOB (Format usually YYYY-MM-DD or DD-MM-YYYY)
+  let age: number | null = null;
+  try {
+    // Aadhaar dob is usually DD-MM-YYYY or YYYY
+    const dobParts = dob.split('-');
+    let dobDate: Date;
+    if (dobParts.length === 3) {
+      if (dobParts[0].length === 4) {
+        dobDate = new Date(`${dobParts[0]}-${dobParts[1]}-${dobParts[2]}`);
+      } else {
+        dobDate = new Date(`${dobParts[2]}-${dobParts[1]}-${dobParts[0]}`);
+      }
+    } else {
+      dobDate = new Date(`${dob}-01-01`); // Just Year
+    }
+    
+    const ageDifMs = Date.now() - dobDate.getTime();
+    const ageDate = new Date(ageDifMs);
+    age = Math.abs(ageDate.getUTCFullYear() - 1970);
+  } catch (e) {
+    logger.warn('Failed to calculate age from DOB', dob);
+  }
+
   // Create Unique Identity Hash
   // Since referenceId changes on every download, we combine constant demographic data with the stable last 4 digits.
   const hashPayload = `${name.toUpperCase()}|${dob}|${gender?.toUpperCase()}|${last4}`;
@@ -90,7 +113,12 @@ export const processAadhaarZip = async (userId: string, zipBuffer: Buffer, share
       type: 'IDENTITY_GOV',
       status: 'VERIFIED',
       provider: 'AADHAAR_OFFLINE',
-      metadata: JSON.stringify({ unique_hash: uniqueHash, verification_method: 'XML_EXTRACT' }),
+      metadata: JSON.stringify({ 
+        unique_hash: uniqueHash, 
+        verification_method: 'XML_EXTRACT',
+        verified_name: name,
+        verified_age: age
+      }),
       verified_at: new Date(),
     });
 

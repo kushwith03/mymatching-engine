@@ -185,7 +185,32 @@ export const getMe = async (req: any, res: Response, next: NextFunction) => {
     if (!user) {
       return res.status(StatusCodes.NOT_FOUND).json({ error: 'User not found' });
     }
-    res.status(StatusCodes.OK).json({ user });
+    
+    let verification_details = null;
+    if (user.identity_tier >= 2) {
+      const verification = await db('user_verifications')
+        .where({ user_id: user.id, status: 'VERIFIED' })
+        .orderBy('verified_at', 'desc')
+        .first();
+        
+      if (verification) {
+        // Only expose safe details to the frontend
+        verification_details = {
+          status: verification.status,
+          provider: verification.provider,
+          verified_at: verification.verified_at,
+          verified_name: verification.metadata?.verified_name,
+          verified_age: verification.metadata?.verified_age,
+        };
+      }
+    }
+
+    res.status(StatusCodes.OK).json({ 
+      user: {
+        ...user,
+        verification_details
+      }
+    });
   } catch (error) {
     next(error);
   }
