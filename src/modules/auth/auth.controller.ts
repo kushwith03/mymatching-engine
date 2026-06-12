@@ -42,6 +42,7 @@ export const verifyOTP = async (req: AuthRequest, res: Response, next: NextFunct
       const existingIdentity = await userService.findIdentity('OTP', phone);
       const phoneOwner = await userService.findByPhoneNumber(phone);
 
+      let resolvedUser;
       if (currentUserId) {
         // --- SCENARIO B: LINKING PHONE TO LOGGED-IN ACCOUNT ---
         
@@ -56,7 +57,7 @@ export const verifyOTP = async (req: AuthRequest, res: Response, next: NextFunct
         }
 
         // Update user record
-        return await userService.update(currentUserId, { phone_number: phone, identity_tier: 1 }, trx);
+        resolvedUser = await userService.update(currentUserId, { phone_number: phone, identity_tier: 1 }, trx);
 
       } else {
         // --- STANDARD LOGIN / SIGNUP ---
@@ -70,29 +71,48 @@ export const verifyOTP = async (req: AuthRequest, res: Response, next: NextFunct
           if (phoneOwner.identity_tier < 1) {
             await userService.update(phoneOwner.id, { identity_tier: 1 }, trx);
           }
-          return phoneOwner;
+          resolvedUser = phoneOwner;
+        } else {
+          // New User provisioning
+          const newUser = await userService.create(phone, null, null, null, trx);
+          await userService.update(newUser.id, { identity_tier: 1 }, trx);
+          await userService.linkIdentity(newUser.id, 'OTP', phone, null, trx);
+          
+          await trustService.logTrustEvent({
+            user_id: newUser.id,
+            event_type: TrustEventType.ACCOUNT_CREATED,
+            points_delta: 0,
+            reason: 'Welcome to MyMatching',
+          });
+
+          resolvedUser = newUser;
         }
-
-        // New User provisioning
-        const newUser = await userService.create(phone, null, null, null, trx);
-        await userService.update(newUser.id, { identity_tier: 1 }, trx);
-        await userService.linkIdentity(newUser.id, 'OTP', phone, null, trx);
-        
-        await trustService.logTrustEvent({
-          user_id: newUser.id,
-          event_type: TrustEventType.ACCOUNT_CREATED,
-          points_delta: 0,
-          reason: 'Welcome to MyMatching',
-        });
-
-        return newUser;
       }
+
+      // Automatically record acceptance of all active required policies
+      const activeRequiredPolicies = await trx('policies')
+        .where({ is_active: true, policy_scope: 'GLOBAL_REQUIRED' });
+      
+      const agreements = activeRequiredPolicies.map((policy) => ({
+        user_id: (resolvedUser as any).id,
+        policy_id: policy.id,
+        policy_version: policy.version,
+        ip_address: req.ip,
+        user_agent: req.headers['user-agent'],
+      }));
+
+      if (agreements.length > 0) {
+        // Use onConflict to avoid duplicate agreements for the same version
+        await trx('user_agreements')
+          .insert(agreements)
+          .onConflict(['user_id', 'policy_id', 'policy_version'])
+          .ignore();
+      }
+
+      return resolvedUser as any;
     });
 
     if (!user) throw new Error('Failed to resolve user');
-
-    const missingAgreements = await legalService.getMissingRequiredAgreements(user.id);
-    const needsConsent = missingAgreements.length > 0;
 
     const { accessToken, refreshToken } = authService.generateTokens(user.id);
     await authService.storeRefreshToken(user.id, refreshToken);
@@ -103,12 +123,7 @@ export const verifyOTP = async (req: AuthRequest, res: Response, next: NextFunct
       maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
     });
 
-    res.status(StatusCodes.OK).json({ 
-      user: {
-        ...user,
-        needs_consent: needsConsent
-      } 
-    });
+    res.status(StatusCodes.OK).json({ user });
   } catch (error: any) {
     if (error.message === 'PHONE_COLLISION') {
       return res.status(StatusCodes.CONFLICT).json({ error: 'Phone number already associated with another account.' });
@@ -170,16 +185,7 @@ export const getMe = async (req: any, res: Response, next: NextFunction) => {
     if (!user) {
       return res.status(StatusCodes.NOT_FOUND).json({ error: 'User not found' });
     }
-
-    const missingAgreements = await legalService.getMissingRequiredAgreements(req.user.id);
-    const needsConsent = missingAgreements.length > 0;
-
-    res.status(StatusCodes.OK).json({ 
-      user: {
-        ...user,
-        needs_consent: needsConsent
-      } 
-    });
+    res.status(StatusCodes.OK).json({ user });
   } catch (error) {
     next(error);
   }

@@ -7,6 +7,7 @@ import * as identityService from './identity.service.js';
 import * as authService from './auth.service.js';
 import logger from '../../utils/logger.js';
 import { verifyTokenQuietly } from '../../utils/jwt.js';
+import db from '../../database/knex.js';
 
 const COOKIE_OPTIONS = {
   httpOnly: true,
@@ -104,6 +105,30 @@ export const googleCallback = async (req: Request, res: Response, next: NextFunc
     // 5. Issue Internal Tokens
     const { accessToken, refreshToken } = authService.generateTokens(user.id);
     await authService.storeRefreshToken(user.id, refreshToken);
+
+    // 5.5 Automatically record acceptance of all active required policies
+    try {
+      const activeRequiredPolicies = await db('policies')
+        .where({ is_active: true, policy_scope: 'GLOBAL_REQUIRED' });
+      
+      const agreements = activeRequiredPolicies.map((policy: any) => ({
+        user_id: user.id,
+        policy_id: policy.id,
+        policy_version: policy.version,
+        ip_address: req.ip,
+        user_agent: req.headers['user-agent'],
+      }));
+
+      if (agreements.length > 0) {
+        await db('user_agreements')
+          .insert(agreements)
+          .onConflict(['user_id', 'policy_id', 'policy_version'])
+          .ignore();
+      }
+    } catch (agreementError) {
+      logger.error('Failed to automatically record agreements in Google OAuth', agreementError);
+      // We don't block the login for this, but it's a concern
+    }
 
     res.cookie('access_token', accessToken, COOKIE_OPTIONS);
     res.cookie('refresh_token', refreshToken, {
