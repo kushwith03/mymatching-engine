@@ -1,104 +1,78 @@
 # DATABASE SCHEMA & ARCHITECTURE
 
-## Strategy
-* **Primary DB:** PostgreSQL 16.
-* **Extensions:** PostGIS (for geospatial queries).
-* **Naming Convention:** snake_case.
-* **Soft Deletes:** All major entities must include a `deleted_at` timestamp. Hard deletes are forbidden to preserve historical trust metrics and auditability.
+## Core Principles
+* **Engine:** PostgreSQL 16 + PostGIS.
+* **Integrity:** Strict Foreign Keys with `ON DELETE CASCADE`.
+* **Privacy:** JSONB metadata for non-searchable demographic data; immediate disposal of raw identity documents.
+* **Soft Deletes:** `deleted_at` timestamps on all transactional entities.
 
-## Core Entities (MVP)
+---
 
-### 1. Users
-* `id` (UUID, PK)
-* `phone_number` (String, Nullable, Unique) - Required for Tier 1.
-* `primary_email` (String, Nullable, Unique) - Collected via Google OAuth.
-* `full_name`, `bio`, `gender`, `dob`, `profile_photo_url`
-* `completed_activities_count` (Int) - Determines if user is "New" (< 3)
-* `reliability_score` (Decimal, Nullable) - Computed only after 3 completed activities.
-* `host_rating`, `participant_rating` (Decimal, Nullable)
-* `no_show_count`, `late_cancel_count` (Int)
-* `created_at`, `updated_at`, `deleted_at` (Nullable)
+## 1. Identity & Verification
 
-### 2. User_Identities
-* `id` (UUID, PK)
-* `user_id` (FK to users, CASCADE)
-* `provider` (Enum: GOOGLE, APPLE, OTP)
-* `provider_id` (String) - Google `sub` or Phone Number.
-* `provider_email` (String, Nullable)
-* `created_at`
+### `users`
+Core user record.
+* `identity_tier` (Int): 0 (Google), 1 (Phone), 2 (Government ID).
+* `phone_number` (String, Unique): Verified via OTP.
+* `primary_email` (String, Unique): Verified via Google.
 
-### 3. Activities
-* `id` (UUID, PK)
-* `host_id` (FK to users)
-* `title` (String)
-* `description` (Text)
-* `category` (Enum: INDOOR, OUTDOOR, TRAVEL)
-* `venue_name` (String)
-* `location_point` (GEOGRAPHY(Point, 4326))
-* `start_time` (Timestamp)
-* `end_time` (Timestamp)
-* `max_participants` (Int)
-* `approved_count` (Int)
-* `waitlist_count` (Int)
-* `status` (Enum: DRAFT, OPEN, FULL, ONGOING, COMPLETED, CANCELLED)
-* `created_at`, `updated_at`, `deleted_at` (Nullable)
+### `user_identities`
+Stores linked auth providers.
+* `provider` (GOOGLE, OTP).
+* `provider_id`: Unique anchor from provider.
 
-### 3. Activity_Participants (Matching Table)
-* `id` (UUID, PK)
-* `activity_id` (FK)
-* `user_id` (FK)
-* `status` (Enum: PENDING, APPROVED, REJECTED, LEFT, WAITLISTED, CHECKED_IN, NO_SHOW, CANCELLED_LATE)
-* `waitlist_position` (Int, Nullable) - Ordered sequence for queue promotion
-* `joined_at`, `checked_in_at`
-* `created_at`, `updated_at`, `deleted_at` (Nullable)
+### `user_verifications`
+Historical audit trail for high-trust verifications.
+* `type`: (e.g., IDENTITY_GOV).
+* `status`: (VERIFIED, REJECTED).
+* `metadata` (JSONB): Stores **verified_name**, **verified_age**, **verified_gender**, and **verified_masked_id**. raw data is NOT stored.
 
-### 4. Chat_Messages
-* `id`, `activity_id`, `sender_id`, `content`, `created_at`, `deleted_at`
+---
 
-### 5. Reviews
-* `id`, `activity_id`, `reviewer_id`, `reviewee_id`
-* `role` (Enum: AS_HOST, AS_PARTICIPANT)
-* `rating` (SmallInt 1-5), `comment`
-* `created_at`, `updated_at`, `deleted_at`
+## 2. Trust Engine
 
-## Trust & Safety Entities (MVP)
+### `trust_history`
+Granular log of every reliability score change.
+* `event_type`: (NO_SHOW, ACTIVITY_COMPLETED, etc).
+* `points_delta`: (Decimal).
+* `new_score`: Snapshot after event.
 
-### 6. Reports
-* `id` (UUID, PK)
-* `reporter_id` (FK)
-* `reported_id` (FK)
-* `activity_id` (FK, Nullable)
-* `reason` (Enum: HARASSMENT, SPAM, NO_SHOW_FRAUD, INAPPROPRIATE_CONTENT, OTHER)
-* `description` (Text)
-* `status` (Enum: PENDING, REVIEWED, RESOLVED, DISMISSED)
-* `created_at`, `updated_at`
+### `user_restrictions`
+Active bans or limitations.
+* `type`: (NO_SHOW_BAN).
+* `expires_at`: Automatic expiration timestamp.
 
-### 7. Blocks
-* `id` (UUID, PK)
-* `blocker_id` (FK)
-* `blocked_id` (FK)
-* `reason` (Text, Nullable)
-* `created_at`
+---
 
-### 8. Moderation_Actions
-* `id` (UUID, PK)
-* `user_id` (FK)
-* `action_type` (Enum: WARNING, TEMPORARY_BAN, PERMANENT_BAN, RS_RESET)
-* `reason` (Text)
-* `expires_at` (Timestamp, Nullable)
-* `created_at`
+## 3. Activities & Matching
 
-## Phase 2 Entities (Prepared)
-### 9. Communities
-* `id`, `name`, `description`, `creator_id`, `is_private`
-* `created_at`, `updated_at`, `deleted_at`
-### 10. Community_Members
-* `community_id`, `user_id`, `role` (ADMIN, MEMBER)
+### `activities`
+* `location_point`: GEOGRAPHY(Point) for spatial indexing.
+* `status`: (OPEN, FULL, ONGOING, COMPLETED).
 
-## Indexing Strategy
-1. **GIST Index** on `activities.location_point` for spatial queries.
-2. **B-Tree Index** on `activities.start_time`.
-3. **Compound Index** on `activity_participants(activity_id, status)` for fast participant retrieval.
-4. **Compound Index** on `activity_participants(user_id, status)` to speed up "My Activities" dashboard loads.
-5. **Partial Index** on `activity_participants(activity_id, waitlist_position)` WHERE `status = 'WAITLISTED'` for rapid queue promotion.
-6. **B-Tree Index** on `reports(reported_id)` for quick moderation queue sorting.
+### `activity_participants`
+Matching relationship between users and activities.
+* `status`: (APPROVED, WAITLISTED, CHECKED_IN, NO_SHOW).
+* `waitlist_position`: Integer for FIFO queue management.
+
+---
+
+## 4. Legal & Compliance
+
+### `policies`
+Registry of all platform legal documents.
+* `slug`: (terms_of_service, privacy_policy).
+* `version`: (e.g., 2.0).
+* `policy_scope`: (GLOBAL_REQUIRED, GLOBAL_OPTIONAL).
+
+### `user_agreements`
+Audit trail of user consent.
+* `policy_version`: Snapshot at time of agreement.
+* `ip_address`, `user_agent`: For legal non-repudiation.
+
+---
+
+## 5. Indexing Strategy
+* **GIST (`activities.location_point`)**: Required for `ST_DWithin` spatial searches.
+* **Compound (`activity_participants.activity_id`, `status`)**: Optimizes participant list retrieval.
+* **Partial (`activity_participants.activity_id`, `waitlist_position`)**: WHERE `status = 'WAITLISTED'`.

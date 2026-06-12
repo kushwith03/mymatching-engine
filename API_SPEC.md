@@ -2,54 +2,64 @@
 
 ## Base URL: `api.mymatching.com/v1`
 
-## API Standards
-* **Authentication:** JWT delivered via `HttpOnly`, `Secure`, `SameSite=Strict` cookies. **Do not** return JWT in JSON payloads to prevent XSS.
-* **Pagination:** All list endpoints (Feeds, Chat, Participants) must use cursor-based pagination (`?cursor=xyz&limit=20`) to prevent heavy payloads.
-* **Error Handling:** Standardized error format `{ "error": "code", "message": "human readable" }`. HTTP status codes must accurately reflect the error (e.g., 401, 403, 429).
+---
 
-### 1. Authentication
-* `POST /auth/request-otp`: Payload `{ phone }` -> Request OTP (Rate limited).
-* `POST /auth/verify-otp`: Payload `{ phone, code }` -> Sets HttpOnly Cookies (`access_token`, `refresh_token`).
-* `POST /auth/refresh`: Rotates `refresh_token` and issues new `access_token`.
-* `POST /auth/logout`: Clears HttpOnly Cookies and revokes `refresh_token`.
-* `GET /auth/me`: Current user profile (Authenticated).
+## 1. Authentication
+*   `POST /auth/request-otp`: Request OTP for a phone number.
+*   `POST /auth/verify-otp`: Verify OTP and establish session. Sets HttpOnly cookies.
+*   `GET /auth/google`: Initiates Google OAuth flow.
+*   `GET /auth/google/callback`: OAuth callback handler.
+*   `POST /auth/refresh`: Rotate refresh tokens.
+*   `POST /auth/logout`: Revoke tokens and clear cookies.
+*   `GET /auth/me`: Current authenticated user profile. Returns `verification_details` (Name, Age, Gender) for Tier 2+ owners.
 
-### 2. Users & Profiles
-* `GET /users/me`: Current user profile.
-* `PATCH /users/me`: Update profile (bio, photo, etc).
-* `GET /users/:id`: Public profile view.
+---
 
-### 3. Trust & Safety
-* `GET /trust/me`: Current user trust profile (Tier, Score, Stats).
-* `GET /trust/me/history`: Current user reputation audit trail (Paginated).
-* `GET /trust/:userId`: Public trust profile for any user.
-* `POST /users/report`: Payload `{ reportedId, activityId, reason, description }` -> Creates moderation queue item.
-* `POST /users/block`: Payload `{ blockedId, reason }` -> Prevents future matching and hides activities.
+## 2. Activities & Marketplace
+*   `GET /activities`: List nearby activities. Query: `lat`, `lng`, `radius`, `category`.
+*   `POST /activities`: Create a new activity.
+*   `GET /activities/:id`: Detailed view of an activity.
+*   `PATCH /activities/:id`: Update or Cancel activity (Owner only).
+*   `GET /activities/:id/participants`: List all participants (Approved, Waitlisted).
 
-### 4. Activities
-* `GET /activities`: Query params: `lat`, `lng`, `radius`, `category`, `cursor`.
-* `POST /activities`: Create a new activity.
-* `GET /activities/:id`: Detail view + participant list.
-* `PATCH /activities/:id`: Update or Cancel (Owner only). Status transitions must follow lifecycle rules.
+---
 
-### 5. Matching & Waitlists
-* `POST /activities/:id/join`: Request to join. Automatically assigns to Waitlist if activity is `FULL`.
-* `POST /activities/:id/respond`: Payload `{ userId, action: 'APPROVE' | 'REJECT' }` (Owner only).
-* `GET /activities/:id/participants`: List approved/pending/waitlisted users (Paginated).
+## 3. Participation & Matching
+*   `POST /activities/:id/join`: Join/Request to join an activity.
+*   `PATCH /participations/:id/cancel`: Withdraw from an activity.
+*   `POST /activities/:id/respond`: Approve or Reject a participant (Host only).
 
-### 6. Attendance Verification (Check-In)
-* `POST /activities/:id/check-in`: Payload `{ lat, lng }` -> Verifies participant GPS is within 100m of venue. Updates status to `CHECKED_IN`.
-* `POST /activities/:id/verify-attendance`: Payload `{ userId, status: 'CHECKED_IN' | 'NO_SHOW' }` (Owner only) -> Fallback override if GPS check-in fails.
+---
 
-### 7. Chat (HTTP + WebSocket)
-* `GET /activities/:id/messages`: Historical messages (Cursor-paginated).
-* **WS Event `join_room`**: Payload `{ activityId }`.
-* **WS Event `send_message`**: Payload `{ activityId, content }`.
-* **WS Event `new_message`**: Broadcasted to room.
+## 4. Trust & Safety
+*   `GET /trust/me`: Current user trust tier and reliability metrics.
+*   `POST /users/report`: Submit a safety/conduct report.
+*   `POST /users/block`: Block a user from future matching.
 
-### 8. Reviews
-* `POST /reviews`: Payload `{ activityId, revieweeId, rating, comment }`.
-* `GET /users/:id/reviews`: List reviews for a user.
+---
 
-### 9. Media
-* `GET /uploads/presigned-url`: Query `{ filename, mimeType }` -> Returns AWS S3 pre-signed URL for direct client-to-S3 uploads, keeping binary data out of the Node.js API.
+## 5. Identity Verification
+*   `POST /auth/verify-identity/aadhaar`: Upload Aadhaar Offline ZIP.
+    *   **Payload:** `zipFile` (binary), `shareCode` (string).
+    *   **Action:** In-memory XML parsing, unique hash generation, demographic extraction, and raw data disposal.
+
+---
+
+## 6. Legal & Consent
+*   `GET /legal/me/agreements`: List of policy slugs/versions accepted by the user.
+*   `POST /legal/me/agreements`: Record acceptance for specific policy IDs.
+*   `GET /legal/me/missing-agreements`: Check for unaccepted `GLOBAL_REQUIRED` documents.
+*   *Note: Actual document content is served statically by the frontend.*
+
+---
+
+## 7. Attendance Verification
+*   `POST /activities/:id/attendance/check-in`: GPS-based self-verification (<100m).
+*   `POST /activities/:id/attendance/host-confirm`: Manual attendance override by activity host.
+
+---
+
+## 8. Real-time Communication (WebSocket)
+*   **Event `join_room`**: Subscribe to activity updates.
+*   **Event `send_message`**: Broadcast chat message to participants.
+*   **Event `new_message`**: Incoming message broadcast.
