@@ -91,6 +91,9 @@ export const verifyOTP = async (req: AuthRequest, res: Response, next: NextFunct
 
     if (!user) throw new Error('Failed to resolve user');
 
+    const missingAgreements = await legalService.getMissingRequiredAgreements(user.id);
+    const needsConsent = missingAgreements.length > 0;
+
     const { accessToken, refreshToken } = authService.generateTokens(user.id);
     await authService.storeRefreshToken(user.id, refreshToken);
 
@@ -100,7 +103,12 @@ export const verifyOTP = async (req: AuthRequest, res: Response, next: NextFunct
       maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
     });
 
-    res.status(StatusCodes.OK).json({ user });
+    res.status(StatusCodes.OK).json({ 
+      user: {
+        ...user,
+        needs_consent: needsConsent
+      } 
+    });
   } catch (error: any) {
     if (error.message === 'PHONE_COLLISION') {
       return res.status(StatusCodes.CONFLICT).json({ error: 'Phone number already associated with another account.' });
