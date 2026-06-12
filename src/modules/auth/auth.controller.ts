@@ -194,15 +194,25 @@ export const getMe = async (req: any, res: Response, next: NextFunction) => {
         .first();
         
       if (verification) {
+        // Harden metadata parsing
+        let metadata = verification.metadata;
+        if (typeof metadata === 'string') {
+          try {
+            metadata = JSON.parse(metadata);
+          } catch (e) {
+            metadata = {};
+          }
+        }
+
         // Only expose safe details to the frontend
         verification_details = {
           status: verification.status,
           provider: verification.provider,
           verified_at: verification.verified_at,
-          verified_name: verification.metadata?.verified_name,
-          verified_age: verification.metadata?.verified_age,
-          verified_dob: verification.metadata?.verified_dob,
-          verified_gender: verification.metadata?.verified_gender,
+          verified_name: metadata?.verified_name,
+          verified_age: metadata?.verified_age,
+          verified_dob: metadata?.verified_dob,
+          verified_gender: metadata?.verified_gender,
         };
       }
     }
