@@ -29,25 +29,33 @@ async function purgeDatabase() {
     };
 
     await db.transaction(async (trx) => {
-      // 1. Wipe Trust & Review Data
+      // 1. Wipe Feedback & Support
+      await safeDelete(trx, 'feedback');
+      await safeDelete(trx, 'user_reports');
+      await safeDelete(trx, 'user_blocks');
+
+      // 2. Wipe Trust & Review Data
       await safeDelete(trx, 'reviews');
       await safeDelete(trx, 'trust_history');
       await safeDelete(trx, 'user_restrictions');
-      await safeDelete(trx, 'trust_outcomes');
+      await safeDelete(trx, 'attendance_outcomes'); // Current name
+      await safeDelete(trx, 'trust_outcomes');      // Legacy name
 
-      // 2. Wipe Activity & Participation Data
+      // 3. Wipe Activity & Participation Data
       await safeDelete(trx, 'attendance');
       await safeDelete(trx, 'activity_participants');
-      await safeDelete(trx, 'participations'); // Legacy check
       await safeDelete(trx, 'activities');
 
-      // 3. Wipe User Identity & Verification Data
+      // 4. Wipe User Identity & Verification Data
       await safeDelete(trx, 'user_verifications');
       await safeDelete(trx, 'user_identities');
       await safeDelete(trx, 'user_agreements');
       await safeDelete(trx, 'refresh_tokens');
       await safeDelete(trx, 'otp_codes');
       await safeDelete(trx, 'users');
+
+      // 5. Wipe Policies (System Data)
+      await safeDelete(trx, 'policies');
     });
 
     logger.info('--- PURGE COMPLETE: Database is clean ---');
