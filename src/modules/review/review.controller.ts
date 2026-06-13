@@ -3,14 +3,17 @@ import { StatusCodes } from 'http-status-codes';
 import * as reviewService from './review.service.js';
 import { AuthRequest } from '../../middleware/auth.js';
 
+import { postReviewSchema } from './review.validation.js';
+
 export const postReview = async (req: AuthRequest, res: Response, next: NextFunction) => {
   try {
+    const { revieweeId, rating, comment } = postReviewSchema.parse(req.body);
     const review = await reviewService.createReview({
       activity_id: req.params.id as string,
       reviewer_id: req.user!.id,
-      reviewee_id: req.body.revieweeId,
-      rating: req.body.rating,
-      comment: req.body.comment,
+      reviewee_id: revieweeId,
+      rating,
+      comment,
     });
     res.status(StatusCodes.CREATED).json({ review });
   } catch (error) {

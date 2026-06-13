@@ -5,6 +5,8 @@ import * as userService from './user.service.js';
 import * as scheduleService from './user.schedule.service.js';
 import { logSecurityEvent, SecurityEvent } from '../../utils/security.logger.js';
 
+import { updateMeSchema, createReportSchema, createBlockSchema } from './user.validation.js';
+
 export const getScheduleCounts = async (req: AuthRequest, res: Response, next: NextFunction) => {
   try {
     const counts = await scheduleService.getMyScheduleCounts(req.user!.id);
@@ -75,9 +77,10 @@ export const checkUsername = async (req: AuthRequest, res: Response, next: NextF
 export const updateMe = async (req: AuthRequest, res: Response, next: NextFunction) => {
   try {
     const userId = req.user!.id;
-    const { display_name, username } = req.body;
+    const validated = updateMeSchema.parse(req.body);
+    const { display_name, username } = validated;
+    
     const user = await userService.findById(userId);
-
     if (!user) {
       return res.status(StatusCodes.NOT_FOUND).json({ error: 'User not found' });
     }
@@ -85,30 +88,20 @@ export const updateMe = async (req: AuthRequest, res: Response, next: NextFuncti
     const updates: any = {};
 
     if (display_name !== undefined) {
-      if (display_name.length < 3 || display_name.length > 50) {
-        return res.status(StatusCodes.BAD_REQUEST).json({ error: 'Display name must be between 3 and 50 characters' });
-      }
       updates.display_name = display_name;
     }
 
     if (username !== undefined) {
       const normalizedUsername = username.toLowerCase();
       
-      // 1. Validation
-      if (!/^[a-z0-9._]{3,30}$/.test(normalizedUsername)) {
-        return res.status(StatusCodes.BAD_REQUEST).json({ 
-          error: 'Username must be 3-30 characters and can only contain letters, numbers, underscores, and periods.' 
-        });
-      }
-
-      // 2. Uniqueness (if changed)
+      // Uniqueness (if changed)
       if (user.username !== normalizedUsername) {
         const available = await userService.isUsernameAvailable(normalizedUsername);
         if (!available) {
           return res.status(StatusCodes.CONFLICT).json({ error: 'Username is already taken' });
         }
 
-        // 3. Cooldown (14 days)
+        // Cooldown (14 days)
         if (user.username_changed_at) {
           const lastChanged = new Date(user.username_changed_at);
           const now = new Date();
@@ -146,7 +139,8 @@ export const updateMe = async (req: AuthRequest, res: Response, next: NextFuncti
 
 export const reportUser = async (req: AuthRequest, res: Response, next: NextFunction) => {
   try {
-    const report = await userService.reportUser(req.user!.id, req.body);
+    const validated = createReportSchema.parse(req.body);
+    const report = await userService.reportUser(req.user!.id, validated);
     res.status(StatusCodes.CREATED).json({ success: true, report });
   } catch (error) {
     next(error);
@@ -155,7 +149,7 @@ export const reportUser = async (req: AuthRequest, res: Response, next: NextFunc
 
 export const blockUser = async (req: AuthRequest, res: Response, next: NextFunction) => {
   try {
-    const { blocked_user_id } = req.body;
+    const { blocked_user_id } = createBlockSchema.parse(req.body);
     const block = await userService.blockUser(req.user!.id, blocked_user_id);
     res.status(StatusCodes.CREATED).json({ success: true, block });
   } catch (error) {

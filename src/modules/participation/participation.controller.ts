@@ -4,12 +4,15 @@ import * as participationService from './participation.service.js';
 import * as activityService from '../activity/activity.service.js';
 import { AuthRequest } from '../../middleware/auth.js';
 
+import { joinActivitySchema } from './participation.validation.js';
+
 export const joinActivity = async (req: AuthRequest, res: Response, next: NextFunction) => {
   try {
+    const { message } = joinActivitySchema.parse(req.body);
     const participation = await participationService.createJoinRequest({
       activity_id: req.params.id as string,
       user_id: req.user!.id,
-      message: req.body.message,
+      message,
     });
     res.status(StatusCodes.CREATED).json({ participation });
   } catch (error) {

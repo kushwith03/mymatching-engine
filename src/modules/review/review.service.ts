@@ -22,6 +22,10 @@ export const createReview = async (params: {
       throw new Error('Can only review after activity completion');
     }
 
+    if (params.reviewer_id === params.reviewee_id) {
+      throw new Error('Self-review is not allowed');
+    }
+
     // Role verification
     let reviewType: ReviewType;
     if (activity.host_id === params.reviewer_id) {

@@ -3,6 +3,8 @@ import { StatusCodes } from 'http-status-codes';
 import { AuthRequest } from '../../middleware/auth.js';
 import * as messageService from './message.service.js';
 
+import { postMessageSchema } from './activity.validation.js';
+
 export const listMessages = async (req: AuthRequest, res: Response, next: NextFunction) => {
   try {
     const messages = await messageService.listMessages(req.params.id as string, req.user!.id);
@@ -14,7 +16,7 @@ export const listMessages = async (req: AuthRequest, res: Response, next: NextFu
 
 export const postMessage = async (req: AuthRequest, res: Response, next: NextFunction) => {
   try {
-    const { content } = req.body;
+    const { content } = postMessageSchema.parse(req.body);
     const message = await messageService.postMessage(req.params.id as string, req.user!.id, content);
     res.status(StatusCodes.CREATED).json({ message });
   } catch (error) {
@@ -24,7 +26,7 @@ export const postMessage = async (req: AuthRequest, res: Response, next: NextFun
 
 export const editMessage = async (req: AuthRequest, res: Response, next: NextFunction) => {
   try {
-    const { content } = req.body;
+    const { content } = postMessageSchema.parse(req.body);
     const message = await messageService.editMessage(req.params.msgId as string, req.user!.id, content);
     res.status(StatusCodes.OK).json({ message });
   } catch (error) {

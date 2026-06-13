@@ -4,10 +4,17 @@ import * as activityService from './activity.service.js';
 import * as participationService from '../participation/participation.service.js';
 import { AuthRequest, optionalAuth } from '../../middleware/auth.js';
 
+import { 
+  createActivitySchema, 
+  updateActivitySchema, 
+  transitionStatusSchema 
+} from './activity.validation.js';
+
 export const createActivity = async (req: AuthRequest, res: Response, next: NextFunction) => {
   try {
+    const validated = createActivitySchema.parse(req.body);
     const activity = await activityService.create({
-      ...req.body,
+      ...validated,
       host_id: req.user!.id,
     });
     res.status(StatusCodes.CREATED).json({ activity });
@@ -58,7 +65,8 @@ export const updateActivity = async (req: AuthRequest, res: Response, next: Next
       return res.status(StatusCodes.FORBIDDEN).json({ error: 'Only the host can update this activity' });
     }
 
-    const updated = await activityService.update(req.params.id as string, req.body);
+    const validated = updateActivitySchema.parse(req.body);
+    const updated = await activityService.update(req.params.id as string, validated);
     res.status(StatusCodes.OK).json({ activity: updated });
   } catch (error) {
     next(error);
@@ -76,7 +84,8 @@ export const transitionStatus = async (req: AuthRequest, res: Response, next: Ne
       return res.status(StatusCodes.FORBIDDEN).json({ error: 'Only the host can change activity status' });
     }
 
-    const updated = await activityService.transitionStatus(req.params.id as string, req.body.status);
+    const { status } = transitionStatusSchema.parse(req.body);
+    const updated = await activityService.transitionStatus(req.params.id as string, status);
     res.status(StatusCodes.OK).json({ activity: updated });
   } catch (error) {
     next(error);
