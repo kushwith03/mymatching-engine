@@ -35,7 +35,13 @@ const createHandlerWithLog = (event: SecurityEvent) => {
  * Factory for Redis-backed store instances
  */
 const createStore = (prefix: string) => new RedisStore({
-  sendCommand: (...args: string[]) => redisClient.sendCommand(args),
+  // @ts-ignore - Deliberate fail-open if Redis is not ready
+  sendCommand: async (...args: string[]) => {
+    if (!redisClient.isOpen) {
+      return null;
+    }
+    return redisClient.sendCommand(args);
+  },
   prefix: `rl:${prefix}:`,
 });
 
@@ -50,7 +56,7 @@ export const globalLimiter = rateLimit({
   legacyHeaders: false,
   store: createStore('global'),
   handler: standardHandler,
-  validate: { ip: false },
+  validate: false,
   skip: (req) => req.path === '/v1/health' || req.path === '/health',
 });
 
@@ -62,7 +68,7 @@ export const otpRequestLimiter = rateLimit({
   max: 3,
   store: createStore('otp-req'),
   handler: standardHandler,
-  validate: { ip: false },
+  validate: false,
   keyGenerator: (req) => {
     const phone = req.body.phone;
     if (phone) {
@@ -80,7 +86,7 @@ export const otpVerifyLimiter = rateLimit({
   max: 5,
   store: createStore('otp-ver'),
   handler: standardHandler,
-  validate: { ip: false },
+  validate: false,
   keyGenerator: (req) => {
     const phone = req.body.phone;
     if (phone) {
@@ -98,7 +104,7 @@ export const identityVerificationHourlyLimiter = rateLimit({
   max: 2,
   store: createStore('id-hr'),
   handler: standardHandler,
-  validate: { ip: false },
+  validate: false,
   keyGenerator: (req: AuthRequest) => req.user?.id || req.ip || 'unknown',
 });
 
@@ -110,7 +116,7 @@ export const identityVerificationDailyLimiter = rateLimit({
   max: 5,
   store: createStore('id-day'),
   handler: standardHandler,
-  validate: { ip: false },
+  validate: false,
   keyGenerator: (req: AuthRequest) => req.user?.id || req.ip || 'unknown',
 });
 
@@ -122,7 +128,7 @@ export const feedbackLimiter = rateLimit({
   max: 5,
   store: createStore('feedback'),
   handler: standardHandler,
-  validate: { ip: false },
+  validate: false,
   keyGenerator: (req: AuthRequest) => req.user?.id || req.ip || 'unknown',
 });
 
@@ -134,7 +140,7 @@ export const activityCreationLimiter = rateLimit({
   max: 5,
   store: createStore('act-crt'),
   handler: createHandlerWithLog(SecurityEvent.ACTIVITY_CREATION_RATE_LIMIT_HIT),
-  validate: { ip: false },
+  validate: false,
   keyGenerator: (req: AuthRequest) => req.user?.id || req.ip || 'unknown',
 });
 
@@ -146,6 +152,6 @@ export const joinRequestLimiter = rateLimit({
   max: 20,
   store: createStore('join'),
   handler: createHandlerWithLog(SecurityEvent.JOIN_REQUEST_RATE_LIMIT_HIT),
-  validate: { ip: false },
+  validate: false,
   keyGenerator: (req: AuthRequest) => req.user?.id || req.ip || 'unknown',
 });
