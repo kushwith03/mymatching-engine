@@ -9,8 +9,8 @@ import { Sentry } from '../utils/sentry.js';
 const connection = new Redis(process.env.REDIS_URL || 'redis://localhost:6379', {
   maxRetriesPerRequest: null,
   retryStrategy: (times) => {
-    if (times > 1) return null; // Stop retrying
-    return 50;
+    // Exponential backoff: 50ms, 100ms, 200ms... capped at 2000ms
+    return Math.min(times * 50, 2000);
   }
 });
 
@@ -18,11 +18,13 @@ let isRedisConnected = false;
 
 connection.on('connect', () => {
   isRedisConnected = true;
+  logger.info('Trust Worker: Connected to Redis');
 });
 
 connection.on('error', (err) => {
   isRedisConnected = false;
   if ((err as any).code === 'ECONNREFUSED') return; // Silence logs
+  logger.error('Trust Worker: Redis Error', err);
 });
 
 export const trustQueue = new Queue('trust-jobs', { connection: connection as any });
@@ -33,12 +35,6 @@ trustQueue.on('error', (err: any) => {
 });
 
 export const startTrustWorker = () => {
-  // If Redis never connected, don't even try to start the worker or scheduler
-  if (!isRedisConnected && connection.status === 'end') {
-    logger.warn('Trust Worker: Redis connection failed. Skipping worker start.');
-    return null;
-  }
-
   try {
     const worker = new Worker(
       'trust-jobs',
