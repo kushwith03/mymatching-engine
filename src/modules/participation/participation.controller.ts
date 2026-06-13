@@ -1,6 +1,7 @@
 import { Response, NextFunction } from 'express';
 import { StatusCodes } from 'http-status-codes';
 import * as participationService from './participation.service.js';
+import * as activityService from '../activity/activity.service.js';
 import { AuthRequest } from '../../middleware/auth.js';
 
 export const joinActivity = async (req: AuthRequest, res: Response, next: NextFunction) => {
@@ -18,7 +19,20 @@ export const joinActivity = async (req: AuthRequest, res: Response, next: NextFu
 
 export const listParticipants = async (req: AuthRequest, res: Response, next: NextFunction) => {
   try {
+    const activity = await activityService.findById(req.params.id as string, true);
+    if (!activity) {
+      return res.status(StatusCodes.NOT_FOUND).json({ error: 'Activity not found' });
+    }
+
     const participants = await participationService.listByActivity(req.params.id as string);
+
+    // Only the host is allowed to see the private join messages
+    if (activity.host_id !== req.user!.id) {
+      participants.forEach((p: any) => {
+        p.message = null;
+      });
+    }
+
     res.status(StatusCodes.OK).json({ participants });
   } catch (error) {
     next(error);

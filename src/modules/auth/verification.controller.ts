@@ -3,9 +3,19 @@ import { StatusCodes } from 'http-status-codes';
 import { AuthRequest } from '../../middleware/auth.js';
 import * as verificationService from './verification.service.js';
 import logger from '../../utils/logger.js';
+import { logSecurityEvent, SecurityEvent } from '../../utils/security.logger.js';
 
 export const verifyAadhaar = async (req: AuthRequest, res: Response, next: NextFunction) => {
   try {
+    const userId = req.user!.id;
+    
+    logSecurityEvent({
+      event: SecurityEvent.IDENTITY_VERIFICATION_ATTEMPT,
+      userId,
+      ip: req.ip,
+      provider: 'AADHAAR',
+    });
+
     if (!req.file) {
       return res.status(StatusCodes.BAD_REQUEST).json({ error: 'Aadhaar ZIP file is required.' });
     }
@@ -15,7 +25,6 @@ export const verifyAadhaar = async (req: AuthRequest, res: Response, next: NextF
       return res.status(StatusCodes.BAD_REQUEST).json({ error: 'Valid 4-digit share code is required.' });
     }
 
-    const userId = req.user!.id;
     const zipBuffer = req.file.buffer;
 
     // Process entirely in memory

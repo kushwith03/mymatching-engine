@@ -18,7 +18,28 @@ export const listMarketplace = async (filters: ActivityFilters) => {
   let query = db('activities')
     .join('users', 'activities.host_id', '=', 'users.id')
     .select(
-      'activities.*',
+      'activities.id',
+      'activities.host_id',
+      'activities.title',
+      'activities.description',
+      'activities.category',
+      'activities.venue_name',
+      'activities.start_time',
+      'activities.end_time',
+      'activities.max_participants',
+      'activities.approved_count',
+      'activities.waitlist_count',
+      'activities.status',
+      'activities.min_identity_tier',
+      'activities.min_reputation_tier',
+      'activities.created_at',
+      'activities.updated_at',
+      'activities.deleted_at',
+      db.raw(`ST_Project(
+        activities.location_point, 
+        (get_byte(decode(replace(activities.id::text, '-', ''), 'hex'), 0) % 200), 
+        radians(get_byte(decode(replace(activities.id::text, '-', ''), 'hex'), 1) * 360.0 / 255.0)
+      ) as location_point`),
       'users.display_name as host_display_name',
       'users.reliability_score as host_reliability_score',
       'users.completed_activities_count as host_completed_activities_count'

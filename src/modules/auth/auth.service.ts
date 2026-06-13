@@ -57,6 +57,13 @@ export const revokeRefreshToken = async (token: string): Promise<void> => {
   await db('refresh_tokens').where({ token }).del();
 };
 
+export class TokenReuseError extends Error {
+  constructor(public userId: string) {
+    super('Token reuse detected');
+    this.name = 'TokenReuseError';
+  }
+}
+
 export const verifyRefreshToken = async (token: string): Promise<string | null> => {
   try {
     const payload = jwt.verify(token, config.jwt.refreshSecret) as { sub: string };
@@ -65,8 +72,21 @@ export const verifyRefreshToken = async (token: string): Promise<string | null> 
       .where('expires_at', '>', new Date())
       .first();
     
-    return storedToken ? payload.sub : null;
+    if (!storedToken) {
+      // The token is mathematically valid but not in the DB.
+      // This indicates it was previously revoked and is being reused.
+      throw new TokenReuseError(payload.sub);
+    }
+
+    return payload.sub;
   } catch (error) {
+    if (error instanceof TokenReuseError) {
+      throw error;
+    }
     return null;
   }
+};
+
+export const revokeAllUserSessions = async (userId: string): Promise<void> => {
+  await db('refresh_tokens').where({ user_id: userId }).del();
 };

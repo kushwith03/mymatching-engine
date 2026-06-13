@@ -8,6 +8,7 @@ import * as authService from './auth.service.js';
 import logger from '../../utils/logger.js';
 import { verifyTokenQuietly } from '../../utils/jwt.js';
 import db from '../../database/knex.js';
+import { logSecurityEvent, SecurityEvent } from '../../utils/security.logger.js';
 
 const COOKIE_OPTIONS = {
   httpOnly: true,
@@ -76,16 +77,34 @@ export const googleCallback = async (req: Request, res: Response, next: NextFunc
 
     if (error) {
       logger.warn(`Google OAuth error from provider: ${error}`);
+      logSecurityEvent({
+        event: SecurityEvent.LOGIN_FAILURE,
+        ip: req.ip,
+        provider: 'GOOGLE',
+        reason: `Provider error: ${error}`,
+      });
       return res.redirect(`${config.frontendUrl}/auth/login?error=${encodeURIComponent('Google authentication failed.')}`);
     }
 
     // 1. Stateless State Verification (Bypasses cookie blocking)
     if (!state || !verifyStatelessState(state as string)) {
       logger.warn(`OAuth state validation failed logic. State present: ${!!state}`);
+      logSecurityEvent({
+        event: SecurityEvent.LOGIN_FAILURE,
+        ip: req.ip,
+        provider: 'GOOGLE',
+        reason: 'Invalid stateless security state',
+      });
       return res.redirect(`${config.frontendUrl}/auth/login?error=${encodeURIComponent('Invalid security state. Please try again.')}`);
     }
 
     if (!code) {
+      logSecurityEvent({
+        event: SecurityEvent.LOGIN_FAILURE,
+        ip: req.ip,
+        provider: 'GOOGLE',
+        reason: 'Missing authorization code',
+      });
       return res.redirect(`${config.frontendUrl}/auth/login?error=${encodeURIComponent('No authorization code provided.')}`);
     }
 
@@ -130,6 +149,13 @@ export const googleCallback = async (req: Request, res: Response, next: NextFunc
       // We don't block the login for this, but it's a concern
     }
 
+    logSecurityEvent({
+      event: SecurityEvent.LOGIN_SUCCESS,
+      userId: user.id,
+      ip: req.ip,
+      provider: 'GOOGLE',
+    });
+
     res.cookie('access_token', accessToken, COOKIE_OPTIONS);
     res.cookie('refresh_token', refreshToken, {
       ...COOKIE_OPTIONS,
@@ -144,6 +170,12 @@ export const googleCallback = async (req: Request, res: Response, next: NextFunc
   } catch (error: any) {
     if (error instanceof identityService.IdentityError) {
       // 409 and 403 explicit handling mapped back to frontend UI
+      logSecurityEvent({
+        event: SecurityEvent.LOGIN_FAILURE,
+        ip: req.ip,
+        provider: 'GOOGLE',
+        reason: `Identity error: ${error.message}`,
+      });
       return res.redirect(`${config.frontendUrl}/auth/login?error=${encodeURIComponent(error.message)}`);
     }
     logger.error('Google callback exception:', error);

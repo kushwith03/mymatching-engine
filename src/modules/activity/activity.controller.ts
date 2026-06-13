@@ -1,7 +1,8 @@
 import { Request, Response, NextFunction } from 'express';
 import { StatusCodes } from 'http-status-codes';
 import * as activityService from './activity.service.js';
-import { AuthRequest } from '../../middleware/auth.js';
+import * as participationService from '../participation/participation.service.js';
+import { AuthRequest, optionalAuth } from '../../middleware/auth.js';
 
 export const createActivity = async (req: AuthRequest, res: Response, next: NextFunction) => {
   try {
@@ -15,12 +16,31 @@ export const createActivity = async (req: AuthRequest, res: Response, next: Next
   }
 };
 
-export const getActivity = async (req: Request, res: Response, next: NextFunction) => {
+export const getActivity = async (req: AuthRequest, res: Response, next: NextFunction) => {
   try {
-    const activity = await activityService.findById(req.params.id as string);
+    // First fetch with blurred location to check auth without leaking
+    let activity = await activityService.findById(req.params.id as string, true);
     if (!activity) {
       return res.status(StatusCodes.NOT_FOUND).json({ error: 'Activity not found' });
     }
+
+    let isApprovedOrHost = false;
+    if (req.user && req.user.id) {
+      if (activity.host_id === req.user.id) {
+        isApprovedOrHost = true;
+      } else {
+        const participation = await participationService.findByActivityAndUser(activity.id, req.user.id);
+        if (participation && participation.status === 'APPROVED') {
+          isApprovedOrHost = true;
+        }
+      }
+    }
+
+    if (isApprovedOrHost) {
+      // Re-fetch with exact location
+      activity = await activityService.findById(req.params.id as string, false);
+    }
+    
     res.status(StatusCodes.OK).json({ activity });
   } catch (error) {
     next(error);

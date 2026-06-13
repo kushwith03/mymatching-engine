@@ -1,6 +1,7 @@
 import { Response, NextFunction } from 'express';
 import { StatusCodes } from 'http-status-codes';
 import * as attendanceService from './attendance.service.js';
+import * as activityService from '../activity/activity.service.js';
 import { AuthRequest } from '../../middleware/auth.js';
 
 export const checkIn = async (req: AuthRequest, res: Response, next: NextFunction) => {
@@ -25,6 +26,15 @@ export const getMyStatus = async (req: AuthRequest, res: Response, next: NextFun
 
 export const listActivityAttendance = async (req: AuthRequest, res: Response, next: NextFunction) => {
   try {
+    const activity = await activityService.findById(req.params.id as string, true);
+    if (!activity) {
+      return res.status(StatusCodes.NOT_FOUND).json({ error: 'Activity not found' });
+    }
+
+    if (activity.host_id !== req.user!.id) {
+      return res.status(StatusCodes.FORBIDDEN).json({ error: 'Only the host can view attendance records' });
+    }
+
     const records = await attendanceService.getByActivity(req.params.id as string);
     res.status(StatusCodes.OK).json({ attendance: records });
   } catch (error) {

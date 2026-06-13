@@ -8,6 +8,7 @@ import * as trustTierService from '../trust/trust.tier.service.js';
 import * as legalService from '../legal/legal.service.js';
 import { TrustEventType } from '../trust/trust.types.js';
 import { AuthRequest } from '../../middleware/auth.js';
+import { logSecurityEvent, SecurityEvent } from '../../utils/security.logger.js';
 
 const COOKIE_OPTIONS = {
   httpOnly: true,
@@ -21,6 +22,12 @@ export const requestOTP = async (req: Request, res: Response, next: NextFunction
     const code = authService.generateOTP();
     await authService.storeOTP(phone, code);
     
+    logSecurityEvent({
+      event: SecurityEvent.OTP_SENT,
+      ip: req.ip,
+      phone,
+    });
+
     res.status(StatusCodes.OK).json({ message: 'OTP sent successfully' });
   } catch (error) {
     next(error);
@@ -33,6 +40,12 @@ export const verifyOTP = async (req: AuthRequest, res: Response, next: NextFunct
     const isValid = await authService.verifyOTP(phone, code);
 
     if (!isValid) {
+      logSecurityEvent({
+        event: SecurityEvent.OTP_VERIFICATION_FAILURE,
+        ip: req.ip,
+        phone,
+        reason: 'Invalid or expired OTP',
+      });
       return res.status(StatusCodes.UNAUTHORIZED).json({ error: 'Invalid or expired OTP' });
     }
 
@@ -118,6 +131,13 @@ export const verifyOTP = async (req: AuthRequest, res: Response, next: NextFunct
     const { accessToken, refreshToken } = authService.generateTokens(user.id);
     await authService.storeRefreshToken(user.id, refreshToken);
 
+    logSecurityEvent({
+      event: SecurityEvent.LOGIN_SUCCESS,
+      userId: user.id,
+      ip: req.ip,
+      provider: 'OTP',
+    });
+
     res.cookie('access_token', accessToken, COOKIE_OPTIONS);
     res.cookie('refresh_token', refreshToken, {
       ...COOKIE_OPTIONS,
@@ -127,6 +147,12 @@ export const verifyOTP = async (req: AuthRequest, res: Response, next: NextFunct
     res.status(StatusCodes.OK).json({ user });
   } catch (error: any) {
     if (error.message === 'PHONE_COLLISION') {
+      logSecurityEvent({
+        event: SecurityEvent.LOGIN_FAILURE,
+        ip: req.ip,
+        phone: req.body.phone,
+        reason: 'Phone collision',
+      });
       return res.status(StatusCodes.CONFLICT).json({ error: 'Phone number already associated with another account.' });
     }
     next(error);
@@ -140,23 +166,51 @@ export const refresh = async (req: Request, res: Response, next: NextFunction) =
       return res.status(StatusCodes.UNAUTHORIZED).json({ error: 'Refresh token missing' });
     }
 
-    const userId = await authService.verifyRefreshToken(token);
-    if (!userId) {
-      return res.status(StatusCodes.UNAUTHORIZED).json({ error: 'Invalid refresh token' });
+    try {
+      const userId = await authService.verifyRefreshToken(token);
+      if (!userId) {
+        return res.status(StatusCodes.UNAUTHORIZED).json({ error: 'Invalid refresh token' });
+      }
+
+      // Rotate tokens
+      await authService.revokeRefreshToken(token);
+      const { accessToken, refreshToken } = authService.generateTokens(userId);
+      await authService.storeRefreshToken(userId, refreshToken);
+
+      logSecurityEvent({
+        event: SecurityEvent.TOKEN_REFRESH,
+        userId,
+        ip: req.ip,
+      });
+
+      res.cookie('access_token', accessToken, COOKIE_OPTIONS);
+      res.cookie('refresh_token', refreshToken, {
+        ...COOKIE_OPTIONS,
+        maxAge: 7 * 24 * 60 * 60 * 1000,
+      });
+
+      res.status(StatusCodes.OK).json({ message: 'Token refreshed' });
+    } catch (verifyError) {
+      if (verifyError instanceof authService.TokenReuseError) {
+        const stolenUserId = verifyError.userId;
+        logSecurityEvent({
+          event: SecurityEvent.TOKEN_REUSE_DETECTED,
+          userId: stolenUserId,
+          ip: req.ip,
+          reason: 'Revoked refresh token presented',
+        });
+
+        // WIPE ALL SESSIONS FOR THIS USER
+        await authService.revokeAllUserSessions(stolenUserId);
+        
+        // Clear cookies for the attacker
+        res.clearCookie('access_token', COOKIE_OPTIONS);
+        res.clearCookie('refresh_token', COOKIE_OPTIONS);
+        
+        return res.status(StatusCodes.UNAUTHORIZED).json({ error: 'Session invalidated. Please login again.' });
+      }
+      throw verifyError;
     }
-
-    // Rotate tokens
-    await authService.revokeRefreshToken(token);
-    const { accessToken, refreshToken } = authService.generateTokens(userId);
-    await authService.storeRefreshToken(userId, refreshToken);
-
-    res.cookie('access_token', accessToken, COOKIE_OPTIONS);
-    res.cookie('refresh_token', refreshToken, {
-      ...COOKIE_OPTIONS,
-      maxAge: 7 * 24 * 60 * 60 * 1000,
-    });
-
-    res.status(StatusCodes.OK).json({ message: 'Token refreshed' });
   } catch (error) {
     next(error);
   }
@@ -166,6 +220,18 @@ export const logout = async (req: Request, res: Response, next: NextFunction) =>
   try {
     const token = req.cookies.refresh_token;
     if (token) {
+      try {
+        const userId = await authService.verifyRefreshToken(token);
+        if (userId) {
+          logSecurityEvent({
+            event: SecurityEvent.LOGOUT,
+            userId,
+            ip: req.ip,
+          });
+        }
+      } catch (e) {
+        // Ignore reuse errors during logout, just proceed to wipe
+      }
       await authService.revokeRefreshToken(token);
     }
 

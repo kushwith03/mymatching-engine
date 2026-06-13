@@ -17,13 +17,13 @@ router.get('/health', (_req, res) => {
 
 router.use('/auth', authRoutes);
 router.use('/legal', legalRoutes);
+router.use('/feedback', feedbackRoutes);
 router.use('/activities', activityRoutes);
 router.use('/participations', participationRoutes);
 router.use('/trust', trustRoutes);
 router.use('/attendance', attendanceRoutes);
 router.use('/users', reviewUserRouter);
 router.use('/reviews', reviewManagementRouter);
-router.use('/feedback', feedbackRoutes);
 
 // Nest participation routes under activities
 activityRoutes.use('/:id', activityParticipationRoutes);

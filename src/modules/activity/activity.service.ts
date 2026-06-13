@@ -30,8 +30,8 @@ export const create = async (data: CreateActivityDTO): Promise<Activity> => {
   return fullActivity;
 };
 
-export const findById = async (id: string): Promise<Activity | null> => {
-  return await activityRepository.findById(id);
+export const findById = async (id: string, blurLocation = false): Promise<Activity | null> => {
+  return await activityRepository.findById(id, blurLocation);
 };
 
 export const update = async (id: string, data: Partial<Activity>, hostId?: string): Promise<Activity | null> => {
