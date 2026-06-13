@@ -7,6 +7,7 @@ import { config } from './config/index.js';
 import v1Router from './api/v1/router.js';
 import { errorHandler } from './middleware/error-handler.js';
 import { csrfProtection } from './middleware/csrf.js';
+import { globalLimiter } from './middleware/rate-limit.js';
 
 const app = express();
 
@@ -17,6 +18,10 @@ app.use(cors({
   origin: config.cors.origins,
   credentials: true,
 }));
+
+// Apply global rate limiting
+app.use(globalLimiter);
+
 app.use(express.json());
 app.use(cookieParser());
 app.use(morgan('dev'));

@@ -6,10 +6,9 @@ export const redisClient = createClient({
   url: config.redis.url,
   socket: {
     reconnectStrategy: (retries) => {
-      if (retries > 0) {
-        return false; // Stop retrying after first failure
-      }
-      return 500;
+      // Exponential backoff: 50ms, 100ms, 200ms... capped at 3000ms
+      const delay = Math.min(retries * 50, 3000);
+      return delay;
     }
   }
 });

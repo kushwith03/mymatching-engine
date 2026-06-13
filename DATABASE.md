@@ -72,7 +72,19 @@ Audit trail of user consent.
 
 ---
 
-## 5. Indexing Strategy
+## 5. Support & Feedback
+
+### `feedback`
+User-submitted feedback during Closed Beta.
+* `category`: (BUG, FEATURE_REQUEST, SAFETY, ACCOUNT, OTHER).
+* `message`: (Text).
+* `status`: (NEW, REVIEWED, RESOLVED).
+* `priority`: (LOW, NORMAL, HIGH, CRITICAL).
+* `context` (JSONB): Store `pageUrl`, `userAgent`, `appVersion`.
+
+---
+
+## 6. Indexing Strategy
 * **GIST (`activities.location_point`)**: Required for `ST_DWithin` spatial searches.
 * **Compound (`activity_participants.activity_id`, `status`)**: Optimizes participant list retrieval.
 * **Partial (`activity_participants.activity_id`, `waitlist_position`)**: WHERE `status = 'WAITLISTED'`.

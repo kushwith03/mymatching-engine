@@ -21,8 +21,17 @@
   * Approved Users: Receive exact coordinates to facilitate the physical meetup and Geo-Check-in.
 
 ## Abuse & Fraud Prevention
-* **Rate Limiting:** IP-based and User-based rate limiting on all REST and WebSocket endpoints via Redis.
-* **SMS Toll Fraud Prevention:** The `/auth/send-otp` endpoint must be protected by strict velocity checks (e.g., max 3 requests per IP per hour) and optionally require a Captcha/device fingerprinting solution to prevent bot-driven financial drain.
+* **Global API Protection:** A global rate limiter (100 req/min) protects the entire API surface from flood attacks. Health check endpoints are excluded to maintain monitoring reliability.
+* **SMS Toll Fraud & Brute Force Prevention:** 
+    * **OTP Requests:** Max 3 requests per hour per phone number.
+    * **OTP Verification:** Max 5 attempts per 15 minutes per phone number.
+    * **Normalization:** All phone-based limiters use a centralized normalization utility to prevent bypasses via formatting variations (e.g., country codes, spaces).
+* **Identity Verification Protection:** Aadhaar ZIP processing is strictly throttled to prevent resource exhaustion:
+    * **Hourly:** 2 attempts per user.
+    * **Daily:** 5 attempts per user.
+* **Feedback Protection:** 
+    * **Hourly:** 5 submissions per user.
+* **Infrastructure:** All rate limits are backed by Redis (`rate-limit-redis`), ensuring consistent enforcement across multiple server instances during rolling deployments or horizontal scaling.
 * **Content Moderation:** Basic keyword filtering for activity descriptions and chat. Future: AWS Rekognition for image uploads.
 
 ## Trust Workflows

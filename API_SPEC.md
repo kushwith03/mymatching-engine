@@ -4,6 +4,26 @@
 
 ---
 
+## Error Handling & Rate Limiting
+
+The API uses standard HTTP status codes. For rate-limited requests, a `429 Too Many Requests` status is returned with a JSON body:
+
+```json
+{
+  "success": false,
+  "code": "TOO_MANY_REQUESTS",
+  "error": "Too many requests, please try again later."
+}
+```
+
+### Rate Limit Tiers
+* **Global API:** 100 req/min per IP.
+* **OTP Request:** 3 req/hour per phone.
+* **OTP Verify:** 5 attempts / 15 mins per phone.
+* **Aadhaar Verification:** 2 req/hour and 5 req/day per user.
+
+---
+
 ## 1. Authentication
 *   `POST /auth/request-otp`: Request OTP for a phone number.
 *   `POST /auth/verify-otp`: Verify OTP and establish session. Sets HttpOnly cookies.
@@ -12,6 +32,7 @@
 *   `POST /auth/refresh`: Rotate refresh tokens.
 *   `POST /auth/logout`: Revoke tokens and clear cookies.
 *   `GET /auth/me`: Current authenticated user profile. Returns `verification_details` (Name, Age, Gender) for Tier 2+ owners.
+*   `POST /feedback`: Submit user feedback. Required: `category`, `message`, `context`.
 
 ---
 
