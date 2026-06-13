@@ -12,6 +12,7 @@ export interface ActivityFilters {
   status?: ActivityStatus;
   cursor?: string;
   limit?: number;
+  query?: string;
 }
 
 export const listMarketplace = async (filters: ActivityFilters) => {
@@ -60,6 +61,14 @@ export const listMarketplace = async (filters: ActivityFilters) => {
 
   if (filters.category) {
     query = query.where({ 'activities.category': filters.category });
+  }
+
+  if (filters.query) {
+    const searchTerm = `%${filters.query.toLowerCase()}%`;
+    query = query.where((builder) => {
+      builder.whereRaw('LOWER(activities.title) LIKE ?', [searchTerm])
+             .orWhereRaw('LOWER(activities.description) LIKE ?', [searchTerm]);
+    });
   }
 
   if (filters.status) {

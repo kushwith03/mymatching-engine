@@ -114,6 +114,7 @@ export const listMarketplace = async (req: Request, res: Response, next: NextFun
   try {
     const filters = {
       category: req.query.category as string,
+      query: req.query.query as string,
       distance_meters: req.query.distance ? parseInt(req.query.distance as string) : undefined,
       latitude: req.query.lat ? parseFloat(req.query.lat as string) : undefined,
       longitude: req.query.lng ? parseFloat(req.query.lng as string) : undefined,
