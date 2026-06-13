@@ -1,3 +1,4 @@
+import { Sentry } from './utils/sentry.js';
 import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
@@ -30,6 +31,8 @@ app.use(morgan('dev'));
 app.use(csrfProtection);
 
 app.use('/v1', v1Router);
+
+Sentry.setupExpressErrorHandler(app);
 
 app.use(errorHandler);
 

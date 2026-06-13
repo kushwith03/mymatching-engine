@@ -4,6 +4,7 @@ import * as trustOutcomeService from '../modules/trust/trust.outcome.service.js'
 import * as reviewService from '../modules/review/review.service.js';
 import * as activityService from '../modules/activity/activity.service.js';
 import logger from '../utils/logger.js';
+import { Sentry } from '../utils/sentry.js';
 
 const connection = new Redis(process.env.REDIS_URL || 'redis://localhost:6379', {
   maxRetriesPerRequest: null,
@@ -73,6 +74,7 @@ export const startTrustWorker = () => {
 
     worker.on('failed', (job, err) => {
       logger.error(`Worker: Job ${job?.id} failed with ${err.message}`);
+      Sentry.captureException(err, { extra: { jobId: job?.id, jobName: job?.name, jobData: job?.data } });
     });
 
     worker.on('error', (err) => {

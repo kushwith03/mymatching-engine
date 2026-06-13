@@ -1,5 +1,6 @@
 import db from '../../database/knex.js';
 import { Activity, ActivityStatus } from './activity.types.js';
+import { config } from '../../config/index.js';
 
 export const create = async (data: any): Promise<Activity> => {
   const { latitude, longitude, ...rest } = data;
@@ -19,6 +20,7 @@ export const findById = async (id: string, blurLocation = false): Promise<Activi
     .leftJoin('users', 'activities.host_id', 'users.id');
 
   if (blurLocation) {
+    const blurSecret = config.security.locationBlurSecret;
     query.select(
       'activities.id',
       'activities.host_id',
@@ -39,9 +41,9 @@ export const findById = async (id: string, blurLocation = false): Promise<Activi
       'activities.deleted_at',
       db.raw(`ST_Project(
         activities.location_point, 
-        (get_byte(decode(replace(activities.id::text, '-', ''), 'hex'), 0) % 200), 
-        radians(get_byte(decode(replace(activities.id::text, '-', ''), 'hex'), 1) * 360.0 / 255.0)
-      ) as location_point`),
+        (get_byte(hmac(activities.id::text::bytea, ?::bytea, 'sha256'), 0) % 200), 
+        radians(get_byte(hmac(activities.id::text::bytea, ?::bytea, 'sha256'), 1) * 360.0 / 255.0)
+      ) as location_point`, [blurSecret, blurSecret]),
       'users.display_name as host_display_name',
       'users.reliability_score as host_reliability_score',
       'users.completed_activities_count as host_completed_activities_count'

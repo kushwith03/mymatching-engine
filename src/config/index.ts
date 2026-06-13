@@ -29,6 +29,12 @@ export const config = {
     callbackUrl: (process.env.GOOGLE_CALLBACK_URL || 'http://localhost:4000/v1/auth/google/callback').trim(),
   },
   frontendUrl: (process.env.FRONTEND_URL || 'http://localhost:5173').trim(),
+  security: {
+    locationBlurSecret: process.env.LOCATION_BLUR_SECRET || 'supersecretblur',
+  },
+  sentry: {
+    dsn: process.env.SENTRY_DSN || '',
+  }
 };
 
 export const validateConfig = () => {
@@ -39,9 +45,10 @@ export const validateConfig = () => {
     { key: 'JWT_REFRESH_SECRET', value: config.jwt.refreshSecret },
     { key: 'GOOGLE_CLIENT_ID', value: config.google.clientId },
     { key: 'GOOGLE_CLIENT_SECRET', value: config.google.clientSecret },
+    { key: 'LOCATION_BLUR_SECRET', value: config.security.locationBlurSecret },
   ];
 
-  const missing = required.filter(r => !r.value || r.value === 'supersecretaccess' || r.value === 'supersecretrefresh');
+  const missing = required.filter(r => !r.value || r.value === 'supersecretaccess' || r.value === 'supersecretrefresh' || r.value === 'supersecretblur');
 
   if (config.nodeEnv === 'production' && missing.length > 0) {
     throw new Error(`CRITICAL CONFIG ERROR: Missing or insecure production environment variables: ${missing.map(m => m.key).join(', ')}`);

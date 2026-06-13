@@ -29,15 +29,34 @@ export const processAadhaarZip = async (userId: string, zipBuffer: Buffer, share
     if (!file) {
       throw new Error('XML file not found in ZIP');
     }
-    const extractedBuffer = await file.buffer(shareCode);
-    xmlString = extractedBuffer.toString('utf-8');
-  } catch (error) {
-    logger.warn(`Failed to extract Aadhaar ZIP for user ${userId}. Invalid share code or malformed zip.`);
-    throw new VerificationError(StatusCodes.BAD_REQUEST, 'Invalid share code or malformed Aadhaar ZIP file.');
+    
+    // Zip Bomb Protection: Stream with 10MB limit
+    const MAX_XML_SIZE = 10 * 1024 * 1024; // 10MB
+    let size = 0;
+    const chunks: Buffer[] = [];
+    
+    const stream = file.stream(shareCode);
+    
+    for await (const chunk of stream) {
+      size += chunk.length;
+      if (size > MAX_XML_SIZE) {
+        throw new Error('Decompressed file exceeds safe size limits (Zip Bomb Detection)');
+      }
+      chunks.push(chunk);
+    }
+    
+    xmlString = Buffer.concat(chunks).toString('utf-8');
+  } catch (error: any) {
+    logger.warn(`Failed to extract Aadhaar ZIP for user ${userId}. Reason: ${error.message}`);
+    throw new VerificationError(StatusCodes.BAD_REQUEST, 'Invalid share code or malformed/oversized Aadhaar ZIP file.');
   }
 
-  // Parse XML
-  const parser = new XMLParser({ ignoreAttributes: false, attributeNamePrefix: '@_' });
+  // Parse XML (fast-xml-parser is safe from XXE by default as it doesn't resolve external entities)
+  const parser = new XMLParser({ 
+    ignoreAttributes: false, 
+    attributeNamePrefix: '@_',
+    processEntities: false, // Explicitly disable entity expansion for extra hardening
+  });
   const jsonObj = parser.parse(xmlString);
 
   // Validate structure

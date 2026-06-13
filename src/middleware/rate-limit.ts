@@ -5,6 +5,7 @@ import { StatusCodes } from 'http-status-codes';
 import { Request, Response } from 'express';
 import { AuthRequest } from './auth.js';
 import { normalizePhoneNumber } from '../utils/phone.js';
+import { logSecurityEvent, SecurityEvent } from '../utils/security.logger.js';
 
 /**
  * Standardized rate limit error handler
@@ -15,6 +16,19 @@ const standardHandler = (req: Request, res: Response) => {
     code: 'TOO_MANY_REQUESTS',
     error: 'Too many requests, please try again later.',
   });
+};
+
+const createHandlerWithLog = (event: SecurityEvent) => {
+  return (req: Request, res: Response) => {
+    const authReq = req as AuthRequest;
+    logSecurityEvent({
+      event,
+      userId: authReq.user?.id,
+      ip: req.ip,
+      reason: 'Rate limit exceeded',
+    });
+    standardHandler(req, res);
+  };
 };
 
 /**
@@ -103,4 +117,26 @@ export const feedbackLimiter = rateLimit({
   store,
   handler: standardHandler,
   keyGenerator: (req: AuthRequest) => `feedback:${req.user?.id || req.ip}`,
+});
+
+/**
+ * Activity Creation Limiter: 5 creations per 24 hours per user
+ */
+export const activityCreationLimiter = rateLimit({
+  windowMs: 24 * 60 * 60 * 1000, // 24 hours
+  max: 5,
+  store,
+  handler: createHandlerWithLog(SecurityEvent.ACTIVITY_CREATION_RATE_LIMIT_HIT),
+  keyGenerator: (req: AuthRequest) => `activity-creation:${req.user?.id || req.ip}`,
+});
+
+/**
+ * Join Request Limiter: 20 join requests per 24 hours per user
+ */
+export const joinRequestLimiter = rateLimit({
+  windowMs: 24 * 60 * 60 * 1000, // 24 hours
+  max: 20,
+  store,
+  handler: createHandlerWithLog(SecurityEvent.JOIN_REQUEST_RATE_LIMIT_HIT),
+  keyGenerator: (req: AuthRequest) => `join-request:${req.user?.id || req.ip}`,
 });

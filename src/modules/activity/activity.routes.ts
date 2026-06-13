@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import * as activityController from './activity.controller.js';
 import { authMiddleware } from '../../middleware/auth.js';
+import { activityCreationLimiter } from '../../middleware/rate-limit.js';
 
 const router = Router();
 
@@ -9,7 +10,7 @@ router.get('/', activityController.listMarketplace);
 router.get('/:id', activityController.getActivity);
 
 // Protected routes
-router.post('/', authMiddleware, activityController.createActivity);
+router.post('/', authMiddleware, activityCreationLimiter, activityController.createActivity);
 router.patch('/:id', authMiddleware, activityController.updateActivity);
 router.patch('/:id/status', authMiddleware, activityController.transitionStatus);
 router.delete('/:id', authMiddleware, activityController.deleteActivity);

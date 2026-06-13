@@ -9,6 +9,8 @@ export enum SecurityEvent {
   TOKEN_REFRESH = 'TOKEN_REFRESH',
   TOKEN_REUSE_DETECTED = 'TOKEN_REUSE_DETECTED',
   IDENTITY_VERIFICATION_ATTEMPT = 'IDENTITY_VERIFICATION_ATTEMPT',
+  ACTIVITY_CREATION_RATE_LIMIT_HIT = 'ACTIVITY_CREATION_RATE_LIMIT_HIT',
+  JOIN_REQUEST_RATE_LIMIT_HIT = 'JOIN_REQUEST_RATE_LIMIT_HIT',
 }
 
 interface SecurityLogPayload {
@@ -24,7 +26,13 @@ interface SecurityLogPayload {
 export const logSecurityEvent = (payload: SecurityLogPayload) => {
   const logMessage = `[SECURITY_AUDIT] ${payload.event} | User: ${payload.userId || 'N/A'} | IP: ${payload.ip || 'N/A'} | Details: ${payload.reason || ''}`;
   
-  if (payload.event === SecurityEvent.TOKEN_REUSE_DETECTED || payload.event === SecurityEvent.LOGIN_FAILURE || payload.event === SecurityEvent.OTP_VERIFICATION_FAILURE) {
+  if (
+    payload.event === SecurityEvent.TOKEN_REUSE_DETECTED || 
+    payload.event === SecurityEvent.LOGIN_FAILURE || 
+    payload.event === SecurityEvent.OTP_VERIFICATION_FAILURE ||
+    payload.event === SecurityEvent.ACTIVITY_CREATION_RATE_LIMIT_HIT ||
+    payload.event === SecurityEvent.JOIN_REQUEST_RATE_LIMIT_HIT
+  ) {
     logger.warn(logMessage, { security: true, ...payload });
   } else {
     logger.info(logMessage, { security: true, ...payload });

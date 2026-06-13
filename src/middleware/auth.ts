@@ -2,6 +2,7 @@ import { Request, Response, NextFunction } from 'express';
 import jwt from 'jsonwebtoken';
 import { StatusCodes } from 'http-status-codes';
 import { config } from '../config/index.js';
+import * as Sentry from '@sentry/node';
 
 export interface AuthRequest extends Request {
   user?: {
@@ -22,6 +23,7 @@ export const authMiddleware = (req: AuthRequest, res: Response, next: NextFuncti
   try {
     const payload = jwt.verify(token, config.jwt.accessSecret) as { sub: string };
     req.user = { id: payload.sub };
+    Sentry.setUser({ id: payload.sub });
     next();
   } catch (error) {
     return res.status(StatusCodes.UNAUTHORIZED).json({ error: 'Invalid or expired access token' });
@@ -38,6 +40,7 @@ export const optionalAuth = (req: AuthRequest, res: Response, next: NextFunction
   try {
     const payload = jwt.verify(token, config.jwt.accessSecret) as { sub: string };
     req.user = { id: payload.sub };
+    Sentry.setUser({ id: payload.sub });
     next();
   } catch (error) {
     // If token is invalid/expired, we just treat them as unauthenticated

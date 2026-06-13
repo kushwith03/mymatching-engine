@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import * as participationController from './participation.controller.js';
 import { authMiddleware } from '../../middleware/auth.js';
+import { joinRequestLimiter } from '../../middleware/rate-limit.js';
 
 const router = Router();
 
@@ -8,7 +9,7 @@ const router = Router();
 // For simplicity, we'll define them here and mount them properly.
 
 export const activityParticipationRoutes = Router({ mergeParams: true });
-activityParticipationRoutes.post('/join', authMiddleware, participationController.joinActivity);
+activityParticipationRoutes.post('/join', authMiddleware, joinRequestLimiter, participationController.joinActivity);
 activityParticipationRoutes.get('/participants', authMiddleware, participationController.listParticipants);
 activityParticipationRoutes.get('/my-status', authMiddleware, participationController.getMyStatus);
 
