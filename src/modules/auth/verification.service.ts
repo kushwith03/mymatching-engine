@@ -4,6 +4,8 @@ import crypto from 'crypto';
 import db from '../../database/knex.js';
 import * as userService from '../user/user.service.js';
 import * as trustTierService from '../trust/trust.tier.service.js';
+import * as notificationService from '../notification/notification.service.js';
+import { NotificationType } from '../notification/notification.types.js';
 import logger from '../../utils/logger.js';
 import { StatusCodes } from 'http-status-codes';
 
@@ -147,6 +149,13 @@ export const processAadhaarZip = async (userId: string, zipBuffer: Buffer, share
 
     // Bump user to Tier 2
     await trustTierService.recalculateIdentityTier(userId, trx);
+
+    await notificationService.createNotification({
+      recipient_id: userId,
+      type: NotificationType.IDENTITY_VERIFIED,
+      title: 'Identity Verified',
+      body: 'Your Government ID has been successfully verified. You are now a Trusted member!',
+    }, trx);
   });
 
   logger.info(`User ${userId} successfully completed Aadhaar Offline e-KYC.`);

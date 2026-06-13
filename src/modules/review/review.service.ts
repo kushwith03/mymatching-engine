@@ -4,6 +4,8 @@ import * as reviewRepository from './review.repository.js';
 import * as aggregationService from './review.aggregation.service.js';
 import * as visibilityService from './review.visibility.service.js';
 import { trustQueue } from '../../workers/trust.worker.js';
+import * as notificationService from '../notification/notification.service.js';
+import { NotificationType } from '../notification/notification.types.js';
 
 export const createReview = async (params: {
   activity_id: string;
@@ -59,6 +61,25 @@ export const createReview = async (params: {
       await reviewRepository.revealReviews([review.id, counterReview.id], trx);
       await aggregationService.updateAggregatedRatings(params.reviewer_id, trx);
       await aggregationService.updateAggregatedRatings(params.reviewee_id, trx);
+
+      // Notify both parties that reviews are revealed
+      await notificationService.createNotification({
+        recipient_id: params.reviewee_id,
+        actor_id: params.reviewer_id,
+        activity_id: params.activity_id,
+        type: NotificationType.REVIEW_RECEIVED,
+        title: 'New Review!',
+        body: `A review from your recent activity "${activity.title}" is now visible.`,
+      }, trx);
+
+      await notificationService.createNotification({
+        recipient_id: params.reviewer_id,
+        actor_id: params.reviewee_id,
+        activity_id: params.activity_id,
+        type: NotificationType.REVIEW_RECEIVED,
+        title: 'Review Revealed',
+        body: `The review you wrote for "${activity.title}" is now visible to the recipient.`,
+      }, trx);
     } else {
       try {
         await trustQueue.add('release-review-visibility', { reviewId: review.id }, {

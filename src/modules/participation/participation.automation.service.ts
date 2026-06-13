@@ -2,6 +2,8 @@ import db from '../../database/knex.js';
 import * as participationRepository from './participation.repository.js';
 import * as capacityService from './participation.capacity.service.js';
 import * as attendanceService from '../attendance/attendance.service.js';
+import * as notificationService from '../notification/notification.service.js';
+import { NotificationType } from '../notification/notification.types.js';
 import logger from '../../utils/logger.js';
 
 export const processWaitlistPromotions = async (activityId: string) => {
@@ -32,6 +34,14 @@ export const processWaitlistPromotions = async (activityId: string) => {
         });
 
       await attendanceService.createInitialRecord(activityId, p.user_id);
+
+      await notificationService.createNotification({
+        recipient_id: p.user_id,
+        activity_id: activity.id,
+        type: NotificationType.WAITLIST_PROMOTED,
+        title: 'You are IN!',
+        body: `A slot opened up! You've been promoted from the waitlist for "${activity.title}".`,
+      }, trx);
     }
 
     if (nextOnWaitlist.length > 0) {

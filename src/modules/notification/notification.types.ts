@@ -1,0 +1,34 @@
+export enum NotificationType {
+  JOIN_REQUEST = 'JOIN_REQUEST',
+  JOIN_APPROVED = 'JOIN_APPROVED',
+  JOIN_REJECTED = 'JOIN_REJECTED',
+  WAITLIST_PROMOTED = 'WAITLIST_PROMOTED',
+  REVIEW_RECEIVED = 'REVIEW_RECEIVED',
+  IDENTITY_VERIFIED = 'IDENTITY_VERIFIED',
+  ACCOUNT_RESTRICTED = 'ACCOUNT_RESTRICTED',
+  ACTIVITY_REMINDER = 'ACTIVITY_REMINDER',
+}
+
+export interface Notification {
+  id: string;
+  recipient_id: string;
+  actor_id: string | null;
+  activity_id: string | null;
+  type: NotificationType;
+  title: string;
+  body: string;
+  is_read: boolean;
+  metadata: any;
+  created_at: Date;
+  deleted_at: Date | null;
+}
+
+export interface CreateNotificationDTO {
+  recipient_id: string;
+  actor_id?: string | null;
+  activity_id?: string | null;
+  type: NotificationType;
+  title: string;
+  body: string;
+  metadata?: any;
+}

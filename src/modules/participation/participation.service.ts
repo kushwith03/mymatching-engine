@@ -7,6 +7,8 @@ import * as attendanceService from '../attendance/attendance.service.js';
 import * as trustOutcomeService from '../trust/trust.outcome.service.js';
 import * as restrictionService from '../trust/trust.restriction.service.js';
 import { trustQueue } from '../../workers/trust.worker.js';
+import * as notificationService from '../notification/notification.service.js';
+import { NotificationType } from '../notification/notification.types.js';
 
 export interface JoinRequestDTO {
   activity_id: string;
@@ -44,6 +46,18 @@ export const createJoinRequest = async (data: JoinRequestDTO): Promise<Participa
 
     await capacityService.updateActivityCounters(activity.id, trx);
 
+    // Trigger notification to host
+    const participant = await trx('users').where({ id: data.user_id }).first();
+    await notificationService.createNotification({
+      recipient_id: activity.host_id,
+      actor_id: data.user_id,
+      activity_id: activity.id,
+      type: NotificationType.JOIN_REQUEST,
+      title: 'New Join Request',
+      body: `${participant.display_name || 'A user'} wants to join "${activity.title}".`,
+      metadata: { participation_id: participation.id }
+    }, trx);
+
     return participation;
   });
 };
@@ -78,7 +92,29 @@ export const transitionStatus = async (id: string, newStatus: ParticipationStatu
 
     await capacityService.updateActivityCounters(activity.id, trx);
 
-    if (newStatus === 'APPROVED') await attendanceService.createInitialRecord(activity.id, p.user_id);
+    if (newStatus === 'APPROVED') {
+      await attendanceService.createInitialRecord(activity.id, p.user_id);
+      await notificationService.createNotification({
+        recipient_id: p.user_id,
+        actor_id: activity.host_id,
+        activity_id: activity.id,
+        type: NotificationType.JOIN_APPROVED,
+        title: 'Request Approved!',
+        body: `You've been approved for "${activity.title}". See you there!`,
+      }, trx);
+    }
+    
+    if (newStatus === 'REJECTED') {
+      await notificationService.createNotification({
+        recipient_id: p.user_id,
+        actor_id: activity.host_id,
+        activity_id: activity.id,
+        type: NotificationType.JOIN_REJECTED,
+        title: 'Request Declined',
+        body: `Your request to join "${activity.title}" was not accepted this time.`,
+      }, trx);
+    }
+
     if (newStatus === 'CANCELLED') {
       await trustOutcomeService.handleCancellation(activity.id, p.user_id, trx);
       // Trigger waitlist promotion when a slot opens

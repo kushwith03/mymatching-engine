@@ -1,6 +1,9 @@
 import db from '../../database/knex.js';
 import { AttendanceOutcome, RestrictionType, TRUST_CONFIG } from './trust.types.js';
 
+import * as notificationService from '../notification/notification.service.js';
+import { NotificationType } from '../notification/notification.types.js';
+
 export const createRestriction = async (params: {
   user_id: string;
   type: RestrictionType;
@@ -20,6 +23,14 @@ export const createRestriction = async (params: {
       is_active: true,
     })
     .returning('*');
+
+  await notificationService.createNotification({
+    recipient_id: params.user_id,
+    type: NotificationType.ACCOUNT_RESTRICTED,
+    title: 'Account Restricted',
+    body: `A restriction has been applied to your account: ${params.reason || 'Safety Policy Violation'}. It expires on ${expiresAt.toLocaleString()}.`,
+    metadata: { restriction_id: restriction.id }
+  }, connection);
 
   return restriction;
 };
