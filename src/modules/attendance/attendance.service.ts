@@ -13,7 +13,7 @@ export const getByActivityAndUser = async (activityId: string, userId: string): 
 export const getByActivity = async (activityId: string): Promise<any[]> => {
   return await db('attendance')
     .join('users', 'attendance.user_id', '=', 'users.id')
-    .select('attendance.*', 'users.display_name', 'users.profile_photo_url')
+    .select('attendance.*', 'users.display_name', 'users.username', 'users.profile_photo_url')
     .where({ activity_id: activityId });
 };
 

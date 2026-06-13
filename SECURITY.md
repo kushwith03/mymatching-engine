@@ -36,4 +36,9 @@
 ## 5. Infrastructure & Deployment
 *   **HTTPS Enforcement:** Mandatory SSL for all traffic.
 *   **Secure Config:** Application refuses to boot in production if default/insecure secrets are detected.
-*   **Database Security:** Mandatory `sslmode=require` for Neon PostgreSQL. VPC/IP-Allowlisting recommended for scale.
+*   **Username Integrity:** Enforces a 14-day cooldown on username changes to prevent social engineering and handle impersonation risks.
+
+---
+
+---
+*Last Comprehensive Security Documentation Audit: June 14, 2026 (Gemini CLI)*

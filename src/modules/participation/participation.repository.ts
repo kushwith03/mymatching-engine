@@ -42,6 +42,7 @@ export const listByActivity = async (activityId: string) => {
     .select(
       'activity_participants.*',
       'users.display_name',
+      'users.username',
       'users.profile_photo_url',
       'users.reliability_score',
       'users.completed_activities_count'

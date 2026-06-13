@@ -2,9 +2,10 @@ import db from '../../database/knex.js';
 
 export interface User {
   id: string;
+  username: string | null;
+  display_name: string | null;
   phone_number: string | null;
   primary_email: string | null;
-  display_name: string | null;
   profile_photo_url: string | null;
   city: string | null;
   reliability_score: number | null;
@@ -14,6 +15,7 @@ export interface User {
   no_show_count: number;
   late_cancel_count: number;
   identity_tier: number;
+  username_changed_at: Date | null;
   created_at: Date;
   updated_at: Date;
 }
@@ -40,6 +42,11 @@ export const findByPrimaryEmail = async (email: string): Promise<User | null> =>
   return user || null;
 };
 
+export const findByUsername = async (username: string): Promise<User | null> => {
+  const user = await db('users').whereRaw('LOWER(username) = ?', [username.toLowerCase()]).whereNull('deleted_at').first();
+  return user || null;
+};
+
 export const findById = async (id: string): Promise<User | null> => {
   const user = await db('users').where({ id }).whereNull('deleted_at').first();
   return user || null;
@@ -51,6 +58,11 @@ export const create = async (phoneNumber?: string | null, primaryEmail?: string 
   if (primaryEmail) payload.primary_email = primaryEmail;
   if (displayName) payload.display_name = displayName;
   if (profilePhotoUrl) payload.profile_photo_url = profilePhotoUrl;
+  
+  // If we have a display name, try to generate a unique username
+  if (displayName) {
+    payload.username = await generateUniqueUsername(displayName, trx);
+  }
 
   const connection = trx || db;
   const [user] = await connection('users')
@@ -66,6 +78,46 @@ export const update = async (id: string, updates: Partial<User>, trx?: any): Pro
     .update({ ...updates, updated_at: new Date() })
     .returning('*');
   return user || null;
+};
+
+/**
+ * Normalizes and generates a unique username from a display name.
+ */
+export const generateUniqueUsername = async (displayName: string, trx?: any): Promise<string> => {
+  const connection = trx || db;
+  
+  // 1. Normalize: lowercase, replace spaces/special with underscores
+  let baseUsername = displayName
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g, '_')
+    .replace(/_{2,}/g, '_')
+    .substring(0, 25);
+  
+  if (baseUsername.length < 3) baseUsername = 'user_' + baseUsername;
+
+  let username = baseUsername;
+  let attempts = 0;
+  let exists = true;
+
+  while (exists && attempts < 10) {
+    const existing = await connection('users')
+      .whereRaw('LOWER(username) = ?', [username])
+      .first();
+    
+    if (!existing) {
+      exists = false;
+    } else {
+      attempts++;
+      username = `${baseUsername}_${Math.floor(Math.random() * 1000)}`;
+    }
+  }
+
+  return username;
+};
+
+export const isUsernameAvailable = async (username: string): Promise<boolean> => {
+  const user = await findByUsername(username);
+  return !user;
 };
 
 // --- Identity Repository Methods ---

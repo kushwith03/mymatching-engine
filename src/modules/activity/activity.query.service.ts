@@ -49,6 +49,7 @@ export const listMarketplace = async (filters: ActivityFilters) => {
         radians(get_byte(hmac(activities.id::text::bytea, ?::bytea, 'sha256'), 1) * 360.0 / 255.0)
       ) as location_point`, [blurSecret, blurSecret]),
       'users.display_name as host_display_name',
+      'users.username as host_username',
       'users.reliability_score as host_reliability_score',
       'users.completed_activities_count as host_completed_activities_count'
     )

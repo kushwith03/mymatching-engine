@@ -2,6 +2,93 @@ import { Response, NextFunction } from 'express';
 import { StatusCodes } from 'http-status-codes';
 import { AuthRequest } from '../../middleware/auth.js';
 import * as userService from './user.service.js';
+import { logSecurityEvent, SecurityEvent } from '../../utils/security.logger.js';
+
+export const checkUsername = async (req: AuthRequest, res: Response, next: NextFunction) => {
+  try {
+    const { username } = req.query;
+    if (!username || typeof username !== 'string') {
+      return res.status(StatusCodes.BAD_REQUEST).json({ error: 'Username is required' });
+    }
+
+    const available = await userService.isUsernameAvailable(username);
+    res.status(StatusCodes.OK).json({ available });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const updateMe = async (req: AuthRequest, res: Response, next: NextFunction) => {
+  try {
+    const userId = req.user!.id;
+    const { display_name, username } = req.body;
+    const user = await userService.findById(userId);
+
+    if (!user) {
+      return res.status(StatusCodes.NOT_FOUND).json({ error: 'User not found' });
+    }
+
+    const updates: any = {};
+
+    if (display_name !== undefined) {
+      if (display_name.length < 3 || display_name.length > 50) {
+        return res.status(StatusCodes.BAD_REQUEST).json({ error: 'Display name must be between 3 and 50 characters' });
+      }
+      updates.display_name = display_name;
+    }
+
+    if (username !== undefined) {
+      const normalizedUsername = username.toLowerCase();
+      
+      // 1. Validation
+      if (!/^[a-z0-9._]{3,30}$/.test(normalizedUsername)) {
+        return res.status(StatusCodes.BAD_REQUEST).json({ 
+          error: 'Username must be 3-30 characters and can only contain letters, numbers, underscores, and periods.' 
+        });
+      }
+
+      // 2. Uniqueness (if changed)
+      if (user.username !== normalizedUsername) {
+        const available = await userService.isUsernameAvailable(normalizedUsername);
+        if (!available) {
+          return res.status(StatusCodes.CONFLICT).json({ error: 'Username is already taken' });
+        }
+
+        // 3. Cooldown (14 days)
+        if (user.username_changed_at) {
+          const lastChanged = new Date(user.username_changed_at);
+          const now = new Date();
+          const diffDays = (now.getTime() - lastChanged.getTime()) / (1000 * 60 * 60 * 24);
+          
+          if (diffDays < 14) {
+            const remainingDays = Math.ceil(14 - diffDays);
+            return res.status(StatusCodes.FORBIDDEN).json({ 
+              error: `Username can only be changed once every 14 days. You can change it again in ${remainingDays} days.` 
+            });
+          }
+        }
+
+        updates.username = normalizedUsername;
+        updates.username_changed_at = new Date();
+
+        logSecurityEvent({
+          event: SecurityEvent.USERNAME_CHANGED,
+          userId,
+          metadata: { old_username: user.username, new_username: normalizedUsername }
+        });
+      }
+    }
+
+    if (Object.keys(updates).length === 0) {
+      return res.status(StatusCodes.OK).json({ user });
+    }
+
+    const updatedUser = await userService.update(userId, updates);
+    res.status(StatusCodes.OK).json({ user: updatedUser });
+  } catch (error) {
+    next(error);
+  }
+};
 
 export const reportUser = async (req: AuthRequest, res: Response, next: NextFunction) => {
   try {
