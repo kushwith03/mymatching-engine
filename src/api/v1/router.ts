@@ -10,6 +10,7 @@ import { userRouter as reviewUserRouter, reviewRouter as reviewManagementRouter,
 import feedbackRoutes from '../../modules/feedback/feedback.routes.js';
 import userRoutes from '../../modules/user/user.routes.js';
 import notificationRoutes from '../../modules/notification/notification.routes.js';
+import messageManagementRouter, { activityMessageRoutes } from '../../modules/activity/message.routes.js';
 
 const router = Router();
 
@@ -28,9 +29,13 @@ router.use('/users', reviewUserRouter);
 router.use('/users', userRoutes);
 router.use('/reviews', reviewManagementRouter);
 router.use('/notifications', notificationRoutes);
+router.use('/messages', messageManagementRouter);
 
 // Nest participation routes under activities
 activityRoutes.use('/:id', activityParticipationRoutes);
+
+// Nest messages under activities
+activityRoutes.use('/:id/messages', activityMessageRoutes);
 
 // Nest attendance routes under activities
 activityRoutes.use('/:id/attendance', activityAttendanceRoutes);
