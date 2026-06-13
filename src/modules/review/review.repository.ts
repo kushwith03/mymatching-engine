@@ -38,7 +38,8 @@ export const getByReviewee = async (userId: string): Promise<any[]> => {
     .join('users', 'reviews.reviewer_id', '=', 'users.id')
     .select('reviews.*', 'users.display_name as reviewer_name', 'users.profile_photo_url as reviewer_photo')
     .where({ reviewee_id: userId, is_visible: true })
-    .orderBy('reviews.visible_at', 'desc');
+    .orderBy('reviews.visible_at', 'desc')
+    .limit(100);
 };
 
 export const getAverageRating = async (userId: string, type: ReviewType, trx?: any): Promise<{ avg_rating: number | null; total_count: number }> => {
@@ -63,7 +64,8 @@ export const getPendingForUser = async (userId: string) => {
     .whereNotExists(function() {
       this.select('*').from('reviews').whereRaw('reviews.activity_id = activities.id').andWhere('reviews.reviewer_id', userId);
     })
-    .select('activities.*');
+    .select('activities.*')
+    .limit(50);
 
   const hosted = await db('activities')
     .join('activity_participants', 'activities.id', '=', 'activity_participants.activity_id')
@@ -71,7 +73,8 @@ export const getPendingForUser = async (userId: string) => {
     .whereNotExists(function() {
       this.select('*').from('reviews').whereRaw('reviews.activity_id = activities.id').andWhere('reviews.reviewer_id', userId).andWhereRaw('reviews.reviewee_id = activity_participants.user_id');
     })
-    .select('activities.title as activity_title', 'activity_participants.user_id as participant_id', 'activities.id as activity_id');
+    .select('activities.title as activity_title', 'activity_participants.user_id as participant_id', 'activities.id as activity_id')
+    .limit(50);
 
   return { participations, hosted };
 };

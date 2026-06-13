@@ -47,7 +47,8 @@ export const listByActivity = async (activityId: string) => {
       'users.completed_activities_count'
     )
     .where({ activity_id: activityId })
-    .orderBy('activity_participants.created_at', 'asc');
+    .orderBy('activity_participants.created_at', 'asc')
+    .limit(200);
 };
 
 export const countByStatus = async (activityId: string, status: ParticipationStatus, trx?: any): Promise<number> => {

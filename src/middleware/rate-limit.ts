@@ -32,10 +32,11 @@ const createHandlerWithLog = (event: SecurityEvent) => {
 };
 
 /**
- * Redis-backed store configuration
+ * Factory for Redis-backed store instances
  */
-const store = new RedisStore({
+const createStore = (prefix: string) => new RedisStore({
   sendCommand: (...args: string[]) => redisClient.sendCommand(args),
+  prefix: `rl:${prefix}:`,
 });
 
 /**
@@ -47,7 +48,7 @@ export const globalLimiter = rateLimit({
   max: 100,
   standardHeaders: true,
   legacyHeaders: false,
-  store,
+  store: createStore('global'),
   handler: standardHandler,
   skip: (req) => req.path === '/v1/health' || req.path === '/health',
 });
@@ -58,14 +59,14 @@ export const globalLimiter = rateLimit({
 export const otpRequestLimiter = rateLimit({
   windowMs: 60 * 60 * 1000, // 1 hour
   max: 3,
-  store,
+  store: createStore('otp-req'),
   handler: standardHandler,
   keyGenerator: (req) => {
     const phone = req.body.phone;
     if (phone) {
-      return `otp-request:${normalizePhoneNumber(phone)}`;
+      return normalizePhoneNumber(phone);
     }
-    return `otp-request:${req.ip}`;
+    return req.ip || 'unknown';
   },
 });
 
@@ -75,14 +76,14 @@ export const otpRequestLimiter = rateLimit({
 export const otpVerifyLimiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutes
   max: 5,
-  store,
+  store: createStore('otp-ver'),
   handler: standardHandler,
   keyGenerator: (req) => {
     const phone = req.body.phone;
     if (phone) {
-      return `otp-verify:${normalizePhoneNumber(phone)}`;
+      return normalizePhoneNumber(phone);
     }
-    return `otp-verify:${req.ip}`;
+    return req.ip || 'unknown';
   },
 });
 
@@ -92,9 +93,9 @@ export const otpVerifyLimiter = rateLimit({
 export const identityVerificationHourlyLimiter = rateLimit({
   windowMs: 60 * 60 * 1000, // 1 hour
   max: 2,
-  store,
+  store: createStore('id-hr'),
   handler: standardHandler,
-  keyGenerator: (req: AuthRequest) => `identity-verify-hourly:${req.user?.id || req.ip}`,
+  keyGenerator: (req: AuthRequest) => req.user?.id || req.ip || 'unknown',
 });
 
 /**
@@ -103,9 +104,9 @@ export const identityVerificationHourlyLimiter = rateLimit({
 export const identityVerificationDailyLimiter = rateLimit({
   windowMs: 24 * 60 * 60 * 1000, // 24 hours
   max: 5,
-  store,
+  store: createStore('id-day'),
   handler: standardHandler,
-  keyGenerator: (req: AuthRequest) => `identity-verify-daily:${req.user?.id || req.ip}`,
+  keyGenerator: (req: AuthRequest) => req.user?.id || req.ip || 'unknown',
 });
 
 /**
@@ -114,9 +115,9 @@ export const identityVerificationDailyLimiter = rateLimit({
 export const feedbackLimiter = rateLimit({
   windowMs: 60 * 60 * 1000, // 1 hour
   max: 5,
-  store,
+  store: createStore('feedback'),
   handler: standardHandler,
-  keyGenerator: (req: AuthRequest) => `feedback:${req.user?.id || req.ip}`,
+  keyGenerator: (req: AuthRequest) => req.user?.id || req.ip || 'unknown',
 });
 
 /**
@@ -125,9 +126,9 @@ export const feedbackLimiter = rateLimit({
 export const activityCreationLimiter = rateLimit({
   windowMs: 24 * 60 * 60 * 1000, // 24 hours
   max: 5,
-  store,
+  store: createStore('act-crt'),
   handler: createHandlerWithLog(SecurityEvent.ACTIVITY_CREATION_RATE_LIMIT_HIT),
-  keyGenerator: (req: AuthRequest) => `activity-creation:${req.user?.id || req.ip}`,
+  keyGenerator: (req: AuthRequest) => req.user?.id || req.ip || 'unknown',
 });
 
 /**
@@ -136,7 +137,7 @@ export const activityCreationLimiter = rateLimit({
 export const joinRequestLimiter = rateLimit({
   windowMs: 24 * 60 * 60 * 1000, // 24 hours
   max: 20,
-  store,
+  store: createStore('join'),
   handler: createHandlerWithLog(SecurityEvent.JOIN_REQUEST_RATE_LIMIT_HIT),
-  keyGenerator: (req: AuthRequest) => `join-request:${req.user?.id || req.ip}`,
+  keyGenerator: (req: AuthRequest) => req.user?.id || req.ip || 'unknown',
 });

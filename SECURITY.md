@@ -1,46 +1,39 @@
-# SECURITY & TRUST
+# SECURITY & TRUST (Source of Truth)
 
-## Authentication & Authorization
-* **JWT Strategy:** JWTs MUST be delivered and stored via `HttpOnly`, `Secure`, `SameSite=Strict` cookies. Storing JWTs in `localStorage` or `sessionStorage` is strictly forbidden to prevent XSS exfiltration.
-* **RBAC:** Simple Role-Based Access Control (User, Admin, SuperAdmin).
-* **Ownership Middleware:** Ensure only the creator of an activity can approve requests, verify attendance (host override), or cancel the event.
+## 1. Authentication Integrity
+*   **Passwordless Design:** Strictly passwordless (OTP + Google OAuth). No password storage, eliminating brute-force dictionary and rainbow table risks.
+*   **JWT Strategy:** delivered via `HttpOnly`, `Secure` (production), and `SameSite=None` cookies. Prevents XSS-based token theft.
+*   **Refresh Token Rotation:** Rotating tokens on every `/refresh` call.
+*   **Token Reuse Detection:** Presentation of a revoked refresh token triggers an immediate revocation of **all** active sessions for that user to halt potential account takeover.
+*   **Stateless OAuth:** Uses HMAC-SHA256 signed `state` parameters to prevent CSRF in the OAuth handshake.
+*   **CSRF Protection:** Custom `X-CSRF-Protection` header required for all state-changing (POST, PATCH, DELETE) operations.
 
-## Authentication Integrity (OAuth & OTP)
-* **Stateless Handshake:** Google OAuth uses a cryptographically signed, timestamped `state` parameter (HMAC-SHA256) to prevent CSRF without relying on fragile cross-domain cookies.
-* **Token Isolation:** Third-party tokens (Google ID/Access) are processed in memory and **never** stored in the database or sent to the browser.
-* **Collision Policy:** Strict "No Auto-Merge" rule. If an OAuth email matches an existing OTP account, the user is forced to log in via OTP and link the account manually to prevent account takeover.
-* **Ban Enforcement:** The `UnifiedIdentityService` verifies active restrictions before every login or linking operation. A ban on a `user_id` invalidates all attached identities.
-* **Verification Tiers:** 
-  * Tier 0 (Google Only): Restricted permissions (No hosting).
-  * Tier 1 (Phone Verified): Full platform access.
+## 2. Authorization & Data Privacy
+*   **Ownership Enforcement:** All mutations (Create/Update/Delete) strictly validate `req.user.id` against resource owners (e.g., `host_id`).
+*   **Attendance Privacy:** GPS coordinates and attendance telemetry are restricted strictly to the activity host (`403 Forbidden` for others).
+*   **Communication Privacy:** Join request messages are private between participant and host. Masked (`null`) for all other users in participant listings.
+*   **Location Privacy (HMAC-Blur):** 
+    *   **Unapproved Users:** Receive coordinates shifted by a deterministic offset (0-200m). The offset is derived via `hmac(activity_id, LOCATION_BLUR_SECRET)`, making it mathematically impossible for clients to reverse-engineer the true location.
+    *   **Approved Participants/Hosts:** Receive exact coordinates for navigation and GPS check-in.
+*   **PII Protection:** Phone numbers and emails are never exposed in public projections or search results.
 
-## Data Privacy (PII)
-* **Phone Numbers:** Never exposed in the API. Fully masked.
-* **Location Privacy:** 
-  * Public Feeds: Geofencing Blur applies a +/- 200m randomized offset to `location_point` in API responses for non-approved users to prevent venue stalking.
-  * Approved Users: Receive exact coordinates to facilitate the physical meetup and Geo-Check-in.
+## 3. Abuse & Bot Resistance
+*   **Redis-Backed Rate Limiting:** Consistent enforcement across scaled instances.
+    *   **Global API:** 100 req/min/IP.
+    *   **OTP Request:** 3/hour/Phone (Normalized).
+    *   **OTP Verify:** 5 attempts/15 mins/Phone (Normalized).
+    *   **Activity Creation:** 5/day/User.
+    *   **Join Requests:** 20/day/User.
+    *   **Feedback:** 5/hour/User.
+*   **Pagination Hardening:** Strict server-side ceiling (`max: 100`) on all `limit` query parameters to prevent database resource exhaustion.
+*   **Resource Protection:** Aadhaar ZIP extraction uses memory-safe streaming with a 10MB uncompressed limit (Anti-ZIP Bomb). XXE is disabled in the XML parser.
 
-## Abuse & Fraud Prevention
-* **Global API Protection:** A global rate limiter (100 req/min) protects the entire API surface from flood attacks. Health check endpoints are excluded to maintain monitoring reliability.
-* **SMS Toll Fraud & Brute Force Prevention:** 
-    * **OTP Requests:** Max 3 requests per hour per phone number.
-    * **OTP Verification:** Max 5 attempts per 15 minutes per phone number.
-    * **Normalization:** All phone-based limiters use a centralized normalization utility to prevent bypasses via formatting variations (e.g., country codes, spaces).
-* **Identity Verification Protection:** Aadhaar ZIP processing is strictly throttled to prevent resource exhaustion:
-    * **Hourly:** 2 attempts per user.
-    * **Daily:** 5 attempts per user.
-* **Feedback Protection:** 
-    * **Hourly:** 5 submissions per user.
-* **Infrastructure:** All rate limits are backed by Redis (`rate-limit-redis`), ensuring consistent enforcement across multiple server instances during rolling deployments or horizontal scaling.
-* **Content Moderation:** Basic keyword filtering for activity descriptions and chat. Future: AWS Rekognition for image uploads.
+## 4. Observability & Monitoring
+*   **Security Audit Logging:** All high-risk events (`LOGIN_SUCCESS`, `TOKEN_REUSE_DETECTED`, `RATE_LIMIT_HIT`) are captured in a structured `[SECURITY_AUDIT]` log with UserID and IP metadata.
+*   **Error Sanitization:** In `production`, internal 500 error messages are replaced with generic safety strings to prevent leaking SQL or stack details.
+*   **Sentry APM:** Production error tracking and profiling integrated, with exceptions automatically tagged by `user_id`.
 
-## Trust Workflows
-* **Reporting System:** Users can report others for harassment, spam, or safety issues. Reports immediately enter a moderation queue.
-* **Block System:** Blocking a user instantly filters all their past/future activities from the feed and prevents matching.
-* **Moderation Actions:** Admins can issue warnings, temporary bans, or permanent bans. Safety-critical reports (Level 3) trigger immediate temporary holds pending review.
-* **Appeals:** Users penalized by the automated No-Show system (e.g., due to GPS failure without Host Override) can submit an appeal ticket.
-
-## Infrastructure Security
-* **HTTPS Only:** SSL/TLS for all traffic. HSTS enforced.
-* **VPC:** Database and Redis instances placed in private subnets, not accessible from the public internet.
-* **CORS:** Strict whitelist of allowed frontend domains.
+## 5. Infrastructure & Deployment
+*   **HTTPS Enforcement:** Mandatory SSL for all traffic.
+*   **Secure Config:** Application refuses to boot in production if default/insecure secrets are detected.
+*   **Database Security:** Mandatory `sslmode=require` for Neon PostgreSQL. VPC/IP-Allowlisting recommended for scale.
