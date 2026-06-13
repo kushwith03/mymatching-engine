@@ -23,38 +23,37 @@ export const calculateTier = (score: number, activitiesCount: number): TrustTier
 export const recalculateIdentityTier = async (userId: string, trx?: any): Promise<number> => {
   const connection = trx || db;
 
-  // 1. Check for Government ID Verification (Highest)
-  const govVerified = await connection('user_verifications')
-    .where({ user_id: userId, type: 'IDENTITY_GOV', status: 'VERIFIED' })
-    .first();
+  // Fetch all verification factors at once
+  const [govVerified, phoneIdentity, googleIdentity] = await Promise.all([
+    connection('user_verifications')
+      .where({ user_id: userId, type: 'IDENTITY_GOV', status: 'VERIFIED' })
+      .first(),
+    connection('user_identities')
+      .where({ user_id: userId, provider: 'OTP' })
+      .first(),
+    connection('user_identities')
+      .where({ user_id: userId, provider: 'GOOGLE' })
+      .first()
+  ]);
 
-  if (govVerified) {
-    await updateTier(userId, IdentityTier.GOV_ID_VERIFIED, connection);
-    return IdentityTier.GOV_ID_VERIFIED;
+  let targetTier = IdentityTier.GOOGLE_VERIFIED;
+
+  // STRICT CUMULATIVE LOGIC:
+  // Tier 2: Gov ID AND Phone
+  if (govVerified && phoneIdentity) {
+    targetTier = IdentityTier.GOV_ID_VERIFIED;
+  } 
+  // Tier 1: Just Phone (or Phone + Google)
+  else if (phoneIdentity) {
+    targetTier = IdentityTier.PHONE_VERIFIED;
+  }
+  // Tier 0: Just Google
+  else if (googleIdentity) {
+    targetTier = IdentityTier.GOOGLE_VERIFIED;
   }
 
-  // 2. Check for Phone Verification (Linked via OTP identity)
-  const phoneVerified = await connection('user_identities')
-    .where({ user_id: userId, provider: 'OTP' })
-    .first();
-
-  if (phoneVerified) {
-    await updateTier(userId, IdentityTier.PHONE_VERIFIED, connection);
-    return IdentityTier.PHONE_VERIFIED;
-  }
-
-  // 3. Check for Google Verification (Baseline)
-  const googleVerified = await connection('user_identities')
-    .where({ user_id: userId, provider: 'GOOGLE' })
-    .first();
-
-  if (googleVerified) {
-    await updateTier(userId, IdentityTier.GOOGLE_VERIFIED, connection);
-    return IdentityTier.GOOGLE_VERIFIED;
-  }
-
-  // Default to Tier 0 if nothing found (assuming they must have at least one identity to exist)
-  return IdentityTier.GOOGLE_VERIFIED;
+  await updateTier(userId, targetTier, connection);
+  return targetTier;
 };
 
 const updateTier = async (userId: string, tier: number, connection: any) => {
