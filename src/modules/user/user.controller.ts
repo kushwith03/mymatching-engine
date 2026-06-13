@@ -2,7 +2,61 @@ import { Response, NextFunction } from 'express';
 import { StatusCodes } from 'http-status-codes';
 import { AuthRequest } from '../../middleware/auth.js';
 import * as userService from './user.service.js';
+import * as scheduleService from './user.schedule.service.js';
 import { logSecurityEvent, SecurityEvent } from '../../utils/security.logger.js';
+
+export const getScheduleCounts = async (req: AuthRequest, res: Response, next: NextFunction) => {
+  try {
+    const counts = await scheduleService.getMyScheduleCounts(req.user!.id);
+    res.status(StatusCodes.OK).json({ counts });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const getHostingSchedule = async (req: AuthRequest, res: Response, next: NextFunction) => {
+  try {
+    const limit = req.query.limit ? parseInt(req.query.limit as string) : 20;
+    const cursor = req.query.cursor as string;
+    const result = await scheduleService.getMyHosting(req.user!.id, limit, cursor);
+    res.status(StatusCodes.OK).json(result);
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const getUpcomingSchedule = async (req: AuthRequest, res: Response, next: NextFunction) => {
+  try {
+    const limit = req.query.limit ? parseInt(req.query.limit as string) : 20;
+    const cursor = req.query.cursor as string;
+    const result = await scheduleService.getMyUpcoming(req.user!.id, limit, cursor);
+    res.status(StatusCodes.OK).json(result);
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const getPendingSchedule = async (req: AuthRequest, res: Response, next: NextFunction) => {
+  try {
+    const limit = req.query.limit ? parseInt(req.query.limit as string) : 20;
+    const cursor = req.query.cursor as string;
+    const result = await scheduleService.getMyPending(req.user!.id, limit, cursor);
+    res.status(StatusCodes.OK).json(result);
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const getPastSchedule = async (req: AuthRequest, res: Response, next: NextFunction) => {
+  try {
+    const limit = req.query.limit ? parseInt(req.query.limit as string) : 20;
+    const cursor = req.query.cursor as string;
+    const result = await scheduleService.getMyPast(req.user!.id, limit, cursor);
+    res.status(StatusCodes.OK).json(result);
+  } catch (error) {
+    next(error);
+  }
+};
 
 export const checkUsername = async (req: AuthRequest, res: Response, next: NextFunction) => {
   try {

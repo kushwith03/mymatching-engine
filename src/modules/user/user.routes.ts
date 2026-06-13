@@ -15,6 +15,13 @@ const usernameCheckLimiter = rateLimit({
 router.get('/check-username', authMiddleware, usernameCheckLimiter, userController.checkUsername);
 router.patch('/me', authMiddleware, userController.updateMe);
 
+// Schedule Routes
+router.get('/me/activities/counts', authMiddleware, userController.getScheduleCounts);
+router.get('/me/activities/hosting', authMiddleware, userController.getHostingSchedule);
+router.get('/me/activities/upcoming', authMiddleware, userController.getUpcomingSchedule);
+router.get('/me/activities/pending', authMiddleware, userController.getPendingSchedule);
+router.get('/me/activities/past', authMiddleware, userController.getPastSchedule);
+
 router.post('/report', authMiddleware, userController.reportUser);
 router.post('/block', authMiddleware, userController.blockUser);
 router.delete('/block/:blocked_user_id', authMiddleware, userController.unblockUser);
