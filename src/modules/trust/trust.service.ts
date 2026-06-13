@@ -12,9 +12,12 @@ export const logTrustEvent = async (params: any) => {
   return await scoreService.logTrustEvent(params);
 };
 
-export const getTrustProfile = async (userId: string): Promise<UserTrustProfile> => {
+export const getTrustProfile = async (userId: string): Promise<UserTrustProfile & { phone_number: boolean }> => {
   const user = await db('users').where({ id: userId }).first();
   if (!user) throw new Error('User not found');
+
+  // Always recalculate on fetch for the dashboard to prevent stale "cumulative" states
+  const identityTier = await tierService.recalculateIdentityTier(userId);
 
   const score = parseFloat(user.reliability_score || TRUST_CONFIG.DEFAULT_SCORE);
   const activitiesCount = parseInt(user.completed_activities_count);
@@ -30,7 +33,8 @@ export const getTrustProfile = async (userId: string): Promise<UserTrustProfile>
     no_show_count: parseInt(user.no_show_count),
     late_cancel_count: parseInt(user.late_cancel_count),
     attendance_rate: Math.round(attendanceRate),
-    identity_tier: user.identity_tier,
+    identity_tier: identityTier,
+    phone_number: !!user.phone_number,
   };
 };
 
