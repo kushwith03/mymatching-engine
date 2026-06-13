@@ -3,6 +3,7 @@ import { Redis } from 'ioredis';
 import * as trustOutcomeService from '../modules/trust/trust.outcome.service.js';
 import * as reviewService from '../modules/review/review.service.js';
 import * as activityService from '../modules/activity/activity.service.js';
+import * as participationAutomationService from '../modules/participation/participation.automation.service.js';
 import logger from '../utils/logger.js';
 import { Sentry } from '../utils/sentry.js';
 
@@ -54,6 +55,12 @@ export const startTrustWorker = () => {
         if (job.name === 'auto-complete-activities') {
           logger.info('Worker: Running auto-completion sweep');
           await activityService.processAutoCompletion();
+        }
+
+        if (job.name === 'process-waitlist-promotions') {
+          const { activityId } = job.data;
+          logger.info(`Worker: Processing waitlist for activity ${activityId}`);
+          await participationAutomationService.processWaitlistPromotions(activityId);
         }
       },
       { connection: connection as any }

@@ -6,6 +6,7 @@ import * as activityService from '../activity/activity.service.js';
 import * as attendanceService from '../attendance/attendance.service.js';
 import * as trustOutcomeService from '../trust/trust.outcome.service.js';
 import * as restrictionService from '../trust/trust.restriction.service.js';
+import { trustQueue } from '../../workers/trust.worker.js';
 
 export interface JoinRequestDTO {
   activity_id: string;
@@ -78,7 +79,11 @@ export const transitionStatus = async (id: string, newStatus: ParticipationStatu
     await capacityService.updateActivityCounters(activity.id, trx);
 
     if (newStatus === 'APPROVED') await attendanceService.createInitialRecord(activity.id, p.user_id);
-    if (newStatus === 'CANCELLED') await trustOutcomeService.handleCancellation(activity.id, p.user_id, trx);
+    if (newStatus === 'CANCELLED') {
+      await trustOutcomeService.handleCancellation(activity.id, p.user_id, trx);
+      // Trigger waitlist promotion when a slot opens
+      await trustQueue.add('process-waitlist-promotions', { activityId: activity.id });
+    }
 
     return updated;
   });
