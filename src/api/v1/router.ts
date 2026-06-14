@@ -12,10 +12,14 @@ import userRoutes from '../../modules/user/user.routes.js';
 import notificationRoutes from '../../modules/notification/notification.routes.js';
 import messageManagementRouter, { activityMessageRoutes } from '../../modules/activity/message.routes.js';
 
+import * as healthService from '../../utils/health.service.js';
+
 const router = Router();
 
-router.get('/health', (_req, res) => {
-  res.status(StatusCodes.OK).json({ status: 'OK', timestamp: new Date().toISOString() });
+router.get('/health', async (_req, res) => {
+  const health = await healthService.getHealth();
+  const statusCode = health.status === 'OK' ? StatusCodes.OK : StatusCodes.SERVICE_UNAVAILABLE;
+  res.status(statusCode).json(health);
 });
 
 router.use('/auth', authRoutes);
