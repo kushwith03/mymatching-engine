@@ -27,8 +27,7 @@ export const findById = async (id: string, blurLocation = false): Promise<Activi
       'activities.title',
       'activities.description',
       'activities.category',
-      'activities.venue_name',
-      'activities.venue_locality',
+      'activities.venue_locality', // Exclude venue_name
       'activities.start_time',
       'activities.end_time',
       'activities.max_participants',
@@ -53,6 +52,7 @@ export const findById = async (id: string, blurLocation = false): Promise<Activi
   } else {
     query.select(
       'activities.*',
+      db.raw('ST_AsText(activities.location_point) as location_point'),
       'users.display_name as host_display_name',
       'users.username as host_username',
       'users.reliability_score as host_reliability_score',
