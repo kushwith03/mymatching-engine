@@ -97,7 +97,8 @@ export const verifyOTP = async (req: AuthRequest, res: Response, next: NextFunct
             event_type: TrustEventType.ACCOUNT_CREATED,
             points_delta: 0,
             reason: 'Welcome to MyMatching',
-          }, trx);
+            trx,
+          });
 
           resolvedUser = newUser;
         }
