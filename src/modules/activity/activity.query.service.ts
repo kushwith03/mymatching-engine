@@ -33,6 +33,7 @@ export const listMarketplace = async (filters: ActivityFilters) => {
       'activities.description',
       'activities.category',
       'activities.venue_name',
+      'activities.venue_locality',
       'activities.start_time',
       'activities.end_time',
       'activities.max_participants',
@@ -53,8 +54,18 @@ export const listMarketplace = async (filters: ActivityFilters) => {
       'users.username as host_username',
       'users.reliability_score as host_reliability_score',
       'users.completed_activities_count as host_completed_activities_count'
-    )
-    .whereNull('activities.deleted_at')
+    );
+
+  if (filters.latitude && filters.longitude) {
+    query = query.select(
+      db.raw(`ST_Distance(location_point, ST_MakePoint(?, ?)::geography) as distance`, [
+        filters.longitude,
+        filters.latitude,
+      ])
+    );
+  }
+
+  query = query.whereNull('activities.deleted_at')
     .orderBy('activities.start_time', 'asc')
     .orderBy('activities.id', 'asc')
     .limit(limit);

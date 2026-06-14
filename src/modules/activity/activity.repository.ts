@@ -28,6 +28,7 @@ export const findById = async (id: string, blurLocation = false): Promise<Activi
       'activities.description',
       'activities.category',
       'activities.venue_name',
+      'activities.venue_locality',
       'activities.start_time',
       'activities.end_time',
       'activities.max_participants',

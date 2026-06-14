@@ -11,6 +11,7 @@ export interface Activity extends Record<string, any> {
   description: string | null;
   category: ActivityCategory;
   venue_name: string | null;
+  venue_locality: string | null;
   location_point: { x: number; y: number } | string; // knex returns as string or object depending on driver
   start_time: Date;
   end_time: Date;
