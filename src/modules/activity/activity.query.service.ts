@@ -53,6 +53,7 @@ export const listMarketplace = async (filters: ActivityFilters) => {
       'users.display_name as host_display_name',
       'users.username as host_username',
       'users.reliability_score as host_reliability_score',
+      'users.identity_tier as host_identity_tier',
       'users.completed_activities_count as host_completed_activities_count'
     );
 
