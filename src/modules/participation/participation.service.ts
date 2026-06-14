@@ -17,6 +17,9 @@ export interface JoinRequestDTO {
 }
 
 export const createJoinRequest = async (data: JoinRequestDTO): Promise<Participation> => {
+  const user = await db('users').where({ id: data.user_id }).first();
+  if (!user) throw new Error('User not found');
+
   const restrictions = await restrictionService.getActiveRestrictions(data.user_id);
   if (restrictions.length > 0) {
     throw new Error(`Account Restricted: ${restrictions[0].reason}`);
@@ -30,6 +33,18 @@ export const createJoinRequest = async (data: JoinRequestDTO): Promise<Participa
     if (['CANCELLED', 'COMPLETED'].includes(activity.status)) {
       throw new Error(`Cannot join ${activity.status.toLowerCase()} activity`);
     }
+
+    // --- ENFORCE HOST REQUIREMENTS ---
+    const userScore = parseFloat(user.reliability_score || '5.0');
+    if (activity.min_reliability_score > 0 && userScore < activity.min_reliability_score) {
+      throw new Error(`Minimum Reliability Score of ${activity.min_reliability_score} is required.`);
+    }
+
+    if (activity.require_identity_tier > 0 && user.identity_tier < activity.require_identity_tier) {
+      const tierLabel = activity.require_identity_tier === 2 ? 'Government ID' : 'Phone';
+      throw new Error(`${tierLabel} verification is required for this activity.`);
+    }
+    // ---------------------------------
 
     const existing = await participationRepository.findByActivityAndUser(data.activity_id, data.user_id, trx);
     if (existing && !['CANCELLED', 'REJECTED'].includes(existing.status)) {

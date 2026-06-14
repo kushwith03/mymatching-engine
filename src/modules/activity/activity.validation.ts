@@ -11,8 +11,8 @@ export const createActivitySchema = z.object({
   start_time: z.string().datetime().transform((val) => new Date(val)),
   end_time: z.string().datetime().transform((val) => new Date(val)),
   max_participants: z.number().int().min(1).max(100),
-  min_identity_tier: z.number().int().min(0).max(2).optional(),
-  min_reputation_tier: z.string().optional(),
+  min_reliability_score: z.number().min(0).max(5).optional(),
+  require_identity_tier: z.number().int().min(0).max(2).optional(),
 }).strict();
 
 export const updateActivitySchema = z.object({
@@ -26,6 +26,8 @@ export const updateActivitySchema = z.object({
   start_time: z.string().datetime().transform((val) => new Date(val)).optional(),
   end_time: z.string().datetime().transform((val) => new Date(val)).optional(),
   max_participants: z.number().int().min(1).max(100).optional(),
+  min_reliability_score: z.number().min(0).max(5).optional(),
+  require_identity_tier: z.number().int().min(0).max(2).optional(),
 }).strict();
 
 export const transitionStatusSchema = z.object({
