@@ -22,6 +22,11 @@ export interface CreateActivityDTO {
 }
 
 export const create = async (data: CreateActivityDTO): Promise<Activity> => {
+  const user = await db('users').where({ id: data.host_id }).first();
+  if (!user || user.identity_tier < 2) {
+    throw new Error('GOV_ID_REQUIRED_TO_HOST');
+  }
+
   const activity = await activityRepository.create({
     ...data,
     status: 'OPEN',

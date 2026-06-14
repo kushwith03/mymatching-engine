@@ -20,6 +20,10 @@ export const createJoinRequest = async (data: JoinRequestDTO): Promise<Participa
   const user = await db('users').where({ id: data.user_id }).first();
   if (!user) throw new Error('User not found');
 
+  if (user.identity_tier < 1) {
+    throw new Error('PHONE_VERIFICATION_REQUIRED_TO_JOIN');
+  }
+
   const restrictions = await restrictionService.getActiveRestrictions(data.user_id);
   if (restrictions.length > 0) {
     throw new Error(`Account Restricted: ${restrictions[0].reason}`);
