@@ -4,6 +4,10 @@ import * as trustOutcomeService from '../modules/trust/trust.outcome.service.js'
 import * as reviewService from '../modules/review/review.service.js';
 import * as activityService from '../modules/activity/activity.service.js';
 import * as participationAutomationService from '../modules/participation/participation.automation.service.js';
+import * as notificationService from '../modules/notification/notification.service.js';
+import { NotificationType } from '../modules/notification/notification.types.js';
+import { ReminderType } from '../modules/activity/activity.reminder.service.js';
+import db from '../database/knex.js';
 import logger from '../utils/logger.js';
 import { Sentry } from '../utils/sentry.js';
 
@@ -61,6 +65,65 @@ export const startTrustWorker = () => {
           const { activityId } = job.data;
           logger.info(`Worker: Processing waitlist for activity ${activityId}`);
           await participationAutomationService.processWaitlistPromotions(activityId);
+        }
+
+        if (job.name === 'send-activity-reminder') {
+          const { activityId, type, expectedStartTime } = job.data;
+          
+          // 1. Fetch current activity state
+          const activity = await db('activities').where({ id: activityId }).whereNull('deleted_at').first();
+          
+          // 2. Safety/Idempotency Checks
+          if (!activity) return; // Activity deleted
+          if (['CANCELLED', 'COMPLETED'].includes(activity.status)) return; // No point reminding
+          
+          // If start_time has changed, this specific reminder job is stale 
+          // (a new set of jobs would have been scheduled by the update service)
+          if (new Date(activity.start_time).toISOString() !== expectedStartTime) {
+            logger.info(`Worker: Skipping stale reminder for ${activityId} (Time changed)`);
+            return;
+          }
+
+          // 3. Fetch Recipients (Approved Participants + Host)
+          const participants = await db('participations')
+            .where({ activity_id: activityId, status: 'APPROVED' })
+            .select('user_id');
+            
+          const recipientIds = [...new Set([activity.host_id, ...participants.map(p => p.user_id)])];
+
+          // 4. Send Notifications
+          const reminderMessages: Record<ReminderType, { title: string, body: string }> = {
+            [ReminderType.T_MINUS_24H]: { 
+              title: '📅 24h Reminder', 
+              body: `Your activity "${activity.title}" starts in 24 hours. Get ready!` 
+            },
+            [ReminderType.T_MINUS_3H]: { 
+              title: '🕒 3h to Launch', 
+              body: `"${activity.title}" starts in 3 hours. Check the coordination board for updates.` 
+            },
+            [ReminderType.T_MINUS_1H]: { 
+              title: '⚡ 1 Hour Alert', 
+              body: `Prepare to head out! "${activity.title}" starts in 1 hour.` 
+            },
+            [ReminderType.STARTING_NOW]: { 
+              title: '📍 Activity Starting', 
+              body: `It's time! "${activity.title}" is starting now. Don't forget to check in via GPS!` 
+            },
+          };
+
+          const message = reminderMessages[type as ReminderType];
+
+          await Promise.all(recipientIds.map(userId => 
+            notificationService.createNotification({
+              recipient_id: userId,
+              type: NotificationType.COORDINATION_UPDATE, // Using coordination type for high-visibility
+              title: message.title,
+              body: message.body,
+              activity_id: activityId
+            })
+          ));
+
+          logger.info(`Worker: Sent ${type} reminders for ${activityId} to ${recipientIds.length} users`);
         }
       },
       { connection: connection as any }
