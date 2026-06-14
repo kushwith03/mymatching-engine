@@ -2,6 +2,74 @@ import jwt from 'jsonwebtoken';
 import { config } from '../../config/index.js';
 import db from '../../database/knex.js';
 import logger from '../../utils/logger.js';
+import * as userService from '../user/user.service.js';
+import * as trustTierService from '../trust/trust.tier.service.js';
+import * as trustService from '../trust/trust.service.js';
+import { TrustEventType } from '../trust/trust.types.js';
+
+export const resolveOTPUser = async (phone: string, currentUserId?: string, ip?: string, userAgent?: string) => {
+  return await db.transaction(async (trx) => {
+    const existingIdentity = await userService.findIdentity('OTP', phone, trx);
+    const phoneOwner = await userService.findByPhoneNumber(phone, trx);
+
+    let resolvedUser;
+    if (currentUserId) {
+      if (phoneOwner && phoneOwner.id !== currentUserId) {
+        throw new Error('PHONE_COLLISION');
+      }
+
+      if (!existingIdentity) {
+        await userService.linkIdentity(currentUserId, 'OTP', phone, null, trx);
+      }
+
+      await userService.update(currentUserId, { phone_number: phone }, trx);
+      await trustTierService.recalculateIdentityTier(currentUserId, trx);
+      resolvedUser = await userService.findById(currentUserId, trx);
+    } else {
+      if (phoneOwner) {
+        if (!existingIdentity) {
+          await userService.linkIdentity(phoneOwner.id, 'OTP', phone, null, trx);
+        }
+        await trustTierService.recalculateIdentityTier(phoneOwner.id, trx);
+        resolvedUser = await userService.findById(phoneOwner.id, trx);
+      } else {
+        const newUser = await userService.create(phone, null, null, null, trx);
+        await userService.linkIdentity(newUser.id, 'OTP', phone, null, trx);
+        await trustTierService.recalculateIdentityTier(newUser.id, trx);
+        
+        await trustService.logTrustEvent({
+          user_id: newUser.id,
+          event_type: TrustEventType.ACCOUNT_CREATED,
+          points_delta: 0,
+          reason: 'Welcome to MyMatching',
+          trx,
+        });
+
+        resolvedUser = newUser;
+      }
+    }
+
+    const activeRequiredPolicies = await trx('policies')
+      .where({ is_active: true, policy_scope: 'GLOBAL_REQUIRED' });
+    
+    if (activeRequiredPolicies.length > 0) {
+      const agreements = activeRequiredPolicies.map((policy) => ({
+        user_id: (resolvedUser as any).id,
+        policy_id: policy.id,
+        policy_version: policy.version,
+        ip_address: ip,
+        user_agent: userAgent,
+      }));
+
+      await trx('user_agreements')
+        .insert(agreements)
+        .onConflict(['user_id', 'policy_id', 'policy_version'])
+        .ignore();
+    }
+
+    return resolvedUser;
+  });
+};
 
 export const generateOTP = (): string => {
   return Math.floor(100000 + Math.random() * 900000).toString();
