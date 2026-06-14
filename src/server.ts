@@ -16,6 +16,7 @@ const startServer = async () => {
 
     app.listen(config.port, () => {
       logger.info(`Server running on port ${config.port} in ${config.nodeEnv} mode`);
+      logger.info(`Allowed CORS Origins: ${config.cors.origins.join(', ')}`);
     });
   } catch (error) {
     logger.error('Failed to start server:', error);
