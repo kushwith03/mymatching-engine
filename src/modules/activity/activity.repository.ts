@@ -40,11 +40,11 @@ export const findById = async (id: string, blurLocation = false): Promise<Activi
       'activities.created_at',
       'activities.updated_at',
       'activities.deleted_at',
-      db.raw(`ST_Project(
+      db.raw(`ST_AsText(ST_Project(
         activities.location_point, 
         (get_byte(hmac(activities.id::text::bytea, ?::bytea, 'sha256'), 0) % 200), 
         radians(get_byte(hmac(activities.id::text::bytea, ?::bytea, 'sha256'), 1) * 360.0 / 255.0)
-      ) as location_point`, [blurSecret, blurSecret]),
+      )) as location_blurred`, [blurSecret, blurSecret]),
       'users.display_name as host_display_name',
       'users.username as host_username',
       'users.reliability_score as host_reliability_score',
