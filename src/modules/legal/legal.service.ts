@@ -27,7 +27,10 @@ export const recordAgreements = async (
     user_agent: userAgent,
   }));
 
-  await db('user_agreements').insert(agreements);
+  await db('user_agreements')
+    .insert(agreements)
+    .onConflict(['user_id', 'policy_id', 'policy_version'])
+    .ignore();
 };
 
 export const getMissingRequiredAgreements = async (userId: string) => {
