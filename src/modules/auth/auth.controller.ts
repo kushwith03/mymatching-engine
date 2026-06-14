@@ -53,8 +53,8 @@ export const verifyOTP = async (req: AuthRequest, res: Response, next: NextFunct
 
     const user = await db.transaction(async (trx) => {
       // 1. Check if phone is already associated with an identity
-      const existingIdentity = await userService.findIdentity('OTP', phone);
-      const phoneOwner = await userService.findByPhoneNumber(phone);
+      const existingIdentity = await userService.findIdentity('OTP', phone, trx);
+      const phoneOwner = await userService.findByPhoneNumber(phone, trx);
 
       let resolvedUser;
       if (currentUserId) {
@@ -73,7 +73,7 @@ export const verifyOTP = async (req: AuthRequest, res: Response, next: NextFunct
         // Update user record
         await userService.update(currentUserId, { phone_number: phone }, trx);
         await trustTierService.recalculateIdentityTier(currentUserId, trx);
-        resolvedUser = await userService.findById(currentUserId);
+        resolvedUser = await userService.findById(currentUserId, trx);
 
       } else {
         // --- STANDARD LOGIN / SIGNUP ---
@@ -85,7 +85,7 @@ export const verifyOTP = async (req: AuthRequest, res: Response, next: NextFunct
           }
           
           await trustTierService.recalculateIdentityTier(phoneOwner.id, trx);
-          resolvedUser = await userService.findById(phoneOwner.id);
+          resolvedUser = await userService.findById(phoneOwner.id, trx);
         } else {
           // New User provisioning
           const newUser = await userService.create(phone, null, null, null, trx);
@@ -97,7 +97,7 @@ export const verifyOTP = async (req: AuthRequest, res: Response, next: NextFunct
             event_type: TrustEventType.ACCOUNT_CREATED,
             points_delta: 0,
             reason: 'Welcome to MyMatching',
-          });
+          }, trx);
 
           resolvedUser = newUser;
         }

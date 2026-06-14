@@ -32,23 +32,27 @@ export interface UserIdentity {
 import * as userRepository from './user.repository.js';
 import { UserReport, UserBlock, CreateReportDTO } from './user.types.js';
 
-export const findByPhoneNumber = async (phoneNumber: string): Promise<User | null> => {
-  const user = await db('users').where({ phone_number: phoneNumber }).whereNull('deleted_at').first();
+export const findByPhoneNumber = async (phoneNumber: string, trx?: any): Promise<User | null> => {
+  const connection = trx || db;
+  const user = await connection('users').where({ phone_number: phoneNumber }).whereNull('deleted_at').first();
   return user || null;
 };
 
-export const findByPrimaryEmail = async (email: string): Promise<User | null> => {
-  const user = await db('users').where({ primary_email: email }).whereNull('deleted_at').first();
+export const findByPrimaryEmail = async (email: string, trx?: any): Promise<User | null> => {
+  const connection = trx || db;
+  const user = await connection('users').where({ primary_email: email }).whereNull('deleted_at').first();
   return user || null;
 };
 
-export const findByUsername = async (username: string): Promise<User | null> => {
-  const user = await db('users').whereRaw('LOWER(username) = ?', [username.toLowerCase()]).whereNull('deleted_at').first();
+export const findByUsername = async (username: string, trx?: any): Promise<User | null> => {
+  const connection = trx || db;
+  const user = await connection('users').whereRaw('LOWER(username) = ?', [username.toLowerCase()]).whereNull('deleted_at').first();
   return user || null;
 };
 
-export const findById = async (id: string): Promise<User | null> => {
-  const user = await db('users').where({ id }).whereNull('deleted_at').first();
+export const findById = async (id: string, trx?: any): Promise<User | null> => {
+  const connection = trx || db;
+  const user = await connection('users').where({ id }).whereNull('deleted_at').first();
   return user || null;
 };
 
@@ -122,8 +126,9 @@ export const isUsernameAvailable = async (username: string): Promise<boolean> =>
 
 // --- Identity Repository Methods ---
 
-export const findIdentity = async (provider: string, providerId: string): Promise<UserIdentity | null> => {
-  const identity = await db('user_identities')
+export const findIdentity = async (provider: string, providerId: string, trx?: any): Promise<UserIdentity | null> => {
+  const connection = trx || db;
+  const identity = await connection('user_identities')
     .where({ provider, provider_id: providerId })
     .first();
   return identity || null;
