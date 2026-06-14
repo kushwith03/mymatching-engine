@@ -31,6 +31,15 @@ export const getUserTrustProfile = async (req: AuthRequest, res: Response, next:
   }
 };
 
+export const getUserTrustProfileByUsername = async (req: AuthRequest, res: Response, next: NextFunction) => {
+  try {
+    const profile = await trustService.getTrustProfileByUsername(req.params.username as string);
+    res.status(StatusCodes.OK).json({ profile });
+  } catch (error) {
+    next(error);
+  }
+};
+
 export const getMyRestrictions = async (req: AuthRequest, res: Response, next: NextFunction) => {
   try {
     const restrictions = await restrictionService.getActiveRestrictions(req.user!.id);
@@ -44,6 +53,24 @@ export const getMyOutcomes = async (req: AuthRequest, res: Response, next: NextF
   try {
     const outcomes = await trustService.getMyOutcomes(req.user!.id);
     res.status(StatusCodes.OK).json({ outcomes });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const getUserOutcomes = async (req: AuthRequest, res: Response, next: NextFunction) => {
+  try {
+    const outcomes = await trustService.getMyOutcomes(req.params.userId as string);
+    res.status(StatusCodes.OK).json({ outcomes });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const getUserRestrictions = async (req: AuthRequest, res: Response, next: NextFunction) => {
+  try {
+    const restrictions = await restrictionService.getActiveRestrictions(req.params.userId as string);
+    res.status(StatusCodes.OK).json({ restrictions });
   } catch (error) {
     next(error);
   }
