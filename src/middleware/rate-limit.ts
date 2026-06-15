@@ -31,20 +31,26 @@ const createHandlerWithLog = (event: SecurityEvent) => {
   };
 };
 
-/**
- * Factory for Redis-backed store instances
- */
-const createStore = (prefix: string) =>
-  new RedisStore({
+const createStore = (prefix: string) => {
+  if (process.env.NODE_ENV === 'test') {
+    return undefined;
+  }
+  return new RedisStore({
     // @ts-ignore - Deliberate fail-open if Redis is not ready
     sendCommand: async (...args: string[]) => {
       if (!redisClient.isOpen) {
         return null;
       }
-      return redisClient.sendCommand(args);
+      try {
+        return await redisClient.sendCommand(args);
+      } catch (err) {
+        // Log error and fail-open gracefully
+        return null;
+      }
     },
     prefix: `rl:${prefix}:`,
   });
+};
 
 /**
  * Global API Limiter: 100 requests per minute

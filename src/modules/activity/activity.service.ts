@@ -19,6 +19,7 @@ export interface CreateActivityDTO {
   start_time: Date;
   end_time: Date;
   max_participants: number;
+  group_id?: string | null;
 }
 
 export const create = async (data: CreateActivityDTO): Promise<Activity> => {

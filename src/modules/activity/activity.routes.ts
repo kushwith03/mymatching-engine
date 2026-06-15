@@ -1,12 +1,12 @@
 import { Router } from 'express';
 import * as activityController from './activity.controller.js';
-import { authMiddleware } from '../../middleware/auth.js';
+import { authMiddleware, optionalAuth } from '../../middleware/auth.js';
 import { activityCreationLimiter } from '../../middleware/rate-limit.js';
 
 const router = Router();
 
-// Public routes
-router.get('/', activityController.listMarketplace);
+// Public / optional auth routes
+router.get('/', optionalAuth, activityController.listMarketplace);
 router.get('/:id', activityController.getActivity);
 
 // Protected routes

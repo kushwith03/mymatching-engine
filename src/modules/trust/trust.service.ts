@@ -12,14 +12,19 @@ export const logTrustEvent = async (params: any) => {
   return await scoreService.logTrustEvent(params);
 };
 
+import * as friendRepository from '../friend/friend.repository.js';
+
 export const getTrustProfile = async (
   userId: string,
+  currentUserId?: string,
 ): Promise<
   UserTrustProfile & {
     phone_number: boolean;
     display_name: string;
     username: string;
     created_at: string;
+    mutual_friends_count?: number;
+    friendship_status?: string | null;
   }
 > => {
   const user = await db('users').where({ id: userId }).first();
@@ -36,6 +41,17 @@ export const getTrustProfile = async (
       ? (activitiesCount / (activitiesCount + parseInt(user.no_show_count))) * 100
       : 100;
 
+  let mutual_friends_count = 0;
+  let friendship_status: string | null = null;
+
+  if (currentUserId && currentUserId !== userId) {
+    const mutuals = await friendRepository.getMutualFriends(currentUserId, userId);
+    mutual_friends_count = mutuals.length;
+    
+    const friendship = await friendRepository.getFriendship(currentUserId, userId);
+    friendship_status = friendship ? friendship.status : null;
+  }
+
   return {
     reliability_score: score,
     tier: calculateTier(score, activitiesCount),
@@ -48,13 +64,14 @@ export const getTrustProfile = async (
     display_name: user.display_name,
     username: user.username,
     created_at: user.created_at,
+    ...(currentUserId && currentUserId !== userId ? { mutual_friends_count, friendship_status } : {}),
   };
 };
 
-export const getTrustProfileByUsername = async (username: string) => {
+export const getTrustProfileByUsername = async (username: string, currentUserId?: string) => {
   const user = await db('users').whereRaw('LOWER(username) = ?', [username.toLowerCase()]).first();
   if (!user) throw new Error('User not found');
-  return await getTrustProfile(user.id);
+  return await getTrustProfile(user.id, currentUserId);
 };
 
 export const getTrustHistory = async (userId: string, limit = 50) => {

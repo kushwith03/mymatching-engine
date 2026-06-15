@@ -25,6 +25,7 @@ export interface Activity extends Record<string, any> {
   urgent_at: Date | null;
   last_urgent_at: Date | null;
   urgent_toggle_count: number;
+  group_id: string | null;
   created_at: Date;
   updated_at: Date;
   deleted_at: Date | null;

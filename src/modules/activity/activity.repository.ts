@@ -37,6 +37,7 @@ export const findById = async (id: string, blurLocation = false): Promise<Activi
       'activities.require_identity_tier',
       'activities.is_urgent',
       'activities.urgent_at',
+      'activities.group_id',
       'activities.created_at',
       'activities.updated_at',
       'activities.deleted_at',

@@ -21,6 +21,8 @@ import notificationRoutes from '../../modules/notification/notification.routes.j
 import messageManagementRouter, {
   activityMessageRoutes,
 } from '../../modules/activity/message.routes.js';
+import groupRoutes from '../../modules/group/group.routes.js';
+import friendRoutes from '../../modules/friend/friend.routes.js';
 
 import * as healthService from '../../utils/health.service.js';
 
@@ -44,6 +46,8 @@ router.use('/users', userRoutes);
 router.use('/reviews', reviewManagementRouter);
 router.use('/notifications', notificationRoutes);
 router.use('/messages', messageManagementRouter);
+router.use('/groups', groupRoutes);
+router.use('/friends', friendRoutes);
 
 // Nest participation routes under activities
 activityRoutes.use('/:id', activityParticipationRoutes);

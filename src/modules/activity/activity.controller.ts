@@ -150,7 +150,7 @@ export const toggleUrgency = async (req: AuthRequest, res: Response, next: NextF
   }
 };
 
-export const listMarketplace = async (req: Request, res: Response, next: NextFunction) => {
+export const listMarketplace = async (req: AuthRequest, res: Response, next: NextFunction) => {
   try {
     const filters = {
       category: req.query.category as string,
@@ -165,6 +165,8 @@ export const listMarketplace = async (req: Request, res: Response, next: NextFun
         req.query.isUrgent === 'true' ? true : req.query.isUrgent === 'false' ? false : undefined,
       cursor: req.query.cursor as string,
       limit: req.query.limit ? parseInt(req.query.limit as string) : undefined,
+      current_user_id: req.user?.id,
+      group_id: req.query.groupId as string,
     };
 
     const result = await activityService.listMarketplace(filters);

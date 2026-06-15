@@ -14,6 +14,8 @@ export interface ActivityFilters {
   cursor?: string;
   limit?: number;
   query?: string;
+  current_user_id?: string;
+  group_id?: string;
 }
 
 export const listMarketplace = async (filters: ActivityFilters) => {
@@ -45,6 +47,7 @@ export const listMarketplace = async (filters: ActivityFilters) => {
       'activities.require_identity_tier',
       'activities.is_urgent',
       'activities.urgent_at',
+      'activities.group_id',
       'activities.created_at',
       'activities.updated_at',
       'activities.deleted_at',
@@ -72,6 +75,20 @@ export const listMarketplace = async (filters: ActivityFilters) => {
     );
   }
 
+  // Filter Group-Scoped Activities (Privacy & Scoping)
+  if (filters.current_user_id) {
+    query = query.where((builder) => {
+      builder.whereNull('activities.group_id')
+        .orWhereIn('activities.group_id', function() {
+          this.select('group_id')
+            .from('group_memberships')
+            .where({ user_id: filters.current_user_id });
+        });
+    });
+  } else {
+    query = query.whereNull('activities.group_id');
+  }
+
   query = query
     .whereNull('activities.deleted_at')
     .orderBy('activities.is_urgent', 'desc')
@@ -81,6 +98,10 @@ export const listMarketplace = async (filters: ActivityFilters) => {
 
   if (filters.is_urgent !== undefined) {
     query = query.where({ 'activities.is_urgent': filters.is_urgent });
+  }
+
+  if (filters.group_id) {
+    query = query.where({ 'activities.group_id': filters.group_id });
   }
 
   if (filters.category) {

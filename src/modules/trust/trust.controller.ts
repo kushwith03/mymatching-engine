@@ -24,7 +24,7 @@ export const getMyTrustHistory = async (req: AuthRequest, res: Response, next: N
 
 export const getUserTrustProfile = async (req: AuthRequest, res: Response, next: NextFunction) => {
   try {
-    const profile = await trustService.getTrustProfile(req.params.userId as string);
+    const profile = await trustService.getTrustProfile(req.params.userId as string, req.user?.id);
     res.status(StatusCodes.OK).json({ profile });
   } catch (error) {
     next(error);
@@ -37,7 +37,7 @@ export const getUserTrustProfileByUsername = async (
   next: NextFunction,
 ) => {
   try {
-    const profile = await trustService.getTrustProfileByUsername(req.params.username as string);
+    const profile = await trustService.getTrustProfileByUsername(req.params.username as string, req.user?.id);
     res.status(StatusCodes.OK).json({ profile });
   } catch (error) {
     next(error);

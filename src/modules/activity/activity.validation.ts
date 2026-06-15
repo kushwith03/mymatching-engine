@@ -20,6 +20,7 @@ export const createActivitySchema = z
     max_participants: z.number().int().min(1).max(100),
     min_reliability_score: z.number().min(0).max(5).optional(),
     require_identity_tier: z.number().int().min(0).max(2).optional(),
+    group_id: z.string().uuid().optional().nullable(),
   })
   .strict();
 
@@ -45,6 +46,7 @@ export const updateActivitySchema = z
     max_participants: z.number().int().min(1).max(100).optional(),
     min_reliability_score: z.number().min(0).max(5).optional(),
     require_identity_tier: z.number().int().min(0).max(2).optional(),
+    group_id: z.string().uuid().optional().nullable(),
   })
   .strict();
 
