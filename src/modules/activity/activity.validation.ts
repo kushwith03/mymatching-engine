@@ -21,6 +21,8 @@ export const createActivitySchema = z
     min_reliability_score: z.number().min(0).max(5).optional(),
     require_identity_tier: z.number().int().min(0).max(2).optional(),
     group_id: z.string().uuid().optional().nullable(),
+    min_trust_score: z.number().int().min(0).max(100).optional(),
+    recurrence_pattern: z.enum(['WEEKLY', 'MONTHLY']).optional().nullable(),
   })
   .strict();
 
@@ -47,6 +49,8 @@ export const updateActivitySchema = z
     min_reliability_score: z.number().min(0).max(5).optional(),
     require_identity_tier: z.number().int().min(0).max(2).optional(),
     group_id: z.string().uuid().optional().nullable(),
+    min_trust_score: z.number().int().min(0).max(100).optional(),
+    recurrence_pattern: z.enum(['WEEKLY', 'MONTHLY']).optional().nullable(),
   })
   .strict();
 

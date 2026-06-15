@@ -1,0 +1,14 @@
+import { Router } from 'express';
+import * as dmController from './dm.controller.js';
+import { authMiddleware } from '../../middleware/auth.js';
+
+const router = Router();
+
+router.use(authMiddleware);
+
+router.get('/', dmController.listDms);
+router.post('/initiate', dmController.getOrCreateDm);
+router.get('/:roomId/messages', dmController.getDmMessages);
+router.post('/:roomId/messages', dmController.postDmMessage);
+
+export default router;

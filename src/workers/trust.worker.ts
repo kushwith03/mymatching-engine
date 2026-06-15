@@ -7,6 +7,7 @@ import * as participationAutomationService from '../modules/participation/partic
 import * as notificationService from '../modules/notification/notification.service.js';
 import { NotificationType } from '../modules/notification/notification.types.js';
 import { ReminderType } from '../modules/activity/activity.reminder.service.js';
+import * as activityRecurringService from '../modules/activity/activity.recurring.service.js';
 import db from '../database/knex.js';
 import logger from '../utils/logger.js';
 import { Sentry } from '../utils/sentry.js';
@@ -59,6 +60,11 @@ export const startTrustWorker = () => {
         if (job.name === 'auto-complete-activities') {
           logger.info('Worker: Running auto-completion sweep');
           await activityService.processAutoCompletion();
+        }
+
+        if (job.name === 'process-recurring-activities') {
+          logger.info('Worker: Running recurring activities sweep');
+          await activityRecurringService.processRecurringActivities();
         }
 
         if (job.name === 'process-waitlist-promotions') {
@@ -145,6 +151,17 @@ export const startTrustWorker = () => {
         {},
         {
           repeat: { every: 30 * 60 * 1000 },
+        },
+      )
+      .catch(() => {}); // Catch silent failures
+
+    // Schedule recurring activities check every day
+    trustQueue
+      .add(
+        'process-recurring-activities',
+        {},
+        {
+          repeat: { every: 24 * 60 * 60 * 1000 },
         },
       )
       .catch(() => {}); // Catch silent failures

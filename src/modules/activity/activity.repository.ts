@@ -38,6 +38,8 @@ export const findById = async (id: string, blurLocation = false): Promise<Activi
       'activities.is_urgent',
       'activities.urgent_at',
       'activities.group_id',
+      'activities.min_trust_score',
+      'activities.recurrence_pattern',
       'activities.created_at',
       'activities.updated_at',
       'activities.deleted_at',

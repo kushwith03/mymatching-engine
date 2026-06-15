@@ -2,8 +2,21 @@ import app from './app.js';
 import { config, validateConfig } from './config/index.js';
 import logger from './utils/logger.js';
 import { connectPostgres } from './database/postgres.js';
-import { connectRedis } from './database/redis.js';
+import { connectRedis, redisClient } from './database/redis.js';
 import { startTrustWorker } from './workers/trust.worker.js';
+
+import { createServer } from 'http';
+import { Server } from 'socket.io';
+import { createAdapter } from '@socket.io/redis-adapter';
+
+const httpServer = createServer(app);
+
+export const io = new Server(httpServer, {
+  cors: {
+    origin: config.cors.origins,
+    credentials: true,
+  },
+});
 
 const startServer = async () => {
   try {
@@ -11,10 +24,17 @@ const startServer = async () => {
     await connectPostgres();
     await connectRedis();
 
+    // Setup Socket.IO Redis Adapter
+    if (redisClient.isOpen) {
+      const pubClient = redisClient;
+      const subClient = pubClient.duplicate();
+      io.adapter(createAdapter(pubClient, subClient));
+    }
+
     startTrustWorker();
     logger.info('Workers initialized');
 
-    app.listen(config.port, () => {
+    httpServer.listen(config.port, () => {
       logger.info(`Server running on port ${config.port} in ${config.nodeEnv} mode`);
       logger.info(`Allowed CORS Origins: ${config.cors.origins.join(', ')}`);
     });

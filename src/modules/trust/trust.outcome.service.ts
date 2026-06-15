@@ -2,6 +2,9 @@ import db from '../../database/knex.js';
 import { AttendanceOutcome, TrustEventType, TRUST_CONFIG, RestrictionType } from './trust.types.js';
 import * as trustService from './trust.service.js';
 import * as restrictionService from './trust.restriction.service.js';
+import { GamificationService } from '../gamification/gamification.service.js';
+
+const gamificationService = new GamificationService();
 
 export const processActivityOutcomes = async (activityId: string) => {
   return await db.transaction(async (trx) => {
@@ -80,6 +83,14 @@ export const processActivityOutcomes = async (activityId: string) => {
 
       if (isPresent) {
         await trx('users').where({ id: p.user_id }).increment('completed_activities_count', 1);
+        
+        // Gamification
+        try {
+          await gamificationService.recordActivityAttendance(p.user_id);
+          await gamificationService.awardXP(p.user_id, 'ATTEND_ACTIVITY');
+        } catch (e) {
+          console.error('Failed to update gamification for participant:', e);
+        }
       }
     }
 
@@ -110,6 +121,14 @@ export const processActivityOutcomes = async (activityId: string) => {
         user_id: activity.host_id,
         outcome: AttendanceOutcome.ATTENDED,
       });
+
+      // Gamification for host
+      try {
+        await gamificationService.recordActivityAttendance(activity.host_id);
+        await gamificationService.awardXP(activity.host_id, 'HOST_ACTIVITY');
+      } catch (e) {
+        console.error('Failed to update gamification for host:', e);
+      }
     }
   });
 };

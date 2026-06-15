@@ -50,6 +50,15 @@ export const createJoinRequest = async (data: JoinRequestDTO): Promise<Participa
         `Minimum Reliability Score of ${activity.min_reliability_score} is required.`,
       );
     }
+    
+    if (activity.min_trust_score !== null && activity.min_trust_score !== undefined) {
+      const userTrustScore = (userScore / 5) * 100;
+      if (userTrustScore < activity.min_trust_score) {
+        throw new Error(
+          `Minimum Trust Score of ${activity.min_trust_score} is required.`,
+        );
+      }
+    }
 
     if (activity.require_identity_tier > 0 && user.identity_tier < activity.require_identity_tier) {
       const tierLabel = activity.require_identity_tier === 2 ? 'Government ID' : 'Phone';

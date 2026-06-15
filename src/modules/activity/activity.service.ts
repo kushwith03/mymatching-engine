@@ -20,6 +20,11 @@ export interface CreateActivityDTO {
   end_time: Date;
   max_participants: number;
   group_id?: string | null;
+  venue_locality?: string | null;
+  min_reliability_score?: number;
+  require_identity_tier?: number;
+  min_trust_score?: number | null;
+  recurrence_pattern?: string | null;
 }
 
 export const create = async (data: CreateActivityDTO): Promise<Activity> => {

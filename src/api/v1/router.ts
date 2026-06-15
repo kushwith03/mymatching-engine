@@ -23,6 +23,8 @@ import messageManagementRouter, {
 } from '../../modules/activity/message.routes.js';
 import groupRoutes from '../../modules/group/group.routes.js';
 import friendRoutes from '../../modules/friend/friend.routes.js';
+import gamificationRoutes from '../../modules/gamification/gamification.routes.js';
+import dmRoutes from '../../modules/chat/dm.routes.js';
 
 import * as healthService from '../../utils/health.service.js';
 
@@ -48,6 +50,8 @@ router.use('/notifications', notificationRoutes);
 router.use('/messages', messageManagementRouter);
 router.use('/groups', groupRoutes);
 router.use('/friends', friendRoutes);
+router.use('/gamification', gamificationRoutes);
+router.use('/dms', dmRoutes);
 
 // Nest participation routes under activities
 activityRoutes.use('/:id', activityParticipationRoutes);
