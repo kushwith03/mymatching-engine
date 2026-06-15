@@ -45,8 +45,3 @@ export const markAllAsRead = async (userId: string): Promise<void> => {
     .where({ recipient_id: userId, is_read: false })
     .update({ is_read: true, updated_at: new Date() });
 };
-
-export const deleteOldNotifications = async (days: number): Promise<number> => {
-  const cutoff = new Date(Date.now() - days * 24 * 60 * 60 * 1000);
-  return await db('notifications').where('created_at', '<', cutoff).del();
-};

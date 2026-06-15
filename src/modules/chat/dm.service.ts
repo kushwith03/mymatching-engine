@@ -6,14 +6,17 @@ export const getOrCreateDmRoom = async (user1Id: string, user2Id: string): Promi
   // Sort IDs to ensure consistency
   const sortedIds = [user1Id, user2Id].sort();
   const referenceId = `${sortedIds[0]}_${sortedIds[1]}`;
-  
+
   const roomId = await messageRepository.getOrCreateRoom('DM', referenceId);
-  
+
   // Ensure members exist
-  await db('chat_members').insert([
-    { room_id: roomId, user_id: user1Id },
-    { room_id: roomId, user_id: user2Id }
-  ]).onConflict(['room_id', 'user_id']).ignore();
+  await db('chat_members')
+    .insert([
+      { room_id: roomId, user_id: user1Id },
+      { room_id: roomId, user_id: user2Id },
+    ])
+    .onConflict(['room_id', 'user_id'])
+    .ignore();
 
   return roomId;
 };
@@ -33,8 +36,11 @@ export const listDms = async (userId: string) => {
     const [id1, id2] = room.reference_id.split('_');
     const otherUserId = id1 === userId ? id2 : id1;
 
-    const otherUser = await db('users').where({ id: otherUserId }).select('id', 'username', 'display_name', 'profile_photo_url').first();
-    
+    const otherUser = await db('users')
+      .where({ id: otherUserId })
+      .select('id', 'username', 'display_name', 'profile_photo_url')
+      .first();
+
     // Get latest message
     const latestMessage = await db('chat_messages')
       .where({ room_id: room.id })
@@ -44,7 +50,7 @@ export const listDms = async (userId: string) => {
     dmThreads.push({
       room_id: room.id,
       other_user: otherUser,
-      latest_message: latestMessage
+      latest_message: latestMessage,
     });
   }
 
@@ -52,6 +58,9 @@ export const listDms = async (userId: string) => {
   return dmThreads.sort((a, b) => {
     if (!a.latest_message) return 1;
     if (!b.latest_message) return -1;
-    return new Date(b.latest_message.created_at).getTime() - new Date(a.latest_message.created_at).getTime();
+    return (
+      new Date(b.latest_message.created_at).getTime() -
+      new Date(a.latest_message.created_at).getTime()
+    );
   });
 };

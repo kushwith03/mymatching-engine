@@ -47,7 +47,7 @@ export const getTrustProfile = async (
   if (currentUserId && currentUserId !== userId) {
     const mutuals = await friendRepository.getMutualFriends(currentUserId, userId);
     mutual_friends_count = mutuals.length;
-    
+
     const friendship = await friendRepository.getFriendship(currentUserId, userId);
     friendship_status = friendship ? friendship.status : null;
   }
@@ -64,7 +64,9 @@ export const getTrustProfile = async (
     display_name: user.display_name,
     username: user.username,
     created_at: user.created_at,
-    ...(currentUserId && currentUserId !== userId ? { mutual_friends_count, friendship_status } : {}),
+    ...(currentUserId && currentUserId !== userId
+      ? { mutual_friends_count, friendship_status }
+      : {}),
   };
 };
 

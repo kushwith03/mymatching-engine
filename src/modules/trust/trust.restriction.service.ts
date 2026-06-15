@@ -43,7 +43,3 @@ export const getActiveRestrictions = async (userId: string) => {
     .where({ user_id: userId, is_active: true })
     .where('expires_at', '>', new Date());
 };
-
-export const deactivateExpiredRestrictions = async () => {
-  await db('user_restrictions').where('expires_at', '<=', new Date()).update({ is_active: false });
-};

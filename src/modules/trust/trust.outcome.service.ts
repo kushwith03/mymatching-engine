@@ -83,7 +83,7 @@ export const processActivityOutcomes = async (activityId: string) => {
 
       if (isPresent) {
         await trx('users').where({ id: p.user_id }).increment('completed_activities_count', 1);
-        
+
         // Gamification
         try {
           await gamificationService.recordActivityAttendance(p.user_id);

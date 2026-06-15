@@ -13,7 +13,3 @@ export const create = async (userId: string, data: CreateFeedbackDTO): Promise<F
 
   return feedback;
 };
-
-export const findById = async (id: string): Promise<Feedback | null> => {
-  return db('feedback').where({ id }).first();
-};

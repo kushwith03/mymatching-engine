@@ -50,13 +50,11 @@ export const createJoinRequest = async (data: JoinRequestDTO): Promise<Participa
         `Minimum Reliability Score of ${activity.min_reliability_score} is required.`,
       );
     }
-    
+
     if (activity.min_trust_score !== null && activity.min_trust_score !== undefined) {
       const userTrustScore = (userScore / 5) * 100;
       if (userTrustScore < activity.min_trust_score) {
-        throw new Error(
-          `Minimum Trust Score of ${activity.min_trust_score} is required.`,
-        );
+        throw new Error(`Minimum Trust Score of ${activity.min_trust_score} is required.`);
       }
     }
 
@@ -223,7 +221,6 @@ export const transitionStatus = async (
   });
 };
 
-export const findById = async (id: string) => participationRepository.findById(id);
 export const findByActivityAndUser = async (aId: string, uId: string) =>
   participationRepository.findByActivityAndUser(aId, uId);
 export const listByActivity = async (id: string) => participationRepository.listByActivity(id);

@@ -34,7 +34,11 @@ export const leaveGroup = async (req: AuthRequest, res: Response, next: NextFunc
 
 export const kickMember = async (req: AuthRequest, res: Response, next: NextFunction) => {
   try {
-    await groupService.kickMember(req.user!.id, req.params.id as string, req.params.userId as string);
+    await groupService.kickMember(
+      req.user!.id,
+      req.params.id as string,
+      req.params.userId as string,
+    );
     res.status(StatusCodes.OK).json({ message: 'Member kicked successfully' });
   } catch (error) {
     next(error);
@@ -84,9 +88,16 @@ export const updateMemberRole = async (req: AuthRequest, res: Response, next: Ne
   try {
     const { role } = groupRoleSchema.parse(req.body);
     if (role === 'OWNER') {
-      return res.status(StatusCodes.BAD_REQUEST).json({ error: 'Cannot update role to OWNER. Transfer ownership instead.' });
+      return res
+        .status(StatusCodes.BAD_REQUEST)
+        .json({ error: 'Cannot update role to OWNER. Transfer ownership instead.' });
     }
-    await groupService.updateMemberRole(req.user!.id, req.params.id as string, req.params.userId as string, role);
+    await groupService.updateMemberRole(
+      req.user!.id,
+      req.params.id as string,
+      req.params.userId as string,
+      role,
+    );
     res.status(StatusCodes.OK).json({ message: 'Member role updated successfully' });
   } catch (error) {
     next(error);
@@ -116,11 +127,7 @@ export const listMessages = async (req: AuthRequest, res: Response, next: NextFu
 export const postMessage = async (req: AuthRequest, res: Response, next: NextFunction) => {
   try {
     const { content } = postMessageSchema.parse(req.body);
-    const message = await groupService.postMessage(
-      req.params.id as string,
-      req.user!.id,
-      content,
-    );
+    const message = await groupService.postMessage(req.params.id as string, req.user!.id, content);
     res.status(StatusCodes.CREATED).json({ message });
   } catch (error) {
     next(error);

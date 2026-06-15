@@ -8,7 +8,7 @@ export const processRecurringActivities = async () => {
     // 1. Have a recurrence pattern
     // 2. Start time is in the past (they happened)
     // 3. Haven't been duplicated for the next period yet (we can check if an activity with same host, title, and future start time exists)
-    
+
     // Instead of doing it after they happen, let's just duplicate them 4 weeks in advance.
     // We look for activities that have recurrence_pattern and start_time < 4 weeks from now
     // and we ensure we have instances created up to 4 weeks.
@@ -46,11 +46,13 @@ export const processRecurringActivities = async () => {
 
       if (!existing && nextStartTime.getTime() <= targetDate.getTime()) {
         logger.info(`Auto-creating recurring activity for ${activity.title}`);
-        
-        const [locationPoint] = await db.raw(
-          `SELECT ST_X(location_point::geometry) as longitude, ST_Y(location_point::geometry) as latitude FROM activities WHERE id = ?`,
-          [activity.id]
-        ).then(res => res.rows);
+
+        const [locationPoint] = await db
+          .raw(
+            `SELECT ST_X(location_point::geometry) as longitude, ST_Y(location_point::geometry) as latitude FROM activities WHERE id = ?`,
+            [activity.id],
+          )
+          .then((res) => res.rows);
 
         await activityService.create({
           title: activity.title,
@@ -68,7 +70,7 @@ export const processRecurringActivities = async () => {
           group_id: activity.group_id,
           min_trust_score: activity.min_trust_score,
           recurrence_pattern: activity.recurrence_pattern,
-          host_id: activity.host_id
+          host_id: activity.host_id,
         });
       }
     }

@@ -25,6 +25,7 @@ import groupRoutes from '../../modules/group/group.routes.js';
 import friendRoutes from '../../modules/friend/friend.routes.js';
 import gamificationRoutes from '../../modules/gamification/gamification.routes.js';
 import dmRoutes from '../../modules/chat/dm.routes.js';
+import demoRoutes from '../../modules/demo/demo.routes.js';
 
 import * as healthService from '../../utils/health.service.js';
 
@@ -52,6 +53,7 @@ router.use('/groups', groupRoutes);
 router.use('/friends', friendRoutes);
 router.use('/gamification', gamificationRoutes);
 router.use('/dms', dmRoutes);
+router.use('/demo', demoRoutes);
 
 // Nest participation routes under activities
 activityRoutes.use('/:id', activityParticipationRoutes);

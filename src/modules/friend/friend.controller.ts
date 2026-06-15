@@ -23,7 +23,14 @@ export const sendFriendRequest = async (req: AuthRequest, res: Response) => {
     const friendship = await friendService.sendFriendRequest(userId, targetUserId);
     res.status(StatusCodes.OK).json({ success: true, friendship });
   } catch (error: any) {
-    if (['CANNOT_BEFRIEND_SELF', 'ALREADY_FRIENDS', 'REQUEST_ALREADY_SENT', 'FRIENDSHIP_BLOCKED'].includes(error.message)) {
+    if (
+      [
+        'CANNOT_BEFRIEND_SELF',
+        'ALREADY_FRIENDS',
+        'REQUEST_ALREADY_SENT',
+        'FRIENDSHIP_BLOCKED',
+      ].includes(error.message)
+    ) {
       res.status(StatusCodes.BAD_REQUEST).json({ success: false, error: error.message });
       return;
     }

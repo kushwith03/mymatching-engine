@@ -1,5 +1,11 @@
 import { jest } from '@jest/globals';
-import { sendFriendRequest, acceptFriendRequest, removeFriend, getFriends, getMutualFriends } from '../modules/friend/friend.service.js';
+import {
+  sendFriendRequest,
+  acceptFriendRequest,
+  removeFriend,
+  getFriends,
+  getMutualFriends,
+} from '../modules/friend/friend.service.js';
 import * as userRepository from '../modules/user/user.repository.js';
 import db from '../database/knex.js';
 
@@ -13,20 +19,26 @@ describe('Friend Service', () => {
     await db('friendships').del();
     await db('users').del();
 
-    const [uA] = await db('users').insert({
-      phone_number: '+10000000001',
-      display_name: 'User A',
-    }).returning('*');
+    const [uA] = await db('users')
+      .insert({
+        phone_number: '+10000000001',
+        display_name: 'User A',
+      })
+      .returning('*');
 
-    const [uB] = await db('users').insert({
-      phone_number: '+10000000002',
-      display_name: 'User B',
-    }).returning('*');
+    const [uB] = await db('users')
+      .insert({
+        phone_number: '+10000000002',
+        display_name: 'User B',
+      })
+      .returning('*');
 
-    const [uC] = await db('users').insert({
-      phone_number: '+10000000003',
-      display_name: 'User C',
-    }).returning('*');
+    const [uC] = await db('users')
+      .insert({
+        phone_number: '+10000000003',
+        display_name: 'User C',
+      })
+      .returning('*');
 
     userAId = uA.id;
     userBId = uB.id;
@@ -49,16 +61,16 @@ describe('Friend Service', () => {
     expect(friendship.status).toBe('PENDING');
   });
 
-  it('should allow user B to accept user A\'s request', async () => {
+  it("should allow user B to accept user A's request", async () => {
     await sendFriendRequest(userAId, userBId);
     const accepted = await acceptFriendRequest(userBId, userAId);
-    
+
     expect(accepted.status).toBe('ACCEPTED');
 
     const friendsA = await getFriends(userAId);
     expect(friendsA).toHaveLength(1);
     expect(friendsA[0].user_id).toBe(userBId);
-    
+
     const friendsB = await getFriends(userBId);
     expect(friendsB).toHaveLength(1);
     expect(friendsB[0].user_id).toBe(userAId);

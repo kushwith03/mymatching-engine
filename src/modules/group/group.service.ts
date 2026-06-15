@@ -5,13 +5,16 @@ import { Group, GroupMembership, CreateGroupDTO, UpdateGroupDTO } from './group.
 
 export const createGroup = async (ownerId: string, data: CreateGroupDTO): Promise<Group> => {
   return await db.transaction(async (trx) => {
-    const group = await groupRepository.create({
-      name: data.name,
-      description: data.description || null,
-      avatar_url: data.avatar_url || null,
-      owner_id: ownerId,
-      is_private: data.is_private || false,
-    }, trx);
+    const group = await groupRepository.create(
+      {
+        name: data.name,
+        description: data.description || null,
+        avatar_url: data.avatar_url || null,
+        owner_id: ownerId,
+        is_private: data.is_private || false,
+      },
+      trx,
+    );
 
     // Add owner to group memberships
     await groupRepository.addMember(group.id, ownerId, 'OWNER', trx);
@@ -43,11 +46,14 @@ export const joinGroup = async (userId: string, groupId: string): Promise<GroupM
 
     // Add to chat room members
     const roomId = await messageRepository.getOrCreateRoom('GROUP', groupId);
-    await trx('chat_members').insert({
-      room_id: roomId,
-      user_id: userId,
-      role: 'MEMBER',
-    }).onConflict(['room_id', 'user_id']).ignore();
+    await trx('chat_members')
+      .insert({
+        room_id: roomId,
+        user_id: userId,
+        role: 'MEMBER',
+      })
+      .onConflict(['room_id', 'user_id'])
+      .ignore();
 
     return membership;
   });
@@ -63,16 +69,21 @@ export const leaveGroup = async (userId: string, groupId: string): Promise<void>
 
     // Remove from chat room members
     const roomId = await messageRepository.getOrCreateRoom('GROUP', groupId);
-    await trx('chat_members')
-      .where({ room_id: roomId, user_id: userId })
-      .del();
+    await trx('chat_members').where({ room_id: roomId, user_id: userId }).del();
   });
 };
 
-export const kickMember = async (adminId: string, groupId: string, targetUserId: string): Promise<void> => {
+export const kickMember = async (
+  adminId: string,
+  groupId: string,
+  targetUserId: string,
+): Promise<void> => {
   await db.transaction(async (trx) => {
     const adminMembership = await groupRepository.getMembership(groupId, adminId, trx);
-    if (!adminMembership || (adminMembership.role !== 'OWNER' && adminMembership.role !== 'ADMIN')) {
+    if (
+      !adminMembership ||
+      (adminMembership.role !== 'OWNER' && adminMembership.role !== 'ADMIN')
+    ) {
       throw new Error('UNAUTHORIZED_KICK');
     }
 
@@ -84,13 +95,15 @@ export const kickMember = async (adminId: string, groupId: string, targetUserId:
 
     // Remove from chat room members
     const roomId = await messageRepository.getOrCreateRoom('GROUP', groupId);
-    await trx('chat_members')
-      .where({ room_id: roomId, user_id: targetUserId })
-      .del();
+    await trx('chat_members').where({ room_id: roomId, user_id: targetUserId }).del();
   });
 };
 
-export const updateGroup = async (groupId: string, userId: string, data: UpdateGroupDTO): Promise<Group> => {
+export const updateGroup = async (
+  groupId: string,
+  userId: string,
+  data: UpdateGroupDTO,
+): Promise<Group> => {
   const membership = await groupRepository.getMembership(groupId, userId);
   if (!membership || (membership.role !== 'OWNER' && membership.role !== 'ADMIN')) {
     throw new Error('UNAUTHORIZED_UPDATE');
@@ -130,7 +143,7 @@ export const getGroupDetails = async (groupId: string, userId?: string) => {
   if (!group) throw new Error('GROUP_NOT_FOUND');
 
   const members = await groupRepository.listMembers(groupId);
-  
+
   let userMembership = null;
   if (userId) {
     userMembership = await groupRepository.getMembership(groupId, userId);
@@ -147,7 +160,12 @@ export const getGroupDetails = async (groupId: string, userId?: string) => {
   };
 };
 
-export const updateMemberRole = async (adminId: string, groupId: string, targetUserId: string, role: 'ADMIN' | 'MEMBER'): Promise<void> => {
+export const updateMemberRole = async (
+  adminId: string,
+  groupId: string,
+  targetUserId: string,
+  role: 'ADMIN' | 'MEMBER',
+): Promise<void> => {
   await db.transaction(async (trx) => {
     const adminMembership = await groupRepository.getMembership(groupId, adminId, trx);
     if (!adminMembership || adminMembership.role !== 'OWNER') {

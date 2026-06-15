@@ -78,12 +78,11 @@ export const listMarketplace = async (filters: ActivityFilters) => {
   // Filter Group-Scoped Activities (Privacy & Scoping)
   if (filters.current_user_id) {
     query = query.where((builder) => {
-      builder.whereNull('activities.group_id')
-        .orWhereIn('activities.group_id', function() {
-          this.select('group_id')
-            .from('group_memberships')
-            .where({ user_id: filters.current_user_id });
-        });
+      builder.whereNull('activities.group_id').orWhereIn('activities.group_id', function () {
+        this.select('group_id')
+          .from('group_memberships')
+          .where({ user_id: filters.current_user_id });
+      });
     });
   } else {
     query = query.whereNull('activities.group_id');

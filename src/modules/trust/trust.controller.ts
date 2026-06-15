@@ -37,7 +37,10 @@ export const getUserTrustProfileByUsername = async (
   next: NextFunction,
 ) => {
   try {
-    const profile = await trustService.getTrustProfileByUsername(req.params.username as string, req.user?.id);
+    const profile = await trustService.getTrustProfileByUsername(
+      req.params.username as string,
+      req.user?.id,
+    );
     res.status(StatusCodes.OK).json({ profile });
   } catch (error) {
     next(error);

@@ -24,13 +24,3 @@ export const trackUrgentEvent = async (
     console.error('Failed to track urgent event:', error);
   }
 };
-
-export const getUrgentStats = async (activityId: string) => {
-  const stats = await db('activity_urgent_analytics')
-    .where({ activity_id: activityId })
-    .groupBy('event_type')
-    .select('event_type')
-    .count('id as count');
-
-  return stats;
-};

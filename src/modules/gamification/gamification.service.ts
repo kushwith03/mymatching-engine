@@ -1,5 +1,5 @@
-import { GamificationRepository } from "./gamification.repository.js";
-import { GamificationProfile, UserBadge } from "./gamification.types.js";
+import { GamificationRepository } from './gamification.repository.js';
+import { GamificationProfile, UserBadge } from './gamification.types.js';
 
 export class GamificationService {
   private repository: GamificationRepository;
@@ -8,7 +8,9 @@ export class GamificationService {
     this.repository = new GamificationRepository();
   }
 
-  async getProfileAndBadges(userId: string): Promise<{ profile: GamificationProfile; badges: UserBadge[] }> {
+  async getProfileAndBadges(
+    userId: string,
+  ): Promise<{ profile: GamificationProfile; badges: UserBadge[] }> {
     let profile = await this.repository.getProfile(userId);
     if (!profile) {
       profile = await this.repository.createProfile(userId);
@@ -17,7 +19,10 @@ export class GamificationService {
     return { profile, badges };
   }
 
-  async awardXP(userId: string, reason: 'HOST_ACTIVITY' | 'ATTEND_ACTIVITY' | 'PROFILE_COMPLETE'): Promise<void> {
+  async awardXP(
+    userId: string,
+    reason: 'HOST_ACTIVITY' | 'ATTEND_ACTIVITY' | 'PROFILE_COMPLETE',
+  ): Promise<void> {
     let profile = await this.repository.getProfile(userId);
     if (!profile) {
       profile = await this.repository.createProfile(userId);
@@ -25,9 +30,15 @@ export class GamificationService {
 
     let xpDelta = 0;
     switch (reason) {
-      case 'HOST_ACTIVITY': xpDelta = 50; break;
-      case 'ATTEND_ACTIVITY': xpDelta = 20; break;
-      case 'PROFILE_COMPLETE': xpDelta = 100; break;
+      case 'HOST_ACTIVITY':
+        xpDelta = 50;
+        break;
+      case 'ATTEND_ACTIVITY':
+        xpDelta = 20;
+        break;
+      case 'PROFILE_COMPLETE':
+        xpDelta = 100;
+        break;
     }
 
     const newXp = profile.xp + xpDelta;
@@ -59,7 +70,9 @@ export class GamificationService {
     let longestStreak = profile.longest_streak;
 
     if (lastActivity) {
-      const daysSinceLast = Math.floor((now.getTime() - lastActivity.getTime()) / (1000 * 3600 * 24));
+      const daysSinceLast = Math.floor(
+        (now.getTime() - lastActivity.getTime()) / (1000 * 3600 * 24),
+      );
       if (daysSinceLast <= 7) {
         currentStreak += 1;
       } else if (daysSinceLast > 14) {
@@ -76,15 +89,26 @@ export class GamificationService {
     await this.repository.updateProfile(userId, {
       current_streak: currentStreak,
       longest_streak: longestStreak,
-      last_activity_date: now
+      last_activity_date: now,
     });
 
     if (currentStreak >= 3) {
-      await this.awardBadge(userId, 'STREAK_3', 'Weekend Warrior', 'Attended activities 3 weeks in a row.');
+      await this.awardBadge(
+        userId,
+        'STREAK_3',
+        'Weekend Warrior',
+        'Attended activities 3 weeks in a row.',
+      );
     }
   }
 
-  async awardBadge(userId: string, badgeType: string, name: string, description?: string, grantsElite: boolean = false): Promise<void> {
+  async awardBadge(
+    userId: string,
+    badgeType: string,
+    name: string,
+    description?: string,
+    grantsElite: boolean = false,
+  ): Promise<void> {
     const badge = await this.repository.awardBadge(userId, badgeType, name, description);
     if (badge && grantsElite) {
       await this.repository.updateProfile(userId, { is_elite: true });

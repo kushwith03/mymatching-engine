@@ -50,7 +50,7 @@ export const postDmMessage = async (req: AuthRequest, res: Response) => {
     const message = await messageRepository.create({
       room_id: roomId,
       user_id: currentUserId,
-      content
+      content,
     });
 
     // Broadcast using Socket.io

@@ -120,10 +120,6 @@ export const createReview = async (params: {
   });
 };
 
-export const updateAggregatedRatings = async (userId: string, trx?: any) => {
-  await aggregationService.updateAggregatedRatings(userId, trx);
-};
-
 export const getByReviewee = async (userId: string) => {
   return await reviewRepository.getByReviewee(userId);
 };

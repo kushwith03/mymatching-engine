@@ -45,12 +45,17 @@ export const deleteFriendship = async (userA: string, userB: string): Promise<vo
   await db('friendships').where({ user_id_1, user_id_2 }).del();
 };
 
-export const getUserFriends = async (userId: string, status: FriendshipStatus = 'ACCEPTED'): Promise<FriendProfile[]> => {
+export const getUserFriends = async (
+  userId: string,
+  status: FriendshipStatus = 'ACCEPTED',
+): Promise<FriendProfile[]> => {
   // Query friends where user is either user_id_1 or user_id_2 and join with users table
   const friends = await db('friendships as f')
     .join('users as u', function () {
-      this.on('u.id', '=', 'f.user_id_1').andOn('u.id', '!=', db.raw('?', [userId]))
-        .orOn('u.id', '=', 'f.user_id_2').andOn('u.id', '!=', db.raw('?', [userId]));
+      this.on('u.id', '=', 'f.user_id_1')
+        .andOn('u.id', '!=', db.raw('?', [userId]))
+        .orOn('u.id', '=', 'f.user_id_2')
+        .andOn('u.id', '!=', db.raw('?', [userId]));
     })
     .where(function () {
       this.where('f.user_id_1', userId).orWhere('f.user_id_2', userId);
@@ -64,7 +69,7 @@ export const getUserFriends = async (userId: string, status: FriendshipStatus = 
       'u.reliability_score',
       'u.identity_tier',
       'f.status',
-      'f.created_at'
+      'f.created_at',
     )
     .orderBy('f.created_at', 'desc');
 
@@ -88,7 +93,7 @@ export const getFriendRequests = async (userId: string): Promise<FriendProfile[]
       'u.reliability_score',
       'u.identity_tier',
       'f.status',
-      'f.created_at'
+      'f.created_at',
     )
     .orderBy('f.created_at', 'desc');
 
@@ -97,7 +102,8 @@ export const getFriendRequests = async (userId: string): Promise<FriendProfile[]
 
 export const getMutualFriends = async (userA: string, userB: string): Promise<FriendProfile[]> => {
   // Mutual friends are users who have ACCEPTED friendship with both userA and userB
-  const mutuals = await db.raw(`
+  const mutuals = await db.raw(
+    `
     WITH friends_of_a AS (
       SELECT CASE WHEN user_id_1 = ? THEN user_id_2 ELSE user_id_1 END AS friend_id
       FROM friendships
@@ -112,7 +118,9 @@ export const getMutualFriends = async (userA: string, userB: string): Promise<Fr
     FROM users u
     JOIN friends_of_a fa ON u.id = fa.friend_id
     JOIN friends_of_b fb ON u.id = fb.friend_id
-  `, [userA, userA, userA, userB, userB, userB]);
+  `,
+    [userA, userA, userA, userB, userB, userB],
+  );
 
   return mutuals.rows || mutuals; // handle different pg versions/drivers returning .rows
 };

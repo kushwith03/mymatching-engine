@@ -4,7 +4,10 @@ import * as notificationService from '../notification/notification.service.js';
 import { NotificationType } from '../notification/notification.types.js';
 import db from '../../database/knex.js';
 
-export const sendFriendRequest = async (senderId: string, receiverId: string): Promise<Friendship> => {
+export const sendFriendRequest = async (
+  senderId: string,
+  receiverId: string,
+): Promise<Friendship> => {
   if (senderId === receiverId) {
     throw new Error('CANNOT_BEFRIEND_SELF');
   }
@@ -23,7 +26,12 @@ export const sendFriendRequest = async (senderId: string, receiverId: string): P
     }
   }
 
-  const friendship = await friendRepository.createFriendship(senderId, receiverId, senderId, 'PENDING');
+  const friendship = await friendRepository.createFriendship(
+    senderId,
+    receiverId,
+    senderId,
+    'PENDING',
+  );
 
   // Notify the receiver
   const sender = await db('users').where({ id: senderId }).first();
@@ -39,7 +47,10 @@ export const sendFriendRequest = async (senderId: string, receiverId: string): P
   return friendship;
 };
 
-export const acceptFriendRequest = async (userId: string, requesterId: string): Promise<Friendship> => {
+export const acceptFriendRequest = async (
+  userId: string,
+  requesterId: string,
+): Promise<Friendship> => {
   const existing = await friendRepository.getFriendship(userId, requesterId);
   if (!existing || existing.status !== 'PENDING') {
     throw new Error('NO_PENDING_REQUEST');
