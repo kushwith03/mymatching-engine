@@ -31,7 +31,11 @@ export const getUserTrustProfile = async (req: AuthRequest, res: Response, next:
   }
 };
 
-export const getUserTrustProfileByUsername = async (req: AuthRequest, res: Response, next: NextFunction) => {
+export const getUserTrustProfileByUsername = async (
+  req: AuthRequest,
+  res: Response,
+  next: NextFunction,
+) => {
   try {
     const profile = await trustService.getTrustProfileByUsername(req.params.username as string);
     res.status(StatusCodes.OK).json({ profile });
@@ -69,7 +73,9 @@ export const getUserOutcomes = async (req: AuthRequest, res: Response, next: Nex
 
 export const getUserRestrictions = async (req: AuthRequest, res: Response, next: NextFunction) => {
   try {
-    const restrictions = await restrictionService.getActiveRestrictions(req.params.userId as string);
+    const restrictions = await restrictionService.getActiveRestrictions(
+      req.params.userId as string,
+    );
     res.status(StatusCodes.OK).json({ restrictions });
   } catch (error) {
     next(error);

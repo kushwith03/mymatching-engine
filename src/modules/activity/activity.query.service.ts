@@ -10,6 +10,7 @@ export interface ActivityFilters {
   start_date?: Date;
   end_date?: Date;
   status?: ActivityStatus;
+  is_urgent?: boolean;
   cursor?: string;
   limit?: number;
   query?: string;
@@ -21,9 +22,9 @@ export const listMarketplace = async (filters: ActivityFilters) => {
     parsedLimit = filters.limit;
   }
   const limit = Math.min(Math.max(parsedLimit, 1), 100);
-  
+
   const blurSecret = config.security.locationBlurSecret;
-  
+
   let query = db('activities')
     .join('users', 'activities.host_id', '=', 'users.id')
     .select(
@@ -42,19 +43,24 @@ export const listMarketplace = async (filters: ActivityFilters) => {
       'activities.status',
       'activities.min_reliability_score',
       'activities.require_identity_tier',
+      'activities.is_urgent',
+      'activities.urgent_at',
       'activities.created_at',
       'activities.updated_at',
       'activities.deleted_at',
-      db.raw(`ST_AsText(ST_Project(
+      db.raw(
+        `ST_AsText(ST_Project(
         activities.location_point, 
         (get_byte(hmac(activities.id::text::bytea, ?::bytea, 'sha256'), 0) % 200), 
         radians(get_byte(hmac(activities.id::text::bytea, ?::bytea, 'sha256'), 1) * 360.0 / 255.0)
-      )) as location_blurred`, [blurSecret, blurSecret]),
+      )) as location_blurred`,
+        [blurSecret, blurSecret],
+      ),
       'users.display_name as host_display_name',
       'users.username as host_username',
       'users.reliability_score as host_reliability_score',
       'users.identity_tier as host_identity_tier',
-      'users.completed_activities_count as host_completed_activities_count'
+      'users.completed_activities_count as host_completed_activities_count',
     );
 
   if (filters.latitude && filters.longitude) {
@@ -62,14 +68,20 @@ export const listMarketplace = async (filters: ActivityFilters) => {
       db.raw(`ST_Distance(location_point, ST_MakePoint(?, ?)::geography) as distance`, [
         filters.longitude,
         filters.latitude,
-      ])
+      ]),
     );
   }
 
-  query = query.whereNull('activities.deleted_at')
+  query = query
+    .whereNull('activities.deleted_at')
+    .orderBy('activities.is_urgent', 'desc')
     .orderBy('activities.start_time', 'asc')
     .orderBy('activities.id', 'asc')
     .limit(limit);
+
+  if (filters.is_urgent !== undefined) {
+    query = query.where({ 'activities.is_urgent': filters.is_urgent });
+  }
 
   if (filters.category) {
     query = query.where({ 'activities.category': filters.category });
@@ -78,8 +90,9 @@ export const listMarketplace = async (filters: ActivityFilters) => {
   if (filters.query) {
     const searchTerm = `%${filters.query.toLowerCase()}%`;
     query = query.where((builder) => {
-      builder.whereRaw('LOWER(activities.title) LIKE ?', [searchTerm])
-             .orWhereRaw('LOWER(activities.description) LIKE ?', [searchTerm]);
+      builder
+        .whereRaw('LOWER(activities.title) LIKE ?', [searchTerm])
+        .orWhereRaw('LOWER(activities.description) LIKE ?', [searchTerm]);
     });
   }
 
@@ -103,22 +116,23 @@ export const listMarketplace = async (filters: ActivityFilters) => {
         filters.longitude,
         filters.latitude,
         filters.distance_meters,
-      ])
+      ]),
     );
   }
 
   if (filters.cursor) {
     const [cursorTime, cursorId] = Buffer.from(filters.cursor, 'base64').toString().split('|');
     query = query.where((builder) => {
-      builder.where('activities.start_time', '>', cursorTime)
-        .orWhere((inner) => {
-          inner.where('activities.start_time', '=', cursorTime).andWhere('activities.id', '>', cursorId);
-        });
+      builder.where('activities.start_time', '>', cursorTime).orWhere((inner) => {
+        inner
+          .where('activities.start_time', '=', cursorTime)
+          .andWhere('activities.id', '>', cursorId);
+      });
     });
   }
 
   const activities = await query;
-  
+
   let nextCursor = null;
   if (activities.length === limit) {
     const last = activities[activities.length - 1];

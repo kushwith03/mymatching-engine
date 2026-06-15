@@ -10,7 +10,7 @@ const startServer = async () => {
     validateConfig();
     await connectPostgres();
     await connectRedis();
-    
+
     startTrustWorker();
     logger.info('Workers initialized');
 

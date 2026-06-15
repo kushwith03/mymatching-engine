@@ -12,7 +12,16 @@ export const logTrustEvent = async (params: any) => {
   return await scoreService.logTrustEvent(params);
 };
 
-export const getTrustProfile = async (userId: string): Promise<UserTrustProfile & { phone_number: boolean, display_name: string, username: string, created_at: string }> => {
+export const getTrustProfile = async (
+  userId: string,
+): Promise<
+  UserTrustProfile & {
+    phone_number: boolean;
+    display_name: string;
+    username: string;
+    created_at: string;
+  }
+> => {
   const user = await db('users').where({ id: userId }).first();
   if (!user) throw new Error('User not found');
 
@@ -21,10 +30,11 @@ export const getTrustProfile = async (userId: string): Promise<UserTrustProfile 
 
   const score = parseFloat(user.reliability_score || TRUST_CONFIG.DEFAULT_SCORE);
   const activitiesCount = parseInt(user.completed_activities_count);
-  
-  const attendanceRate = activitiesCount > 0 
-    ? (activitiesCount / (activitiesCount + parseInt(user.no_show_count))) * 100 
-    : 100;
+
+  const attendanceRate =
+    activitiesCount > 0
+      ? (activitiesCount / (activitiesCount + parseInt(user.no_show_count))) * 100
+      : 100;
 
   return {
     reliability_score: score,

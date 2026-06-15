@@ -9,15 +9,32 @@ const router = Router();
 // For simplicity, we'll define them here and mount them properly.
 
 export const activityParticipationRoutes = Router({ mergeParams: true });
-activityParticipationRoutes.post('/join', authMiddleware, joinRequestLimiter, participationController.joinActivity);
-activityParticipationRoutes.get('/participants', authMiddleware, participationController.listParticipants);
+activityParticipationRoutes.post(
+  '/join',
+  authMiddleware,
+  joinRequestLimiter,
+  participationController.joinActivity,
+);
+activityParticipationRoutes.get(
+  '/participants',
+  authMiddleware,
+  participationController.listParticipants,
+);
 activityParticipationRoutes.get('/my-status', authMiddleware, participationController.getMyStatus);
 
 // Independent routes for participation management
 const managementRouter = Router();
-managementRouter.patch('/:id/approve', authMiddleware, participationController.approveParticipation);
+managementRouter.patch(
+  '/:id/approve',
+  authMiddleware,
+  participationController.approveParticipation,
+);
 managementRouter.patch('/:id/reject', authMiddleware, participationController.rejectParticipation);
-managementRouter.patch('/:id/waitlist', authMiddleware, participationController.waitlistParticipation);
+managementRouter.patch(
+  '/:id/waitlist',
+  authMiddleware,
+  participationController.waitlistParticipation,
+);
 managementRouter.patch('/:id/cancel', authMiddleware, participationController.cancelParticipation);
 
 export default managementRouter;

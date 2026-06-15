@@ -38,7 +38,7 @@ export const create = async (data: CreateActivityDTO): Promise<Activity> => {
   // Fetch the full activity with host details for the response
   const fullActivity = await findById(activity.id);
   if (!fullActivity) throw new Error('Failed to retrieve created activity');
-  
+
   return fullActivity;
 };
 
@@ -46,26 +46,35 @@ export const findById = async (id: string, blurLocation = false): Promise<Activi
   return await activityRepository.findById(id, blurLocation);
 };
 
-export const update = async (id: string, data: Partial<Activity>, hostId?: string): Promise<Activity | null> => {
+export const update = async (
+  id: string,
+  data: Partial<Activity>,
+  hostId?: string,
+): Promise<Activity | null> => {
   const oldActivity = await activityRepository.findById(id);
   if (!oldActivity) return null;
 
   const activity = await activityRepository.update(id, data, hostId);
   if (!activity) return null;
-  
-  const isTimeChanged = data.start_time && new Date(data.start_time).getTime() !== new Date(oldActivity.start_time).getTime();
+
+  const isTimeChanged =
+    data.start_time &&
+    new Date(data.start_time).getTime() !== new Date(oldActivity.start_time).getTime();
   const isLocationChanged = data.venue_name && data.venue_name !== oldActivity.venue_name;
 
   if (isTimeChanged || isLocationChanged) {
     // 1. Reschedule reminders
-    await activityReminderService.scheduleActivityReminders(activity.id, new Date(activity.start_time));
+    await activityReminderService.scheduleActivityReminders(
+      activity.id,
+      new Date(activity.start_time),
+    );
 
     // 2. Notify all approved participants
     const participants = await db('participations')
       .where({ activity_id: id, status: 'APPROVED' })
       .select('user_id');
 
-    const notificationTasks = participants.map(p => 
+    const notificationTasks = participants.map((p) =>
       notificationService.createNotification({
         recipient_id: p.user_id,
         type: NotificationType.COORDINATION_UPDATE,
@@ -74,9 +83,9 @@ export const update = async (id: string, data: Partial<Activity>, hostId?: strin
         activity_id: id,
         metadata: {
           previous_start_time: oldActivity.start_time,
-          new_start_time: activity.start_time
-        }
-      })
+          new_start_time: activity.start_time,
+        },
+      }),
     );
 
     await Promise.all(notificationTasks);
@@ -85,8 +94,72 @@ export const update = async (id: string, data: Partial<Activity>, hostId?: strin
   return activity;
 };
 
-export const transitionStatus = async (id: string, newStatus: ActivityStatus, hostId?: string): Promise<Activity | null> => {
+export const transitionStatus = async (
+  id: string,
+  newStatus: ActivityStatus,
+  hostId?: string,
+): Promise<Activity | null> => {
   return await activityStateService.transitionStatus(id, newStatus, hostId);
+};
+
+export const toggleUrgency = async (
+  id: string,
+  hostId: string,
+  isUrgent: boolean,
+): Promise<Activity | null> => {
+  const activity = await activityRepository.findById(id);
+  if (!activity) return null;
+  if (activity.host_id !== hostId) throw new Error('NOT_AUTHORIZED');
+  if (activity.status !== 'OPEN' && activity.status !== 'FULL')
+    throw new Error('INVALID_STATUS_FOR_URGENCY');
+
+  if (isUrgent) {
+    // Abuse Prevention: Cooldown (30 mins)
+    if (
+      activity.last_urgent_at &&
+      Date.now() - new Date(activity.last_urgent_at).getTime() < 30 * 60 * 1000
+    ) {
+      throw new Error('URGENCY_COOLDOWN_ACTIVE');
+    }
+    // Abuse Prevention: Toggle limit (5 per activity)
+    if (activity.urgent_toggle_count >= 5) {
+      throw new Error('URGENCY_TOGGLE_LIMIT_EXCEEDED');
+    }
+  }
+
+  const updated = await activityRepository.update(id, {
+    is_urgent: isUrgent,
+    urgent_at: isUrgent ? new Date() : null,
+    last_urgent_at: isUrgent ? new Date() : activity.last_urgent_at,
+    urgent_toggle_count: isUrgent ? activity.urgent_toggle_count + 1 : activity.urgent_toggle_count,
+  });
+
+  if (isUrgent && updated) {
+    // 5. Broadcast Notifications
+    await broadcastUrgencyNotification(updated);
+  }
+
+  return updated;
+};
+
+const broadcastUrgencyNotification = async (activity: Activity) => {
+  // 5. Logic: Find nearby + trusted + interested users
+  // This is a simplified placeholder for the notification logic
+  const nearbyUsers = await db('users')
+    .where('identity_tier', '>=', 1)
+    .where('reliability_score', '>=', 4.5)
+    .whereNot('id', activity.host_id)
+    .limit(50); // In reality, use PostGIS to find nearby users
+
+  for (const user of nearbyUsers) {
+    await notificationService.createNotification({
+      recipient_id: user.id,
+      type: NotificationType.ACTIVITY_REMINDER, // Re-using type for now
+      title: 'Urgent Activity Nearby!',
+      body: `"${activity.title}" needs players now! It starts in ${Math.round((new Date(activity.start_time).getTime() - Date.now()) / 60000)} minutes.`,
+      activity_id: activity.id,
+    });
+  }
 };
 
 export const softDelete = async (id: string, hostId?: string): Promise<void> => {

@@ -6,7 +6,10 @@ import * as notificationService from '../notification/notification.service.js';
 import { NotificationType } from '../notification/notification.types.js';
 import { ActivityMessage } from './message.types.js';
 
-export const listMessages = async (activityId: string, userId: string): Promise<ActivityMessage[]> => {
+export const listMessages = async (
+  activityId: string,
+  userId: string,
+): Promise<ActivityMessage[]> => {
   const activity = await activityService.findById(activityId);
   if (!activity) throw new Error('Activity not found');
 
@@ -16,13 +19,20 @@ export const listMessages = async (activityId: string, userId: string): Promise<
   const isApproved = participation?.status === 'APPROVED';
 
   if (!isHost && !isApproved) {
-    throw new Error('Unauthorized: Only hosts and approved participants can view coordination messages.');
+    throw new Error(
+      'Unauthorized: Only hosts and approved participants can view coordination messages.',
+    );
   }
 
-  return await messageRepository.listByActivity(activityId);
+  const room = await messageRepository.getOrCreateRoom('ACTIVITY', activityId);
+  return await messageRepository.listByRoom(room);
 };
 
-export const postMessage = async (activityId: string, userId: string, content: string): Promise<ActivityMessage> => {
+export const postMessage = async (
+  activityId: string,
+  userId: string,
+  content: string,
+): Promise<ActivityMessage> => {
   if (content.length < 3 || content.length > 500) {
     throw new Error('Message must be between 3 and 500 characters.');
   }
@@ -40,11 +50,14 @@ export const postMessage = async (activityId: string, userId: string, content: s
   const isApproved = participation?.status === 'APPROVED';
 
   if (!isHost && !isApproved) {
-    throw new Error('Unauthorized: Only hosts and approved participants can post coordination messages.');
+    throw new Error(
+      'Unauthorized: Only hosts and approved participants can post coordination messages.',
+    );
   }
 
+  const room = await messageRepository.getOrCreateRoom('ACTIVITY', activityId);
   const message = await messageRepository.create({
-    activity_id: activityId,
+    room_id: room,
     user_id: userId,
     content: content.trim(),
   });
@@ -54,8 +67,8 @@ export const postMessage = async (activityId: string, userId: string, content: s
   if (isHost) {
     // Notify all approved participants
     const participants = await participationService.listByActivity(activityId);
-    const approvedParticipants = participants.filter(p => p.status === 'APPROVED');
-    
+    const approvedParticipants = participants.filter((p) => p.status === 'APPROVED');
+
     for (const p of approvedParticipants) {
       await notificationService.createNotification({
         recipient_id: p.user_id,
@@ -81,7 +94,11 @@ export const postMessage = async (activityId: string, userId: string, content: s
   return message;
 };
 
-export const editMessage = async (messageId: string, userId: string, content: string): Promise<ActivityMessage> => {
+export const editMessage = async (
+  messageId: string,
+  userId: string,
+  content: string,
+): Promise<ActivityMessage> => {
   const message = await messageRepository.findById(messageId);
   if (!message) throw new Error('Message not found');
 
@@ -121,7 +138,11 @@ export const deleteMessage = async (messageId: string, userId: string): Promise<
   await messageRepository.softDelete(messageId);
 };
 
-export const togglePin = async (messageId: string, userId: string, isPinned: boolean): Promise<void> => {
+export const togglePin = async (
+  messageId: string,
+  userId: string,
+  isPinned: boolean,
+): Promise<void> => {
   const message = await messageRepository.findById(messageId);
   if (!message) throw new Error('Message not found');
 

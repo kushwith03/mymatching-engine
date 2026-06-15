@@ -7,7 +7,12 @@ import * as trustTierService from '../trust/trust.tier.service.js';
 import * as trustService from '../trust/trust.service.js';
 import { TrustEventType } from '../trust/trust.types.js';
 
-export const resolveOTPUser = async (phone: string, currentUserId?: string, ip?: string, userAgent?: string) => {
+export const resolveOTPUser = async (
+  phone: string,
+  currentUserId?: string,
+  ip?: string,
+  userAgent?: string,
+) => {
   return await db.transaction(async (trx) => {
     const existingIdentity = await userService.findIdentity('OTP', phone, trx);
     const phoneOwner = await userService.findByPhoneNumber(phone, trx);
@@ -36,7 +41,7 @@ export const resolveOTPUser = async (phone: string, currentUserId?: string, ip?:
         const newUser = await userService.create(phone, null, null, null, trx);
         await userService.linkIdentity(newUser.id, 'OTP', phone, null, trx);
         await trustTierService.recalculateIdentityTier(newUser.id, trx);
-        
+
         await trustService.logTrustEvent({
           user_id: newUser.id,
           event_type: TrustEventType.ACCOUNT_CREATED,
@@ -49,9 +54,11 @@ export const resolveOTPUser = async (phone: string, currentUserId?: string, ip?:
       }
     }
 
-    const activeRequiredPolicies = await trx('policies')
-      .where({ is_active: true, policy_scope: 'GLOBAL_REQUIRED' });
-    
+    const activeRequiredPolicies = await trx('policies').where({
+      is_active: true,
+      policy_scope: 'GLOBAL_REQUIRED',
+    });
+
     if (activeRequiredPolicies.length > 0) {
       const agreements = activeRequiredPolicies.map((policy) => ({
         user_id: (resolvedUser as any).id,
@@ -82,7 +89,7 @@ export const storeOTP = async (phoneNumber: string, code: string): Promise<void>
     code,
     expires_at: expiresAt,
   });
-  
+
   // In a real app, send SMS here
   logger.info(`OTP for ${phoneNumber}: ${code}`);
 };
@@ -98,7 +105,7 @@ export const verifyOTP = async (phoneNumber: string, code: string): Promise<bool
 
   // Clean up used OTP
   await db('otp_codes').where({ phone_number: phoneNumber }).del();
-  
+
   return true;
 };
 
@@ -139,7 +146,7 @@ export const verifyRefreshToken = async (token: string): Promise<string | null> 
       .where({ token, user_id: payload.sub })
       .where('expires_at', '>', new Date())
       .first();
-    
+
     if (!storedToken) {
       // The token is mathematically valid but not in the DB.
       // This indicates it was previously revoked and is being reused.

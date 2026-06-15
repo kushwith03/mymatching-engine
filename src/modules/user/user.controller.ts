@@ -79,7 +79,7 @@ export const updateMe = async (req: AuthRequest, res: Response, next: NextFuncti
     const userId = req.user!.id;
     const validated = updateMeSchema.parse(req.body);
     const { display_name, username } = validated;
-    
+
     const user = await userService.findById(userId);
     if (!user) {
       return res.status(StatusCodes.NOT_FOUND).json({ error: 'User not found' });
@@ -93,7 +93,7 @@ export const updateMe = async (req: AuthRequest, res: Response, next: NextFuncti
 
     if (username !== undefined) {
       const normalizedUsername = username.toLowerCase();
-      
+
       // Uniqueness (if changed)
       if (user.username !== normalizedUsername) {
         const available = await userService.isUsernameAvailable(normalizedUsername);
@@ -106,11 +106,11 @@ export const updateMe = async (req: AuthRequest, res: Response, next: NextFuncti
           const lastChanged = new Date(user.username_changed_at);
           const now = new Date();
           const diffDays = (now.getTime() - lastChanged.getTime()) / (1000 * 60 * 60 * 24);
-          
+
           if (diffDays < 14) {
             const remainingDays = Math.ceil(14 - diffDays);
-            return res.status(StatusCodes.FORBIDDEN).json({ 
-              error: `Username can only be changed once every 14 days. You can change it again in ${remainingDays} days.` 
+            return res.status(StatusCodes.FORBIDDEN).json({
+              error: `Username can only be changed once every 14 days. You can change it again in ${remainingDays} days.`,
             });
           }
         }
@@ -121,7 +121,7 @@ export const updateMe = async (req: AuthRequest, res: Response, next: NextFuncti
         logSecurityEvent({
           event: SecurityEvent.USERNAME_CHANGED,
           userId,
-          metadata: { old_username: user.username, new_username: normalizedUsername }
+          metadata: { old_username: user.username, new_username: normalizedUsername },
         });
       }
     }

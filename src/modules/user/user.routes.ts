@@ -9,7 +9,7 @@ const router = Router();
 const usernameCheckLimiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutes
   max: 50,
-  message: { error: 'Too many username checks. Please try again later.' }
+  message: { error: 'Too many username checks. Please try again later.' },
 });
 
 router.get('/check-username', authMiddleware, usernameCheckLimiter, userController.checkUsername);

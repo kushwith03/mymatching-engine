@@ -24,13 +24,16 @@ export const createRestriction = async (params: {
     })
     .returning('*');
 
-  await notificationService.createNotification({
-    recipient_id: params.user_id,
-    type: NotificationType.ACCOUNT_RESTRICTED,
-    title: 'Account Restricted',
-    body: `A restriction has been applied to your account: ${params.reason || 'Safety Policy Violation'}. It expires on ${expiresAt.toLocaleString()}.`,
-    metadata: { restriction_id: restriction.id }
-  }, connection);
+  await notificationService.createNotification(
+    {
+      recipient_id: params.user_id,
+      type: NotificationType.ACCOUNT_RESTRICTED,
+      title: 'Account Restricted',
+      body: `A restriction has been applied to your account: ${params.reason || 'Safety Policy Violation'}. It expires on ${expiresAt.toLocaleString()}.`,
+      metadata: { restriction_id: restriction.id },
+    },
+    connection,
+  );
 
   return restriction;
 };
@@ -42,7 +45,5 @@ export const getActiveRestrictions = async (userId: string) => {
 };
 
 export const deactivateExpiredRestrictions = async () => {
-  await db('user_restrictions')
-    .where('expires_at', '<=', new Date())
-    .update({ is_active: false });
+  await db('user_restrictions').where('expires_at', '<=', new Date()).update({ is_active: false });
 };

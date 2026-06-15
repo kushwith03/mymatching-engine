@@ -4,13 +4,22 @@ import { TrustTier, IdentityTier, TRUST_CONFIG } from './trust.types.js';
 export const calculateTier = (score: number, activitiesCount: number): TrustTier => {
   const { TIERS } = TRUST_CONFIG;
 
-  if (activitiesCount >= TIERS[TrustTier.ELITE_MEMBER].minActivities && score >= TIERS[TrustTier.ELITE_MEMBER].minScore) {
+  if (
+    activitiesCount >= TIERS[TrustTier.ELITE_MEMBER].minActivities &&
+    score >= TIERS[TrustTier.ELITE_MEMBER].minScore
+  ) {
     return TrustTier.ELITE_MEMBER;
   }
-  if (activitiesCount >= TIERS[TrustTier.TRUSTED_MEMBER].minActivities && score >= TIERS[TrustTier.TRUSTED_MEMBER].minScore) {
+  if (
+    activitiesCount >= TIERS[TrustTier.TRUSTED_MEMBER].minActivities &&
+    score >= TIERS[TrustTier.TRUSTED_MEMBER].minScore
+  ) {
     return TrustTier.TRUSTED_MEMBER;
   }
-  if (activitiesCount >= TIERS[TrustTier.RELIABLE_MEMBER].minActivities && score >= TIERS[TrustTier.RELIABLE_MEMBER].minScore) {
+  if (
+    activitiesCount >= TIERS[TrustTier.RELIABLE_MEMBER].minActivities &&
+    score >= TIERS[TrustTier.RELIABLE_MEMBER].minScore
+  ) {
     return TrustTier.RELIABLE_MEMBER;
   }
   return TrustTier.NEW_MEMBER;
@@ -28,12 +37,8 @@ export const recalculateIdentityTier = async (userId: string, trx?: any): Promis
     connection('user_verifications')
       .where({ user_id: userId, type: 'IDENTITY_GOV', status: 'VERIFIED' })
       .first(),
-    connection('user_identities')
-      .where({ user_id: userId, provider: 'OTP' })
-      .first(),
-    connection('user_identities')
-      .where({ user_id: userId, provider: 'GOOGLE' })
-      .first()
+    connection('user_identities').where({ user_id: userId, provider: 'OTP' }).first(),
+    connection('user_identities').where({ user_id: userId, provider: 'GOOGLE' }).first(),
   ]);
 
   let targetTier = IdentityTier.GOOGLE_VERIFIED;
@@ -42,7 +47,7 @@ export const recalculateIdentityTier = async (userId: string, trx?: any): Promis
   // Tier 2: Gov ID AND Phone
   if (govVerified && phoneIdentity) {
     targetTier = IdentityTier.GOV_ID_VERIFIED;
-  } 
+  }
   // Tier 1: Just Phone (or Phone + Google)
   else if (phoneIdentity) {
     targetTier = IdentityTier.PHONE_VERIFIED;

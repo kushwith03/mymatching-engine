@@ -21,6 +21,10 @@ export interface Activity extends Record<string, any> {
   status: ActivityStatus;
   min_identity_tier: number;
   min_reputation_tier: string | null;
+  is_urgent: boolean;
+  urgent_at: Date | null;
+  last_urgent_at: Date | null;
+  urgent_toggle_count: number;
   created_at: Date;
   updated_at: Date;
   deleted_at: Date | null;

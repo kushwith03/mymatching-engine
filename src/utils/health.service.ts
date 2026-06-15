@@ -42,7 +42,7 @@ export const getHealth = async (): Promise<HealthStatus> => {
     timestamp: new Date().toISOString(),
     services: {
       database: dbStatus,
-      cache: redisStatus
-    }
+      cache: redisStatus,
+    },
   };
 };

@@ -1,4 +1,4 @@
-import type { Knex } from "knex";
+import type { Knex } from 'knex';
 
 export async function up(knex: Knex): Promise<void> {
   // Users table
@@ -8,7 +8,7 @@ export async function up(knex: Knex): Promise<void> {
     table.string('display_name').nullable();
     table.string('profile_photo_url').nullable();
     table.string('city').nullable();
-    
+
     // Trust-related placeholders
     table.decimal('reliability_score', 3, 2).nullable(); // e.g. 4.85
     table.integer('completed_activities_count').notNullable().defaultTo(0);
@@ -28,7 +28,7 @@ export async function up(knex: Knex): Promise<void> {
     table.string('code').notNullable();
     table.timestamp('expires_at').notNullable();
     table.timestamp('created_at').defaultTo(knex.fn.now());
-    
+
     table.index(['phone_number', 'code']);
   });
 
@@ -39,7 +39,7 @@ export async function up(knex: Knex): Promise<void> {
     table.string('token').notNullable().unique();
     table.timestamp('expires_at').notNullable();
     table.timestamp('created_at').defaultTo(knex.fn.now());
-    
+
     table.index(['token']);
   });
 }

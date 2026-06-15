@@ -41,25 +41,37 @@ export const createReview = async (params: {
     const isRevieweeHost = activity.host_id === params.reviewee_id;
 
     if (!isReviewerHost) {
-      const p = await trx('activity_participants').where({ activity_id: params.activity_id, user_id: params.reviewer_id }).first();
+      const p = await trx('activity_participants')
+        .where({ activity_id: params.activity_id, user_id: params.reviewer_id })
+        .first();
       if (!p || p.status !== 'APPROVED') throw new Error('Reviewer ineligible');
     }
     if (!isRevieweeHost) {
-      const p = await trx('activity_participants').where({ activity_id: params.activity_id, user_id: params.reviewee_id }).first();
+      const p = await trx('activity_participants')
+        .where({ activity_id: params.activity_id, user_id: params.reviewee_id })
+        .first();
       if (!p || p.status !== 'APPROVED') throw new Error('Reviewee ineligible');
     }
 
-    const review = await reviewRepository.create({
-      activity_id: params.activity_id,
-      reviewer_id: params.reviewer_id,
-      reviewee_id: params.reviewee_id,
-      review_type: reviewType,
-      rating: params.rating,
-      comment: params.comment || null,
-      is_visible: false,
-    }, trx);
+    const review = await reviewRepository.create(
+      {
+        activity_id: params.activity_id,
+        reviewer_id: params.reviewer_id,
+        reviewee_id: params.reviewee_id,
+        review_type: reviewType,
+        rating: params.rating,
+        comment: params.comment || null,
+        is_visible: false,
+      },
+      trx,
+    );
 
-    const counterReview = await reviewRepository.findCounterReview(params.activity_id, params.reviewer_id, params.reviewee_id, trx);
+    const counterReview = await reviewRepository.findCounterReview(
+      params.activity_id,
+      params.reviewer_id,
+      params.reviewee_id,
+      trx,
+    );
 
     if (counterReview) {
       await reviewRepository.revealReviews([review.id, counterReview.id], trx);
@@ -67,28 +79,38 @@ export const createReview = async (params: {
       await aggregationService.updateAggregatedRatings(params.reviewee_id, trx);
 
       // Notify both parties that reviews are revealed
-      await notificationService.createNotification({
-        recipient_id: params.reviewee_id,
-        actor_id: params.reviewer_id,
-        activity_id: params.activity_id,
-        type: NotificationType.REVIEW_RECEIVED,
-        title: 'New Review!',
-        body: `A review from your recent activity "${activity.title}" is now visible.`,
-      }, trx);
+      await notificationService.createNotification(
+        {
+          recipient_id: params.reviewee_id,
+          actor_id: params.reviewer_id,
+          activity_id: params.activity_id,
+          type: NotificationType.REVIEW_RECEIVED,
+          title: 'New Review!',
+          body: `A review from your recent activity "${activity.title}" is now visible.`,
+        },
+        trx,
+      );
 
-      await notificationService.createNotification({
-        recipient_id: params.reviewer_id,
-        actor_id: params.reviewee_id,
-        activity_id: params.activity_id,
-        type: NotificationType.REVIEW_RECEIVED,
-        title: 'Review Revealed',
-        body: `The review you wrote for "${activity.title}" is now visible to the recipient.`,
-      }, trx);
+      await notificationService.createNotification(
+        {
+          recipient_id: params.reviewer_id,
+          actor_id: params.reviewee_id,
+          activity_id: params.activity_id,
+          type: NotificationType.REVIEW_RECEIVED,
+          title: 'Review Revealed',
+          body: `The review you wrote for "${activity.title}" is now visible to the recipient.`,
+        },
+        trx,
+      );
     } else {
       try {
-        await trustQueue.add('release-review-visibility', { reviewId: review.id }, {
-          delay: REVIEW_CONFIG.VISIBILITY_TIMEOUT_HOURS * 60 * 60 * 1000,
-        });
+        await trustQueue.add(
+          'release-review-visibility',
+          { reviewId: review.id },
+          {
+            delay: REVIEW_CONFIG.VISIBILITY_TIMEOUT_HOURS * 60 * 60 * 1000,
+          },
+        );
       } catch (e) {
         console.warn('Queue Error: Could not schedule review lock release (Redis down)');
       }

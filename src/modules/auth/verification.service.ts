@@ -10,7 +10,10 @@ import logger from '../../utils/logger.js';
 import { StatusCodes } from 'http-status-codes';
 
 export class VerificationError extends Error {
-  constructor(public statusCode: number, message: string) {
+  constructor(
+    public statusCode: number,
+    message: string,
+  ) {
     super(message);
     this.name = 'VerificationError';
   }
@@ -27,18 +30,18 @@ export const processAadhaarZip = async (userId: string, zipBuffer: Buffer, share
   let xmlString: string;
   try {
     const directory = await unzipper.Open.buffer(zipBuffer);
-    const file = directory.files.find(f => f.path.endsWith('.xml'));
+    const file = directory.files.find((f) => f.path.endsWith('.xml'));
     if (!file) {
       throw new Error('XML file not found in ZIP');
     }
-    
+
     // Zip Bomb Protection: Stream with 10MB limit
     const MAX_XML_SIZE = 10 * 1024 * 1024; // 10MB
     let size = 0;
     const chunks: Buffer[] = [];
-    
+
     const stream = file.stream(shareCode);
-    
+
     for await (const chunk of stream) {
       size += chunk.length;
       if (size > MAX_XML_SIZE) {
@@ -46,16 +49,19 @@ export const processAadhaarZip = async (userId: string, zipBuffer: Buffer, share
       }
       chunks.push(chunk);
     }
-    
+
     xmlString = Buffer.concat(chunks).toString('utf-8');
   } catch (error: any) {
     logger.warn(`Failed to extract Aadhaar ZIP for user ${userId}. Reason: ${error.message}`);
-    throw new VerificationError(StatusCodes.BAD_REQUEST, 'Invalid share code or malformed/oversized Aadhaar ZIP file.');
+    throw new VerificationError(
+      StatusCodes.BAD_REQUEST,
+      'Invalid share code or malformed/oversized Aadhaar ZIP file.',
+    );
   }
 
   // Parse XML (fast-xml-parser is safe from XXE by default as it doesn't resolve external entities)
-  const parser = new XMLParser({ 
-    ignoreAttributes: false, 
+  const parser = new XMLParser({
+    ignoreAttributes: false,
     attributeNamePrefix: '@_',
     processEntities: false, // Explicitly disable entity expansion for extra hardening
   });
@@ -73,9 +79,12 @@ export const processAadhaarZip = async (userId: string, zipBuffer: Buffer, share
 
   const referenceId = kycData['@_referenceId'];
   const poid = kycData['UidData']?.['Poi']; // Proof of Identity
-  
+
   if (!referenceId || !poid) {
-    throw new VerificationError(StatusCodes.BAD_REQUEST, 'Missing critical identity fields in XML.');
+    throw new VerificationError(
+      StatusCodes.BAD_REQUEST,
+      'Missing critical identity fields in XML.',
+    );
   }
 
   const name = poid['@_name'];
@@ -83,7 +92,10 @@ export const processAadhaarZip = async (userId: string, zipBuffer: Buffer, share
   const gender = poid['@_gender'];
 
   if (!name || !dob) {
-    throw new VerificationError(StatusCodes.BAD_REQUEST, 'Demographic data (Name/DOB) missing from Aadhaar XML.');
+    throw new VerificationError(
+      StatusCodes.BAD_REQUEST,
+      'Demographic data (Name/DOB) missing from Aadhaar XML.',
+    );
   }
 
   // Extract last 4 digits from referenceId (format: last4 + timestamp)
@@ -104,7 +116,7 @@ export const processAadhaarZip = async (userId: string, zipBuffer: Buffer, share
     } else {
       dobDate = new Date(`${dob}-01-01`); // Just Year
     }
-    
+
     const ageDifMs = Date.now() - dobDate.getTime();
     const ageDate = new Date(ageDifMs);
     age = Math.abs(ageDate.getUTCFullYear() - 1970);
@@ -126,7 +138,10 @@ export const processAadhaarZip = async (userId: string, zipBuffer: Buffer, share
       .first();
 
     if (existingHash && existingHash.user_id !== userId) {
-      throw new VerificationError(StatusCodes.CONFLICT, 'This government ID is already linked to another account.');
+      throw new VerificationError(
+        StatusCodes.CONFLICT,
+        'This government ID is already linked to another account.',
+      );
     }
 
     // Insert verification record
@@ -135,14 +150,14 @@ export const processAadhaarZip = async (userId: string, zipBuffer: Buffer, share
       type: 'IDENTITY_GOV',
       status: 'VERIFIED',
       provider: 'AADHAAR_OFFLINE',
-      metadata: JSON.stringify({ 
-        unique_hash: uniqueHash, 
+      metadata: JSON.stringify({
+        unique_hash: uniqueHash,
         verification_method: 'XML_EXTRACT',
         verified_name: name,
         verified_age: age,
         verified_dob: dob,
         verified_gender: gender,
-        verified_masked_id: `XXXX-XXXX-${last4}`
+        verified_masked_id: `XXXX-XXXX-${last4}`,
       }),
       verified_at: new Date(),
     });
@@ -150,12 +165,15 @@ export const processAadhaarZip = async (userId: string, zipBuffer: Buffer, share
     // Bump user to Tier 2
     await trustTierService.recalculateIdentityTier(userId, trx);
 
-    await notificationService.createNotification({
-      recipient_id: userId,
-      type: NotificationType.IDENTITY_VERIFIED,
-      title: 'Identity Verified',
-      body: 'Your Government ID has been successfully verified. You are now a Trusted member!',
-    }, trx);
+    await notificationService.createNotification(
+      {
+        recipient_id: userId,
+        type: NotificationType.IDENTITY_VERIFIED,
+        title: 'Identity Verified',
+        body: 'Your Government ID has been successfully verified. You are now a Trusted member!',
+      },
+      trx,
+    );
   });
 
   logger.info(`User ${userId} successfully completed Aadhaar Offline e-KYC.`);

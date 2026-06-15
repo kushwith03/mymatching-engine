@@ -21,14 +21,19 @@ export const config = {
     refreshExpiry: '7d',
   },
   cors: {
-    origins: (process.env.ALLOWED_ORIGINS || 'http://localhost:3000,http://localhost:5173,http://localhost:5174,http://localhost:5175')
+    origins: (
+      process.env.ALLOWED_ORIGINS ||
+      'http://localhost:3000,http://localhost:5173,http://localhost:5174,http://localhost:5175'
+    )
       .split(',')
-      .map(origin => origin.trim()),
+      .map((origin) => origin.trim()),
   },
   google: {
     clientId: (process.env.GOOGLE_CLIENT_ID || '').trim(),
     clientSecret: (process.env.GOOGLE_CLIENT_SECRET || '').trim(),
-    callbackUrl: (process.env.GOOGLE_CALLBACK_URL || 'http://localhost:4000/v1/auth/google/callback').trim(),
+    callbackUrl: (
+      process.env.GOOGLE_CALLBACK_URL || 'http://localhost:4000/v1/auth/google/callback'
+    ).trim(),
   },
   frontendUrl: (process.env.FRONTEND_URL || 'http://localhost:5173').trim(),
   security: {
@@ -36,7 +41,7 @@ export const config = {
   },
   sentry: {
     dsn: process.env.SENTRY_DSN || '',
-  }
+  },
 };
 
 export const validateConfig = () => {
@@ -50,9 +55,17 @@ export const validateConfig = () => {
     { key: 'LOCATION_BLUR_SECRET', value: config.security.locationBlurSecret },
   ];
 
-  const missing = required.filter(r => !r.value || r.value === 'supersecretaccess' || r.value === 'supersecretrefresh' || r.value === 'supersecretblur');
+  const missing = required.filter(
+    (r) =>
+      !r.value ||
+      r.value === 'supersecretaccess' ||
+      r.value === 'supersecretrefresh' ||
+      r.value === 'supersecretblur',
+  );
 
   if (config.nodeEnv === 'production' && missing.length > 0) {
-    throw new Error(`CRITICAL CONFIG ERROR: Missing or insecure production environment variables: ${missing.map(m => m.key).join(', ')}`);
+    throw new Error(
+      `CRITICAL CONFIG ERROR: Missing or insecure production environment variables: ${missing.map((m) => m.key).join(', ')}`,
+    );
   }
 };

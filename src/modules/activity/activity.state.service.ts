@@ -2,10 +2,14 @@ import { ActivityStatus, VALID_TRANSITIONS, Activity } from './activity.types.js
 import * as activityRepository from './activity.repository.js';
 import { trustQueue } from '../../workers/trust.worker.js';
 
-export const transitionStatus = async (id: string, newStatus: ActivityStatus, hostId?: string): Promise<Activity | null> => {
+export const transitionStatus = async (
+  id: string,
+  newStatus: ActivityStatus,
+  hostId?: string,
+): Promise<Activity | null> => {
   const activity = await activityRepository.findById(id);
   if (!activity) return null;
-  
+
   if (hostId && activity.host_id !== hostId) {
     throw new Error('Unauthorized');
   }

@@ -6,10 +6,10 @@ export const create = async (data: any, trx?: any): Promise<Participation> => {
   const [participation] = await connection('activity_participants')
     .insert(data)
     .onConflict(['activity_id', 'user_id'])
-    .merge({ 
-      status: data.status, 
-      message: data.message || null, 
-      updated_at: new Date() 
+    .merge({
+      status: data.status,
+      message: data.message || null,
+      updated_at: new Date(),
     })
     .returning('*');
   return participation;
@@ -20,14 +20,22 @@ export const findById = async (id: string, trx?: any): Promise<Participation | n
   return await connection('activity_participants').where({ id }).first();
 };
 
-export const findByActivityAndUser = async (activityId: string, userId: string, trx?: any): Promise<Participation | null> => {
+export const findByActivityAndUser = async (
+  activityId: string,
+  userId: string,
+  trx?: any,
+): Promise<Participation | null> => {
   const connection = trx || db;
   return await connection('activity_participants')
     .where({ activity_id: activityId, user_id: userId })
     .first();
 };
 
-export const update = async (id: string, data: Partial<Participation>, trx?: any): Promise<Participation> => {
+export const update = async (
+  id: string,
+  data: Partial<Participation>,
+  trx?: any,
+): Promise<Participation> => {
   const connection = trx || db;
   const [updated] = await connection('activity_participants')
     .where({ id })
@@ -45,14 +53,18 @@ export const listByActivity = async (activityId: string) => {
       'users.username',
       'users.profile_photo_url',
       'users.reliability_score',
-      'users.completed_activities_count'
+      'users.completed_activities_count',
     )
     .where({ activity_id: activityId })
     .orderBy('activity_participants.created_at', 'asc')
     .limit(200);
 };
 
-export const countByStatus = async (activityId: string, status: ParticipationStatus, trx?: any): Promise<number> => {
+export const countByStatus = async (
+  activityId: string,
+  status: ParticipationStatus,
+  trx?: any,
+): Promise<number> => {
   const connection = trx || db;
   const result = await connection('activity_participants')
     .where({ activity_id: activityId, status })

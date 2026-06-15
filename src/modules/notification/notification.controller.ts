@@ -7,7 +7,11 @@ export const listMyNotifications = async (req: AuthRequest, res: Response, next:
   try {
     const limit = req.query.limit ? parseInt(req.query.limit as string) : 50;
     const offset = req.query.offset ? parseInt(req.query.offset as string) : 0;
-    const notifications = await notificationService.listMyNotifications(req.user!.id, limit, offset);
+    const notifications = await notificationService.listMyNotifications(
+      req.user!.id,
+      limit,
+      offset,
+    );
     res.status(StatusCodes.OK).json({ notifications });
   } catch (error) {
     next(error);

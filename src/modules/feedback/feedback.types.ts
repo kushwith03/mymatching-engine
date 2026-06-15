@@ -3,20 +3,20 @@ export enum FeedbackCategory {
   FEATURE_REQUEST = 'FEATURE_REQUEST',
   SAFETY = 'SAFETY',
   ACCOUNT = 'ACCOUNT',
-  OTHER = 'OTHER'
+  OTHER = 'OTHER',
 }
 
 export enum FeedbackStatus {
   NEW = 'NEW',
   REVIEWED = 'REVIEWED',
-  RESOLVED = 'RESOLVED'
+  RESOLVED = 'RESOLVED',
 }
 
 export enum FeedbackPriority {
   LOW = 'LOW',
   NORMAL = 'NORMAL',
   HIGH = 'HIGH',
-  CRITICAL = 'CRITICAL'
+  CRITICAL = 'CRITICAL',
 }
 
 export interface FeedbackContext {

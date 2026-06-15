@@ -6,6 +6,10 @@ export enum TrustEventType {
   NO_SHOW = 'NO_SHOW',
   MANUAL_ADJUSTMENT = 'MANUAL_ADJUSTMENT',
   ATTENDANCE_CONFIRMED = 'ATTENDANCE_CONFIRMED',
+  CHAT_SPAM = 'CHAT_SPAM',
+  CHAT_ABUSE = 'CHAT_ABUSE',
+  CHAT_REPORTED = 'CHAT_REPORTED',
+  CHAT_MODERATED = 'CHAT_MODERATED',
 }
 
 export enum TrustTier {
@@ -47,6 +51,10 @@ export const TRUST_CONFIG = {
     [TrustEventType.LATE_CANCELLATION]: -0.5,
     [TrustEventType.NO_SHOW]: -1.0,
     [TrustEventType.ATTENDANCE_CONFIRMED]: 0.05,
+    [TrustEventType.CHAT_SPAM]: -0.2,
+    [TrustEventType.CHAT_ABUSE]: -2.0,
+    [TrustEventType.CHAT_REPORTED]: 0.0,
+    [TrustEventType.CHAT_MODERATED]: -0.5,
   },
   CANCELLATION_THRESHOLD_HOURS: 2, // 2 hours before start
   NO_SHOW_BAN_DURATION_HOURS: 24, // 24 hours

@@ -1,12 +1,18 @@
 import db from '../../database/knex.js';
-import { Attendance, AttendanceStatus, CheckInMethod, ATTENDANCE_CONFIG } from './attendance.types.js';
+import {
+  Attendance,
+  AttendanceStatus,
+  CheckInMethod,
+  ATTENDANCE_CONFIG,
+} from './attendance.types.js';
 import * as activityService from '../activity/activity.service.js';
 import * as participationService from '../participation/participation.service.js';
 
-export const getByActivityAndUser = async (activityId: string, userId: string): Promise<Attendance | null> => {
-  const record = await db('attendance')
-    .where({ activity_id: activityId, user_id: userId })
-    .first();
+export const getByActivityAndUser = async (
+  activityId: string,
+  userId: string,
+): Promise<Attendance | null> => {
+  const record = await db('attendance').where({ activity_id: activityId, user_id: userId }).first();
   return record || null;
 };
 
@@ -17,7 +23,12 @@ export const getByActivity = async (activityId: string): Promise<any[]> => {
     .where({ activity_id: activityId });
 };
 
-export const checkInGPS = async (activityId: string, userId: string, lat: number, lng: number): Promise<Attendance> => {
+export const checkInGPS = async (
+  activityId: string,
+  userId: string,
+  lat: number,
+  lng: number,
+): Promise<Attendance> => {
   const activity = await activityService.findById(activityId);
   if (!activity) throw new Error('Activity not found');
 
@@ -32,14 +43,16 @@ export const checkInGPS = async (activityId: string, userId: string, lat: number
       location_point, 
       ST_SetSRID(ST_MakePoint(?, ?), 4326)::geography
     ) as distance FROM activities WHERE id = ?`,
-    [lng, lat, activityId]
+    [lng, lat, activityId],
   );
 
   const distance = parseFloat(distanceResult.rows[0].distance);
   const isWithinRange = distance <= ATTENDANCE_CONFIG.GPS_THRESHOLD_METERS;
 
   if (!isWithinRange) {
-    throw new Error(`You are too far from the venue (${Math.round(distance)}m). You must be within ${ATTENDANCE_CONFIG.GPS_THRESHOLD_METERS}m.`);
+    throw new Error(
+      `You are too far from the venue (${Math.round(distance)}m). You must be within ${ATTENDANCE_CONFIG.GPS_THRESHOLD_METERS}m.`,
+    );
   }
 
   const [record] = await db('attendance')
@@ -68,7 +81,11 @@ export const checkInGPS = async (activityId: string, userId: string, lat: number
   return record;
 };
 
-export const hostConfirm = async (id: string, actorId: string, reason?: string): Promise<Attendance> => {
+export const hostConfirm = async (
+  id: string,
+  actorId: string,
+  reason?: string,
+): Promise<Attendance> => {
   const record = await db('attendance').where({ id }).first();
   if (!record) throw new Error('Attendance record not found');
 

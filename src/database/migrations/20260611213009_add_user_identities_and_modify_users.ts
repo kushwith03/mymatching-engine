@@ -1,4 +1,4 @@
-import type { Knex } from "knex";
+import type { Knex } from 'knex';
 
 export async function up(knex: Knex): Promise<void> {
   // Alter users table
@@ -22,7 +22,7 @@ export async function up(knex: Knex): Promise<void> {
 
 export async function down(knex: Knex): Promise<void> {
   await knex.schema.dropTableIfExists('user_identities');
-  
+
   await knex.schema.alterTable('users', (table) => {
     table.dropColumn('primary_email');
     // Note: Reverting phone_number to notNullable might fail if there are nulls.

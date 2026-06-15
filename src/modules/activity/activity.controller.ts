@@ -2,12 +2,14 @@ import { Request, Response, NextFunction } from 'express';
 import { StatusCodes } from 'http-status-codes';
 import * as activityService from './activity.service.js';
 import * as participationService from '../participation/participation.service.js';
+import * as activityAnalyticsService from './activity.analytics.service.js';
 import { AuthRequest, optionalAuth } from '../../middleware/auth.js';
 
-import { 
-  createActivitySchema, 
-  updateActivitySchema, 
-  transitionStatusSchema 
+import {
+  createActivitySchema,
+  updateActivitySchema,
+  transitionStatusSchema,
+  toggleUrgencySchema,
 } from './activity.validation.js';
 
 export const createActivity = async (req: AuthRequest, res: Response, next: NextFunction) => {
@@ -36,7 +38,10 @@ export const getActivity = async (req: AuthRequest, res: Response, next: NextFun
       if (activity.host_id === req.user.id) {
         isApprovedOrHost = true;
       } else {
-        const participation = await participationService.findByActivityAndUser(activity.id, req.user.id);
+        const participation = await participationService.findByActivityAndUser(
+          activity.id,
+          req.user.id,
+        );
         if (participation && participation.status === 'APPROVED') {
           isApprovedOrHost = true;
         }
@@ -45,9 +50,21 @@ export const getActivity = async (req: AuthRequest, res: Response, next: NextFun
 
     if (isApprovedOrHost) {
       // Re-fetch with exact location
-      activity = await activityService.findById(req.params.id as string, false);
+      const exactActivity = await activityService.findById(req.params.id as string, false);
+      if (exactActivity) {
+        activity = exactActivity;
+      }
     }
-    
+
+    // --- ANALYTICS (Requirement 7) ---
+    if (activity.is_urgent) {
+      await activityAnalyticsService.trackUrgentEvent(
+        activity.id,
+        activityAnalyticsService.UrgentEventType.VIEW,
+        req.user?.id,
+      );
+    }
+
     res.status(StatusCodes.OK).json({ activity });
   } catch (error) {
     next(error);
@@ -62,7 +79,9 @@ export const updateActivity = async (req: AuthRequest, res: Response, next: Next
     }
 
     if (activity.host_id !== req.user!.id) {
-      return res.status(StatusCodes.FORBIDDEN).json({ error: 'Only the host can update this activity' });
+      return res
+        .status(StatusCodes.FORBIDDEN)
+        .json({ error: 'Only the host can update this activity' });
     }
 
     const validated = updateActivitySchema.parse(req.body);
@@ -81,7 +100,9 @@ export const transitionStatus = async (req: AuthRequest, res: Response, next: Ne
     }
 
     if (activity.host_id !== req.user!.id) {
-      return res.status(StatusCodes.FORBIDDEN).json({ error: 'Only the host can change activity status' });
+      return res
+        .status(StatusCodes.FORBIDDEN)
+        .json({ error: 'Only the host can change activity status' });
     }
 
     const { status } = transitionStatusSchema.parse(req.body);
@@ -100,11 +121,30 @@ export const deleteActivity = async (req: AuthRequest, res: Response, next: Next
     }
 
     if (activity.host_id !== req.user!.id) {
-      return res.status(StatusCodes.FORBIDDEN).json({ error: 'Only the host can delete this activity' });
+      return res
+        .status(StatusCodes.FORBIDDEN)
+        .json({ error: 'Only the host can delete this activity' });
     }
 
     await activityService.softDelete(req.params.id as string);
     res.status(StatusCodes.NO_CONTENT).send();
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const toggleUrgency = async (req: AuthRequest, res: Response, next: NextFunction) => {
+  try {
+    const { is_urgent } = toggleUrgencySchema.parse(req.body);
+    const updated = await activityService.toggleUrgency(
+      req.params.id as string,
+      req.user!.id,
+      is_urgent,
+    );
+    if (!updated) {
+      return res.status(StatusCodes.NOT_FOUND).json({ error: 'Activity not found' });
+    }
+    res.status(StatusCodes.OK).json({ activity: updated });
   } catch (error) {
     next(error);
   }
@@ -121,6 +161,8 @@ export const listMarketplace = async (req: Request, res: Response, next: NextFun
       start_date: req.query.startDate ? new Date(req.query.startDate as string) : undefined,
       end_date: req.query.endDate ? new Date(req.query.endDate as string) : undefined,
       status: req.query.status as any,
+      is_urgent:
+        req.query.isUrgent === 'true' ? true : req.query.isUrgent === 'false' ? false : undefined,
       cursor: req.query.cursor as string,
       limit: req.query.limit ? parseInt(req.query.limit as string) : undefined,
     };

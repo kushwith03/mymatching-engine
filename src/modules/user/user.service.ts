@@ -34,19 +34,28 @@ import { UserReport, UserBlock, CreateReportDTO } from './user.types.js';
 
 export const findByPhoneNumber = async (phoneNumber: string, trx?: any): Promise<User | null> => {
   const connection = trx || db;
-  const user = await connection('users').where({ phone_number: phoneNumber }).whereNull('deleted_at').first();
+  const user = await connection('users')
+    .where({ phone_number: phoneNumber })
+    .whereNull('deleted_at')
+    .first();
   return user || null;
 };
 
 export const findByPrimaryEmail = async (email: string, trx?: any): Promise<User | null> => {
   const connection = trx || db;
-  const user = await connection('users').where({ primary_email: email }).whereNull('deleted_at').first();
+  const user = await connection('users')
+    .where({ primary_email: email })
+    .whereNull('deleted_at')
+    .first();
   return user || null;
 };
 
 export const findByUsername = async (username: string, trx?: any): Promise<User | null> => {
   const connection = trx || db;
-  const user = await connection('users').whereRaw('LOWER(username) = ?', [username.toLowerCase()]).whereNull('deleted_at').first();
+  const user = await connection('users')
+    .whereRaw('LOWER(username) = ?', [username.toLowerCase()])
+    .whereNull('deleted_at')
+    .first();
   return user || null;
 };
 
@@ -56,26 +65,34 @@ export const findById = async (id: string, trx?: any): Promise<User | null> => {
   return user || null;
 };
 
-export const create = async (phoneNumber?: string | null, primaryEmail?: string | null, displayName?: string | null, profilePhotoUrl?: string | null, trx?: any): Promise<User> => {
+export const create = async (
+  phoneNumber?: string | null,
+  primaryEmail?: string | null,
+  displayName?: string | null,
+  profilePhotoUrl?: string | null,
+  trx?: any,
+): Promise<User> => {
   const payload: any = {};
   if (phoneNumber) payload.phone_number = phoneNumber;
   if (primaryEmail) payload.primary_email = primaryEmail;
   if (displayName) payload.display_name = displayName;
   if (profilePhotoUrl) payload.profile_photo_url = profilePhotoUrl;
-  
+
   // If we have a display name, try to generate a unique username
   if (displayName) {
     payload.username = await generateUniqueUsername(displayName, trx);
   }
 
   const connection = trx || db;
-  const [user] = await connection('users')
-    .insert(payload)
-    .returning('*');
+  const [user] = await connection('users').insert(payload).returning('*');
   return user;
 };
 
-export const update = async (id: string, updates: Partial<User>, trx?: any): Promise<User | null> => {
+export const update = async (
+  id: string,
+  updates: Partial<User>,
+  trx?: any,
+): Promise<User | null> => {
   const connection = trx || db;
   const [user] = await connection('users')
     .where({ id })
@@ -89,14 +106,14 @@ export const update = async (id: string, updates: Partial<User>, trx?: any): Pro
  */
 export const generateUniqueUsername = async (displayName: string, trx?: any): Promise<string> => {
   const connection = trx || db;
-  
+
   // 1. Normalize: lowercase, replace spaces/special with underscores
   let baseUsername = displayName
     .toLowerCase()
     .replace(/[^a-z0-9]/g, '_')
     .replace(/_{2,}/g, '_')
     .substring(0, 25);
-  
+
   if (baseUsername.length < 3) baseUsername = 'user_' + baseUsername;
 
   let username = baseUsername;
@@ -104,10 +121,8 @@ export const generateUniqueUsername = async (displayName: string, trx?: any): Pr
   let exists = true;
 
   while (exists && attempts < 10) {
-    const existing = await connection('users')
-      .whereRaw('LOWER(username) = ?', [username])
-      .first();
-    
+    const existing = await connection('users').whereRaw('LOWER(username) = ?', [username]).first();
+
     if (!existing) {
       exists = false;
     } else {
@@ -126,7 +141,11 @@ export const isUsernameAvailable = async (username: string): Promise<boolean> =>
 
 // --- Identity Repository Methods ---
 
-export const findIdentity = async (provider: string, providerId: string, trx?: any): Promise<UserIdentity | null> => {
+export const findIdentity = async (
+  provider: string,
+  providerId: string,
+  trx?: any,
+): Promise<UserIdentity | null> => {
   const connection = trx || db;
   const identity = await connection('user_identities')
     .where({ provider, provider_id: providerId })
@@ -134,7 +153,13 @@ export const findIdentity = async (provider: string, providerId: string, trx?: a
   return identity || null;
 };
 
-export const linkIdentity = async (userId: string, provider: string, providerId: string, providerEmail?: string | null, trx?: any): Promise<UserIdentity> => {
+export const linkIdentity = async (
+  userId: string,
+  provider: string,
+  providerId: string,
+  providerEmail?: string | null,
+  trx?: any,
+): Promise<UserIdentity> => {
   const connection = trx || db;
   const [identity] = await connection('user_identities')
     .insert({
@@ -149,7 +174,10 @@ export const linkIdentity = async (userId: string, provider: string, providerId:
 
 // --- Trust & Safety Service Methods ---
 
-export const reportUser = async (reporterId: string, data: CreateReportDTO): Promise<UserReport> => {
+export const reportUser = async (
+  reporterId: string,
+  data: CreateReportDTO,
+): Promise<UserReport> => {
   return userRepository.createReport(reporterId, data);
 };
 

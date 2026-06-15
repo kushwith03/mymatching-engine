@@ -17,8 +17,8 @@ export const submitFeedback = async (req: AuthRequest, res: Response, next: Next
       feedback: {
         id: feedback.id,
         category: feedback.category,
-        status: feedback.status
-      }
+        status: feedback.status,
+      },
     });
   } catch (error) {
     next(error);

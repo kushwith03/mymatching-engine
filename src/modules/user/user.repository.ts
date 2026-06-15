@@ -1,7 +1,10 @@
 import db from '../../database/knex.js';
 import { UserReport, UserBlock, CreateReportDTO } from './user.types.js';
 
-export const createReport = async (reporterId: string, data: CreateReportDTO): Promise<UserReport> => {
+export const createReport = async (
+  reporterId: string,
+  data: CreateReportDTO,
+): Promise<UserReport> => {
   const [report] = await db('user_reports')
     .insert({
       reporter_id: reporterId,
@@ -27,9 +30,7 @@ export const createBlock = async (userId: string, blockedUserId: string): Promis
 };
 
 export const removeBlock = async (userId: string, blockedUserId: string): Promise<number> => {
-  return db('user_blocks')
-    .where({ user_id: userId, blocked_user_id: blockedUserId })
-    .del();
+  return db('user_blocks').where({ user_id: userId, blocked_user_id: blockedUserId }).del();
 };
 
 export const listBlocks = async (userId: string): Promise<UserBlock[]> => {

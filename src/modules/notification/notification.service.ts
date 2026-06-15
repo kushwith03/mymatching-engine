@@ -2,15 +2,18 @@ import * as notificationRepository from './notification.repository.js';
 import { CreateNotificationDTO, Notification, NotificationType } from './notification.types.js';
 import db from '../../database/knex.js';
 
-export const createNotification = async (data: CreateNotificationDTO, trx?: any): Promise<Notification> => {
+export const createNotification = async (
+  data: CreateNotificationDTO,
+  trx?: any,
+): Promise<Notification> => {
   // Deduplication logic for 'JOIN_REQUEST' and status flips
   if (data.type === NotificationType.JOIN_REQUEST) {
     const existing = await db('notifications')
-      .where({ 
-        recipient_id: data.recipient_id, 
-        activity_id: data.activity_id, 
+      .where({
+        recipient_id: data.recipient_id,
+        activity_id: data.activity_id,
         type: NotificationType.JOIN_REQUEST,
-        is_read: false 
+        is_read: false,
       })
       .where('created_at', '>', new Date(Date.now() - 60 * 60 * 1000)) // Last hour
       .first();
@@ -25,7 +28,11 @@ export const createNotification = async (data: CreateNotificationDTO, trx?: any)
   return await notificationRepository.create(data, trx);
 };
 
-export const listMyNotifications = async (userId: string, limit?: number, offset?: number): Promise<Notification[]> => {
+export const listMyNotifications = async (
+  userId: string,
+  limit?: number,
+  offset?: number,
+): Promise<Notification[]> => {
   return await notificationRepository.listForUser(userId, limit, offset);
 };
 

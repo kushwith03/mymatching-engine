@@ -12,7 +12,11 @@ export const create = async (data: CreateNotificationDTO, trx?: any): Promise<No
   return notification;
 };
 
-export const listForUser = async (userId: string, limit = 50, offset = 0): Promise<Notification[]> => {
+export const listForUser = async (
+  userId: string,
+  limit = 50,
+  offset = 0,
+): Promise<Notification[]> => {
   return await db('notifications')
     .where({ recipient_id: userId })
     .whereNull('deleted_at')
@@ -44,7 +48,5 @@ export const markAllAsRead = async (userId: string): Promise<void> => {
 
 export const deleteOldNotifications = async (days: number): Promise<number> => {
   const cutoff = new Date(Date.now() - days * 24 * 60 * 60 * 1000);
-  return await db('notifications')
-    .where('created_at', '<', cutoff)
-    .del();
+  return await db('notifications').where('created_at', '<', cutoff).del();
 };

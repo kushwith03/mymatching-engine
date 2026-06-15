@@ -4,7 +4,10 @@ export const getCounts = async (userId: string) => {
   const [upcoming, hosting, pending, past] = await Promise.all([
     db('activity_participants')
       .join('activities', 'activity_participants.activity_id', 'activities.id')
-      .where({ 'activity_participants.user_id': userId, 'activity_participants.status': 'APPROVED' })
+      .where({
+        'activity_participants.user_id': userId,
+        'activity_participants.status': 'APPROVED',
+      })
       .whereIn('activities.status', ['OPEN', 'FULL', 'ONGOING'])
       .count('activity_participants.id as count')
       .first(),
@@ -20,17 +23,14 @@ export const getCounts = async (userId: string) => {
       .whereIn('activities.status', ['OPEN', 'FULL'])
       .count('activity_participants.id as count')
       .first(),
-    db('attendance_outcomes')
-      .where({ user_id: userId })
-      .count('id as count')
-      .first()
+    db('attendance_outcomes').where({ user_id: userId }).count('id as count').first(),
   ]);
 
   return {
     upcoming: parseInt(upcoming?.count as string) || 0,
     hosting: parseInt(hosting?.count as string) || 0,
     pending: parseInt(pending?.count as string) || 0,
-    past: parseInt(past?.count as string) || 0
+    past: parseInt(past?.count as string) || 0,
   };
 };
 
@@ -66,7 +66,7 @@ export const getUpcoming = async (userId: string, limit: number, cursor?: string
   return await query.select(
     'activities.*',
     'users.display_name as host_display_name',
-    'users.username as host_username'
+    'users.username as host_username',
   );
 };
 
@@ -90,8 +90,12 @@ export const getPending = async (userId: string, limit: number, cursor?: string)
 export const getPast = async (userId: string, limit: number, cursor?: string) => {
   const query = db('attendance_outcomes')
     .join('activities', 'attendance_outcomes.activity_id', 'activities.id')
-    .leftJoin('reviews', function() {
-      this.on('activities.id', '=', 'reviews.activity_id').andOn('attendance_outcomes.user_id', '=', 'reviews.reviewer_id');
+    .leftJoin('reviews', function () {
+      this.on('activities.id', '=', 'reviews.activity_id').andOn(
+        'attendance_outcomes.user_id',
+        '=',
+        'reviews.reviewer_id',
+      );
     })
     .where({ 'attendance_outcomes.user_id': userId })
     .orderBy('activities.start_time', 'desc')
@@ -108,6 +112,6 @@ export const getPast = async (userId: string, limit: number, cursor?: string) =>
     'activities.start_time',
     'activities.category',
     'attendance_outcomes.outcome',
-    'reviews.id as review_id'
+    'reviews.id as review_id',
   );
 };

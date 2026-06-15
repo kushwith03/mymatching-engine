@@ -13,6 +13,7 @@ router.get('/:id', activityController.getActivity);
 router.post('/', authMiddleware, activityCreationLimiter, activityController.createActivity);
 router.patch('/:id', authMiddleware, activityController.updateActivity);
 router.patch('/:id/status', authMiddleware, activityController.transitionStatus);
+router.patch('/:id/urgency', authMiddleware, activityController.toggleUrgency);
 router.delete('/:id', authMiddleware, activityController.deleteActivity);
 
 export default router;

@@ -35,11 +35,13 @@ export const recordAgreements = async (req: AuthRequest, res: Response) => {
     const userAgent = req.headers['user-agent'];
 
     await legalService.recordAgreements(userId, policyIds, ipAddress, userAgent);
-    
+
     res.status(StatusCodes.CREATED).json({ message: 'Agreements recorded successfully' });
   } catch (error: any) {
     logger.error('Error recording agreements', error);
-    res.status(StatusCodes.BAD_REQUEST).json({ error: error.message || 'Failed to record agreements' });
+    res
+      .status(StatusCodes.BAD_REQUEST)
+      .json({ error: error.message || 'Failed to record agreements' });
   }
 };
 
@@ -54,6 +56,8 @@ export const getMissingAgreements = async (req: AuthRequest, res: Response) => {
     res.status(StatusCodes.OK).json(missing);
   } catch (error) {
     logger.error('Error checking missing agreements', error);
-    res.status(StatusCodes.INTERNAL_SERVER_ERROR).json({ error: 'Failed to check missing agreements' });
+    res
+      .status(StatusCodes.INTERNAL_SERVER_ERROR)
+      .json({ error: 'Failed to check missing agreements' });
   }
 };

@@ -8,7 +8,7 @@ import { logSecurityEvent, SecurityEvent } from '../../utils/security.logger.js'
 export const verifyAadhaar = async (req: AuthRequest, res: Response, next: NextFunction) => {
   try {
     const userId = req.user!.id;
-    
+
     logSecurityEvent({
       event: SecurityEvent.IDENTITY_VERIFICATION_ATTEMPT,
       userId,
@@ -22,7 +22,9 @@ export const verifyAadhaar = async (req: AuthRequest, res: Response, next: NextF
 
     const shareCode = req.body.shareCode;
     if (!shareCode || typeof shareCode !== 'string' || shareCode.length !== 4) {
-      return res.status(StatusCodes.BAD_REQUEST).json({ error: 'Valid 4-digit share code is required.' });
+      return res
+        .status(StatusCodes.BAD_REQUEST)
+        .json({ error: 'Valid 4-digit share code is required.' });
     }
 
     const zipBuffer = req.file.buffer;
@@ -30,7 +32,9 @@ export const verifyAadhaar = async (req: AuthRequest, res: Response, next: NextF
     // Process entirely in memory
     await verificationService.processAadhaarZip(userId, zipBuffer, shareCode);
 
-    res.status(StatusCodes.OK).json({ message: 'Identity verified successfully.', identity_tier: 2 });
+    res
+      .status(StatusCodes.OK)
+      .json({ message: 'Identity verified successfully.', identity_tier: 2 });
   } catch (error: any) {
     if (error instanceof verificationService.VerificationError) {
       return res.status(error.statusCode).json({ error: error.message });

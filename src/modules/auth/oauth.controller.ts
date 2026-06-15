@@ -13,7 +13,7 @@ import { logSecurityEvent, SecurityEvent } from '../../utils/security.logger.js'
 const COOKIE_OPTIONS = {
   httpOnly: true,
   secure: process.env.NODE_ENV === 'production',
-  sameSite: process.env.NODE_ENV === 'production' ? 'none' as const : 'lax' as const,
+  sameSite: process.env.NODE_ENV === 'production' ? ('none' as const) : ('lax' as const),
 };
 
 /**
@@ -35,7 +35,7 @@ const verifyStatelessState = (state: string) => {
   try {
     const parts = state.split(':');
     if (parts.length !== 3) return false;
-    
+
     const [timestamp, nonce, signature] = parts;
     const payload = `${timestamp}:${nonce}`;
     const expectedSignature = crypto
@@ -58,7 +58,7 @@ const verifyStatelessState = (state: string) => {
 export const initiateGoogleOAuth = (req: Request, res: Response) => {
   const state = generateStatelessState();
   logger.info(`OAuth Stateless State Generated: ${state.substring(0, 12)}...`);
-  
+
   // Force browser to fetch fresh URL (prevents redirect_uri_mismatch caching)
   res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
   res.setHeader('Pragma', 'no-cache');
@@ -72,8 +72,10 @@ export const initiateGoogleOAuth = (req: Request, res: Response) => {
 export const googleCallback = async (req: Request, res: Response, next: NextFunction) => {
   try {
     const { code, state, error } = req.query;
-    
-    logger.info(`OAuth Callback Received - State: ${state ? (state as string).substring(0, 12) : 'MISSING'}...`);
+
+    logger.info(
+      `OAuth Callback Received - State: ${state ? (state as string).substring(0, 12) : 'MISSING'}...`,
+    );
 
     if (error) {
       logger.warn(`Google OAuth error from provider: ${error}`);
@@ -83,7 +85,9 @@ export const googleCallback = async (req: Request, res: Response, next: NextFunc
         provider: 'GOOGLE',
         reason: `Provider error: ${error}`,
       });
-      return res.redirect(`${config.frontendUrl}/auth/login?error=${encodeURIComponent('Google authentication failed.')}`);
+      return res.redirect(
+        `${config.frontendUrl}/auth/login?error=${encodeURIComponent('Google authentication failed.')}`,
+      );
     }
 
     // 1. Stateless State Verification (Bypasses cookie blocking)
@@ -95,7 +99,9 @@ export const googleCallback = async (req: Request, res: Response, next: NextFunc
         provider: 'GOOGLE',
         reason: 'Invalid stateless security state',
       });
-      return res.redirect(`${config.frontendUrl}/auth/login?error=${encodeURIComponent('Invalid security state. Please try again.')}`);
+      return res.redirect(
+        `${config.frontendUrl}/auth/login?error=${encodeURIComponent('Invalid security state. Please try again.')}`,
+      );
     }
 
     if (!code) {
@@ -105,7 +111,9 @@ export const googleCallback = async (req: Request, res: Response, next: NextFunc
         provider: 'GOOGLE',
         reason: 'Missing authorization code',
       });
-      return res.redirect(`${config.frontendUrl}/auth/login?error=${encodeURIComponent('No authorization code provided.')}`);
+      return res.redirect(
+        `${config.frontendUrl}/auth/login?error=${encodeURIComponent('No authorization code provided.')}`,
+      );
     }
 
     // 2. Token Exchange & Validation
@@ -127,9 +135,11 @@ export const googleCallback = async (req: Request, res: Response, next: NextFunc
 
     // 5.5 Automatically record acceptance of all active required policies
     try {
-      const activeRequiredPolicies = await db('policies')
-        .where({ is_active: true, policy_scope: 'GLOBAL_REQUIRED' });
-      
+      const activeRequiredPolicies = await db('policies').where({
+        is_active: true,
+        policy_scope: 'GLOBAL_REQUIRED',
+      });
+
       const agreements = activeRequiredPolicies.map((policy: any) => ({
         user_id: user.id,
         policy_id: policy.id,
@@ -166,7 +176,6 @@ export const googleCallback = async (req: Request, res: Response, next: NextFunc
 
     // 6. Redirect to Frontend Dashboard
     res.redirect(config.frontendUrl);
-
   } catch (error: any) {
     if (error instanceof identityService.IdentityError) {
       // 409 and 403 explicit handling mapped back to frontend UI
@@ -176,9 +185,13 @@ export const googleCallback = async (req: Request, res: Response, next: NextFunc
         provider: 'GOOGLE',
         reason: `Identity error: ${error.message}`,
       });
-      return res.redirect(`${config.frontendUrl}/auth/login?error=${encodeURIComponent(error.message)}`);
+      return res.redirect(
+        `${config.frontendUrl}/auth/login?error=${encodeURIComponent(error.message)}`,
+      );
     }
     logger.error('Google callback exception:', error);
-    return res.redirect(`${config.frontendUrl}/auth/login?error=${encodeURIComponent('An unexpected error occurred during authentication.')}`);
+    return res.redirect(
+      `${config.frontendUrl}/auth/login?error=${encodeURIComponent('An unexpected error occurred during authentication.')}`,
+    );
   }
 };

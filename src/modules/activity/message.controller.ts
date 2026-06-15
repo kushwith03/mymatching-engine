@@ -17,7 +17,11 @@ export const listMessages = async (req: AuthRequest, res: Response, next: NextFu
 export const postMessage = async (req: AuthRequest, res: Response, next: NextFunction) => {
   try {
     const { content } = postMessageSchema.parse(req.body);
-    const message = await messageService.postMessage(req.params.id as string, req.user!.id, content);
+    const message = await messageService.postMessage(
+      req.params.id as string,
+      req.user!.id,
+      content,
+    );
     res.status(StatusCodes.CREATED).json({ message });
   } catch (error) {
     next(error);
@@ -27,7 +31,11 @@ export const postMessage = async (req: AuthRequest, res: Response, next: NextFun
 export const editMessage = async (req: AuthRequest, res: Response, next: NextFunction) => {
   try {
     const { content } = postMessageSchema.parse(req.body);
-    const message = await messageService.editMessage(req.params.msgId as string, req.user!.id, content);
+    const message = await messageService.editMessage(
+      req.params.msgId as string,
+      req.user!.id,
+      content,
+    );
     res.status(StatusCodes.OK).json({ message });
   } catch (error) {
     next(error);

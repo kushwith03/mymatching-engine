@@ -6,17 +6,13 @@ import { GoogleProfile } from './identity.service.js';
 const oAuth2Client = new OAuth2Client(
   config.google.clientId,
   config.google.clientSecret,
-  config.google.callbackUrl
+  config.google.callbackUrl,
 );
 
 export const getAuthorizationUrl = (state: string) => {
   return oAuth2Client.generateAuthUrl({
     access_type: 'offline',
-    scope: [
-      'openid',
-      'email',
-      'profile'
-    ],
+    scope: ['openid', 'email', 'profile'],
     state,
     prompt: 'consent',
   });
@@ -25,7 +21,7 @@ export const getAuthorizationUrl = (state: string) => {
 export const exchangeCodeForProfile = async (code: string): Promise<GoogleProfile> => {
   try {
     const { tokens } = await oAuth2Client.getToken(code);
-    
+
     // Explicitly verify the ID token. google-auth-library verifies iss, aud, exp.
     if (!tokens.id_token) {
       throw new Error('No ID token returned from Google.');

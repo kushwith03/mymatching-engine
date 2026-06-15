@@ -15,21 +15,21 @@ interface ReminderConfig {
 }
 
 const REMINDER_CONFIGS: ReminderConfig[] = [
-  { 
-    type: ReminderType.T_MINUS_24H, 
-    delayMs: (start) => start.getTime() - Date.now() - (24 * 60 * 60 * 1000) 
+  {
+    type: ReminderType.T_MINUS_24H,
+    delayMs: (start) => start.getTime() - Date.now() - 24 * 60 * 60 * 1000,
   },
-  { 
-    type: ReminderType.T_MINUS_3H, 
-    delayMs: (start) => start.getTime() - Date.now() - (3 * 60 * 60 * 1000) 
+  {
+    type: ReminderType.T_MINUS_3H,
+    delayMs: (start) => start.getTime() - Date.now() - 3 * 60 * 60 * 1000,
   },
-  { 
-    type: ReminderType.T_MINUS_1H, 
-    delayMs: (start) => start.getTime() - Date.now() - (1 * 60 * 60 * 1000) 
+  {
+    type: ReminderType.T_MINUS_1H,
+    delayMs: (start) => start.getTime() - Date.now() - 1 * 60 * 60 * 1000,
   },
-  { 
-    type: ReminderType.STARTING_NOW, 
-    delayMs: (start) => start.getTime() - Date.now() 
+  {
+    type: ReminderType.STARTING_NOW,
+    delayMs: (start) => start.getTime() - Date.now(),
   },
 ];
 
@@ -45,22 +45,22 @@ export const scheduleActivityReminders = async (activityId: string, startTime: D
   try {
     for (const config of REMINDER_CONFIGS) {
       const delay = config.delayMs(startTime);
-      
+
       // Only schedule if the reminder time is in the future
       if (delay > 0) {
         // Job ID format: rem:act_id:type:timestamp
         // Including timestamp ensures that if start_time changes, we get new jobs
         const jobId = `rem:${activityId}:${config.type}:${startTime.getTime()}`;
-        
+
         await trustQueue.add(
           'send-activity-reminder',
           { activityId, type: config.type, expectedStartTime: startTime.toISOString() },
-          { 
+          {
             delay,
             jobId,
             removeOnComplete: true,
-            removeOnFail: { age: 24 * 3600 } // Keep failed jobs for 24h for debugging
-          }
+            removeOnFail: { age: 24 * 3600 }, // Keep failed jobs for 24h for debugging
+          },
         );
       }
     }
@@ -75,7 +75,7 @@ export const scheduleActivityReminders = async (activityId: string, startTime: D
  * Note: BullMQ doesn't support easy "bulk delete by prefix" for delayed jobs
  * without iterating, but since we use deterministic IDs, we can't easily
  * find them all unless we know the exact timestamp.
- * 
+ *
  * Better approach: The worker check activity status before sending.
  */
 export const cancelActivityReminders = async (activityId: string) => {

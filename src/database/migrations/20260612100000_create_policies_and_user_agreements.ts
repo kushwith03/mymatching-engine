@@ -1,4 +1,4 @@
-import type { Knex } from "knex";
+import type { Knex } from 'knex';
 
 export async function up(knex: Knex): Promise<void> {
   // Policies table (Metadata)
@@ -10,13 +10,15 @@ export async function up(knex: Knex): Promise<void> {
     table.string('file_path').notNullable(); // e.g., 'docs/legal/TERMS_OF_SERVICE.md'
     table.timestamp('published_at').notNullable().defaultTo(knex.fn.now());
     table.boolean('is_active').notNullable().defaultTo(true);
-    table.enu('policy_scope', [
-      'GLOBAL_REQUIRED',
-      'GLOBAL_OPTIONAL',
-      'FEATURE_REQUIRED',
-      'FEATURE_OPTIONAL'
-    ]).notNullable();
-    
+    table
+      .enu('policy_scope', [
+        'GLOBAL_REQUIRED',
+        'GLOBAL_OPTIONAL',
+        'FEATURE_REQUIRED',
+        'FEATURE_OPTIONAL',
+      ])
+      .notNullable();
+
     table.timestamps(true, true);
   });
 

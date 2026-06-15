@@ -3,14 +3,24 @@ import { StatusCodes } from 'http-status-codes';
 import authRoutes from '../../modules/auth/auth.routes.js';
 import legalRoutes from '../../modules/legal/legal.routes.js';
 import activityRoutes from '../../modules/activity/activity.routes.js';
-import participationRoutes, { activityParticipationRoutes } from '../../modules/participation/participation.routes.js';
+import participationRoutes, {
+  activityParticipationRoutes,
+} from '../../modules/participation/participation.routes.js';
 import trustRoutes from '../../modules/trust/trust.routes.js';
-import attendanceRoutes, { activityAttendanceRoutes } from '../../modules/attendance/attendance.routes.js';
-import { userRouter as reviewUserRouter, reviewRouter as reviewManagementRouter, activityReviewRoutes } from '../../modules/review/review.routes.js';
+import attendanceRoutes, {
+  activityAttendanceRoutes,
+} from '../../modules/attendance/attendance.routes.js';
+import {
+  userRouter as reviewUserRouter,
+  reviewRouter as reviewManagementRouter,
+  activityReviewRoutes,
+} from '../../modules/review/review.routes.js';
 import feedbackRoutes from '../../modules/feedback/feedback.routes.js';
 import userRoutes from '../../modules/user/user.routes.js';
 import notificationRoutes from '../../modules/notification/notification.routes.js';
-import messageManagementRouter, { activityMessageRoutes } from '../../modules/activity/message.routes.js';
+import messageManagementRouter, {
+  activityMessageRoutes,
+} from '../../modules/activity/message.routes.js';
 
 import * as healthService from '../../utils/health.service.js';
 

@@ -17,14 +17,21 @@ export const checkIn = async (req: AuthRequest, res: Response, next: NextFunctio
 
 export const getMyStatus = async (req: AuthRequest, res: Response, next: NextFunction) => {
   try {
-    const record = await attendanceService.getByActivityAndUser(req.params.id as string, req.user!.id);
+    const record = await attendanceService.getByActivityAndUser(
+      req.params.id as string,
+      req.user!.id,
+    );
     res.status(StatusCodes.OK).json({ attendance: record });
   } catch (error) {
     next(error);
   }
 };
 
-export const listActivityAttendance = async (req: AuthRequest, res: Response, next: NextFunction) => {
+export const listActivityAttendance = async (
+  req: AuthRequest,
+  res: Response,
+  next: NextFunction,
+) => {
   try {
     const activity = await activityService.findById(req.params.id as string, true);
     if (!activity) {
@@ -32,7 +39,9 @@ export const listActivityAttendance = async (req: AuthRequest, res: Response, ne
     }
 
     if (activity.host_id !== req.user!.id) {
-      return res.status(StatusCodes.FORBIDDEN).json({ error: 'Only the host can view attendance records' });
+      return res
+        .status(StatusCodes.FORBIDDEN)
+        .json({ error: 'Only the host can view attendance records' });
     }
 
     const records = await attendanceService.getByActivity(req.params.id as string);
@@ -45,7 +54,11 @@ export const listActivityAttendance = async (req: AuthRequest, res: Response, ne
 export const hostConfirm = async (req: AuthRequest, res: Response, next: NextFunction) => {
   try {
     const { reason } = req.body;
-    const record = await attendanceService.hostConfirm(req.params.id as string, req.user!.id, reason);
+    const record = await attendanceService.hostConfirm(
+      req.params.id as string,
+      req.user!.id,
+      reason,
+    );
     res.status(StatusCodes.OK).json({ attendance: record });
   } catch (error) {
     next(error);

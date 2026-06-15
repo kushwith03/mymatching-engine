@@ -15,13 +15,16 @@ export const releaseVisibility = async (reviewId: string) => {
 
     const activity = await trx('activities').where({ id: review.activity_id }).first();
 
-    await notificationService.createNotification({
-      recipient_id: review.reviewee_id,
-      actor_id: review.reviewer_id,
-      activity_id: review.activity_id,
-      type: NotificationType.REVIEW_RECEIVED,
-      title: 'New Review!',
-      body: `A review from your activity "${activity.title}" is now visible.`,
-    }, trx);
+    await notificationService.createNotification(
+      {
+        recipient_id: review.reviewee_id,
+        actor_id: review.reviewer_id,
+        activity_id: review.activity_id,
+        type: NotificationType.REVIEW_RECEIVED,
+        title: 'New Review!',
+        body: `A review from your activity "${activity.title}" is now visible.`,
+      },
+      trx,
+    );
   });
 };

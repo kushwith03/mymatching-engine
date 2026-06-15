@@ -16,7 +16,7 @@ const connection = new Redis(process.env.REDIS_URL || 'redis://localhost:6379', 
   retryStrategy: (times) => {
     // Exponential backoff: 50ms, 100ms, 200ms... capped at 2000ms
     return Math.min(times * 50, 2000);
-  }
+  },
 });
 
 let isRedisConnected = false;
@@ -69,15 +69,18 @@ export const startTrustWorker = () => {
 
         if (job.name === 'send-activity-reminder') {
           const { activityId, type, expectedStartTime } = job.data;
-          
+
           // 1. Fetch current activity state
-          const activity = await db('activities').where({ id: activityId }).whereNull('deleted_at').first();
-          
+          const activity = await db('activities')
+            .where({ id: activityId })
+            .whereNull('deleted_at')
+            .first();
+
           // 2. Safety/Idempotency Checks
           if (!activity) return; // Activity deleted
           if (['CANCELLED', 'COMPLETED'].includes(activity.status)) return; // No point reminding
-          
-          // If start_time has changed, this specific reminder job is stale 
+
+          // If start_time has changed, this specific reminder job is stale
           // (a new set of jobs would have been scheduled by the update service)
           if (new Date(activity.start_time).toISOString() !== expectedStartTime) {
             logger.info(`Worker: Skipping stale reminder for ${activityId} (Time changed)`);
@@ -88,51 +91,63 @@ export const startTrustWorker = () => {
           const participants = await db('participations')
             .where({ activity_id: activityId, status: 'APPROVED' })
             .select('user_id');
-            
-          const recipientIds = [...new Set([activity.host_id, ...participants.map(p => p.user_id)])];
+
+          const recipientIds = [
+            ...new Set([activity.host_id, ...participants.map((p) => p.user_id)]),
+          ];
 
           // 4. Send Notifications
-          const reminderMessages: Record<ReminderType, { title: string, body: string }> = {
-            [ReminderType.T_MINUS_24H]: { 
-              title: '📅 24h Reminder', 
-              body: `Your activity "${activity.title}" starts in 24 hours. Get ready!` 
+          const reminderMessages: Record<ReminderType, { title: string; body: string }> = {
+            [ReminderType.T_MINUS_24H]: {
+              title: '📅 24h Reminder',
+              body: `Your activity "${activity.title}" starts in 24 hours. Get ready!`,
             },
-            [ReminderType.T_MINUS_3H]: { 
-              title: '🕒 3h to Launch', 
-              body: `"${activity.title}" starts in 3 hours. Check the coordination board for updates.` 
+            [ReminderType.T_MINUS_3H]: {
+              title: '🕒 3h to Launch',
+              body: `"${activity.title}" starts in 3 hours. Check the coordination board for updates.`,
             },
-            [ReminderType.T_MINUS_1H]: { 
-              title: '⚡ 1 Hour Alert', 
-              body: `Prepare to head out! "${activity.title}" starts in 1 hour.` 
+            [ReminderType.T_MINUS_1H]: {
+              title: '⚡ 1 Hour Alert',
+              body: `Prepare to head out! "${activity.title}" starts in 1 hour.`,
             },
-            [ReminderType.STARTING_NOW]: { 
-              title: '📍 Activity Starting', 
-              body: `It's time! "${activity.title}" is starting now. Don't forget to check in via GPS!` 
+            [ReminderType.STARTING_NOW]: {
+              title: '📍 Activity Starting',
+              body: `It's time! "${activity.title}" is starting now. Don't forget to check in via GPS!`,
             },
           };
 
           const message = reminderMessages[type as ReminderType];
 
-          await Promise.all(recipientIds.map(userId => 
-            notificationService.createNotification({
-              recipient_id: userId,
-              type: NotificationType.COORDINATION_UPDATE, // Using coordination type for high-visibility
-              title: message.title,
-              body: message.body,
-              activity_id: activityId
-            })
-          ));
+          await Promise.all(
+            recipientIds.map((userId) =>
+              notificationService.createNotification({
+                recipient_id: userId,
+                type: NotificationType.COORDINATION_UPDATE, // Using coordination type for high-visibility
+                title: message.title,
+                body: message.body,
+                activity_id: activityId,
+              }),
+            ),
+          );
 
-          logger.info(`Worker: Sent ${type} reminders for ${activityId} to ${recipientIds.length} users`);
+          logger.info(
+            `Worker: Sent ${type} reminders for ${activityId} to ${recipientIds.length} users`,
+          );
         }
       },
-      { connection: connection as any }
+      { connection: connection as any },
     );
 
     // Schedule auto-completion every 30 minutes
-    trustQueue.add('auto-complete-activities', {}, {
-      repeat: { every: 30 * 60 * 1000 },
-    }).catch(() => {}); // Catch silent failures
+    trustQueue
+      .add(
+        'auto-complete-activities',
+        {},
+        {
+          repeat: { every: 30 * 60 * 1000 },
+        },
+      )
+      .catch(() => {}); // Catch silent failures
 
     worker.on('completed', (job) => {
       logger.info(`Worker: Job ${job.id} completed`);
@@ -140,7 +155,9 @@ export const startTrustWorker = () => {
 
     worker.on('failed', (job, err) => {
       logger.error(`Worker: Job ${job?.id} failed with ${err.message}`);
-      Sentry.captureException(err, { extra: { jobId: job?.id, jobName: job?.name, jobData: job?.data } });
+      Sentry.captureException(err, {
+        extra: { jobId: job?.id, jobName: job?.name, jobData: job?.data },
+      });
     });
 
     worker.on('error', (err) => {

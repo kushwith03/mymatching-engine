@@ -4,17 +4,17 @@ import * as authController from './auth.controller.js';
 import * as oauthController from './oauth.controller.js';
 import * as verificationController from './verification.controller.js';
 import { authMiddleware, optionalAuth } from '../../middleware/auth.js';
-import { 
-  otpRequestLimiter, 
-  otpVerifyLimiter, 
-  identityVerificationHourlyLimiter, 
-  identityVerificationDailyLimiter 
+import {
+  otpRequestLimiter,
+  otpVerifyLimiter,
+  identityVerificationHourlyLimiter,
+  identityVerificationDailyLimiter,
 } from '../../middleware/rate-limit.js';
 
 const router = Router();
-const upload = multer({ 
+const upload = multer({
   storage: multer.memoryStorage(),
-  limits: { fileSize: 5 * 1024 * 1024 } // 5MB limit
+  limits: { fileSize: 5 * 1024 * 1024 }, // 5MB limit
 });
 
 router.post('/request-otp', otpRequestLimiter, authController.requestOTP);
@@ -29,12 +29,12 @@ router.get('/google/callback', oauthController.googleCallback);
 
 // Identity Verification Routes
 router.post(
-  '/verify-identity/aadhaar', 
-  authMiddleware, 
+  '/verify-identity/aadhaar',
+  authMiddleware,
   identityVerificationHourlyLimiter,
   identityVerificationDailyLimiter,
-  upload.single('zipFile'), 
-  verificationController.verifyAadhaar
+  upload.single('zipFile'),
+  verificationController.verifyAadhaar,
 );
 
 export default router;

@@ -9,8 +9,8 @@ export const redisClient = createClient({
       // Exponential backoff: 50ms, 100ms, 200ms... capped at 3000ms
       const delay = Math.min(retries * 50, 3000);
       return delay;
-    }
-  }
+    },
+  },
 });
 
 redisClient.on('error', (err) => {

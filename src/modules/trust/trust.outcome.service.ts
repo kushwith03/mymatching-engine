@@ -12,15 +12,17 @@ export const processActivityOutcomes = async (activityId: string) => {
     if (activity.status !== 'COMPLETED') return;
 
     // Get all approved participants
-    const participants = await trx('activity_participants')
-      .where({ activity_id: activityId, status: 'APPROVED' });
+    const participants = await trx('activity_participants').where({
+      activity_id: activityId,
+      status: 'APPROVED',
+    });
 
     for (const p of participants) {
       // Idempotency check: Skip if outcome already recorded
       const existingOutcome = await trx('attendance_outcomes')
         .where({ activity_id: activityId, user_id: p.user_id })
         .first();
-      
+
       if (existingOutcome) continue;
 
       // Check for attendance record
@@ -28,8 +30,10 @@ export const processActivityOutcomes = async (activityId: string) => {
         .where({ activity_id: activityId, user_id: p.user_id })
         .first();
 
-      const isPresent = attendance && (attendance.status === 'CHECKED_IN' || attendance.status === 'HOST_CONFIRMED');
-      
+      const isPresent =
+        attendance &&
+        (attendance.status === 'CHECKED_IN' || attendance.status === 'HOST_CONFIRMED');
+
       let outcome: AttendanceOutcome;
       let pointsDelta = 0;
       let eventType: TrustEventType | null = null;
@@ -42,7 +46,7 @@ export const processActivityOutcomes = async (activityId: string) => {
         outcome = AttendanceOutcome.NO_SHOW;
         pointsDelta = TRUST_CONFIG.POINTS[TrustEventType.NO_SHOW];
         eventType = TrustEventType.NO_SHOW;
-        
+
         // Create 24h restriction for no-show
         await restrictionService.createRestriction({
           user_id: p.user_id,
@@ -81,7 +85,11 @@ export const processActivityOutcomes = async (activityId: string) => {
 
     // Process Host bonus (Idempotency check: Skip if host already got bonus)
     const hostOutcome = await trx('attendance_outcomes')
-      .where({ activity_id: activityId, user_id: activity.host_id, outcome: AttendanceOutcome.ATTENDED })
+      .where({
+        activity_id: activityId,
+        user_id: activity.host_id,
+        outcome: AttendanceOutcome.ATTENDED,
+      })
       .first();
 
     if (!hostOutcome) {
@@ -93,7 +101,7 @@ export const processActivityOutcomes = async (activityId: string) => {
         metadata: { activity_id: activityId },
         trx,
       });
-      
+
       await trx('users').where({ id: activity.host_id }).increment('completed_activities_count', 1);
 
       // Record dummy outcome for host to prevent re-processing

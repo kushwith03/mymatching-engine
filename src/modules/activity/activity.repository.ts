@@ -4,20 +4,19 @@ import { config } from '../../config/index.js';
 
 export const create = async (data: any): Promise<Activity> => {
   const { latitude, longitude, ...rest } = data;
-  
+
   const [activity] = await db('activities')
     .insert({
       ...rest,
       location_point: db.raw(`ST_SetSRID(ST_MakePoint(?, ?), 4326)`, [longitude, latitude]),
     })
     .returning('*');
-    
+
   return activity;
 };
 
 export const findById = async (id: string, blurLocation = false): Promise<Activity | null> => {
-  const query = db('activities')
-    .leftJoin('users', 'activities.host_id', 'users.id');
+  const query = db('activities').leftJoin('users', 'activities.host_id', 'users.id');
 
   if (blurLocation) {
     const blurSecret = config.security.locationBlurSecret;
@@ -36,18 +35,23 @@ export const findById = async (id: string, blurLocation = false): Promise<Activi
       'activities.status',
       'activities.min_reliability_score',
       'activities.require_identity_tier',
+      'activities.is_urgent',
+      'activities.urgent_at',
       'activities.created_at',
       'activities.updated_at',
       'activities.deleted_at',
-      db.raw(`ST_AsText(ST_Project(
+      db.raw(
+        `ST_AsText(ST_Project(
         activities.location_point, 
         (get_byte(hmac(activities.id::text::bytea, ?::bytea, 'sha256'), 0) % 200), 
         radians(get_byte(hmac(activities.id::text::bytea, ?::bytea, 'sha256'), 1) * 360.0 / 255.0)
-      )) as location_blurred`, [blurSecret, blurSecret]),
+      )) as location_blurred`,
+        [blurSecret, blurSecret],
+      ),
       'users.display_name as host_display_name',
       'users.username as host_username',
       'users.reliability_score as host_reliability_score',
-      'users.completed_activities_count as host_completed_activities_count'
+      'users.completed_activities_count as host_completed_activities_count',
     );
   } else {
     query.select(
@@ -56,7 +60,7 @@ export const findById = async (id: string, blurLocation = false): Promise<Activi
       'users.display_name as host_display_name',
       'users.username as host_username',
       'users.reliability_score as host_reliability_score',
-      'users.completed_activities_count as host_completed_activities_count'
+      'users.completed_activities_count as host_completed_activities_count',
     );
   }
 
@@ -64,13 +68,17 @@ export const findById = async (id: string, blurLocation = false): Promise<Activi
     .where('activities.id', id)
     .whereNull('activities.deleted_at')
     .first();
-    
+
   return activity || null;
 };
 
-export const update = async (id: string, data: Partial<Activity>, hostId?: string): Promise<Activity | null> => {
+export const update = async (
+  id: string,
+  data: Partial<Activity>,
+  hostId?: string,
+): Promise<Activity | null> => {
   const query = db('activities').where({ id });
-  
+
   if (hostId) {
     query.andWhere({ host_id: hostId });
   }
@@ -82,7 +90,7 @@ export const update = async (id: string, data: Partial<Activity>, hostId?: strin
 export const softDelete = async (id: string, hostId?: string): Promise<number> => {
   const query = db('activities').where({ id });
   if (hostId) query.andWhere({ host_id: hostId });
-  
+
   return await query.update({ deleted_at: new Date() });
 };
 

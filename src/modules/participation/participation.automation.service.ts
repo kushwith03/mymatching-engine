@@ -24,24 +24,25 @@ export const processWaitlistPromotions = async (activityId: string) => {
 
     for (const p of nextOnWaitlist) {
       logger.info(`Waitlist: Automatically promoting user ${p.user_id} for activity ${activityId}`);
-      
-      await trx('activity_participants')
-        .where({ id: p.id })
-        .update({ 
-          status: 'APPROVED',
-          responded_at: new Date(),
-          updated_at: new Date()
-        });
+
+      await trx('activity_participants').where({ id: p.id }).update({
+        status: 'APPROVED',
+        responded_at: new Date(),
+        updated_at: new Date(),
+      });
 
       await attendanceService.createInitialRecord(activityId, p.user_id);
 
-      await notificationService.createNotification({
-        recipient_id: p.user_id,
-        activity_id: activity.id,
-        type: NotificationType.WAITLIST_PROMOTED,
-        title: 'You are IN!',
-        body: `A slot opened up! You've been promoted from the waitlist for "${activity.title}".`,
-      }, trx);
+      await notificationService.createNotification(
+        {
+          recipient_id: p.user_id,
+          activity_id: activity.id,
+          type: NotificationType.WAITLIST_PROMOTED,
+          title: 'You are IN!',
+          body: `A slot opened up! You've been promoted from the waitlist for "${activity.title}".`,
+        },
+        trx,
+      );
     }
 
     if (nextOnWaitlist.length > 0) {

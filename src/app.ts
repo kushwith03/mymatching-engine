@@ -15,10 +15,12 @@ const app = express();
 app.set('trust proxy', 1);
 
 app.use(helmet());
-app.use(cors({
-  origin: config.cors.origins,
-  credentials: true,
-}));
+app.use(
+  cors({
+    origin: config.cors.origins,
+    credentials: true,
+  }),
+);
 
 // Apply global rate limiting
 app.use(globalLimiter);

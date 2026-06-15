@@ -1,9 +1,14 @@
-import type { Knex } from "knex";
+import type { Knex } from 'knex';
 
 export async function up(knex: Knex): Promise<void> {
   await knex.schema.createTable('activity_messages', (table) => {
     table.uuid('id').primary().defaultTo(knex.raw('gen_random_uuid()'));
-    table.uuid('activity_id').notNullable().references('id').inTable('activities').onDelete('CASCADE');
+    table
+      .uuid('activity_id')
+      .notNullable()
+      .references('id')
+      .inTable('activities')
+      .onDelete('CASCADE');
     table.uuid('user_id').notNullable().references('id').inTable('users').onDelete('CASCADE');
     table.string('content', 500).notNullable();
     table.boolean('is_pinned').defaultTo(false);

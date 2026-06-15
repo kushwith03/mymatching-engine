@@ -26,10 +26,10 @@ interface SecurityLogPayload {
 
 export const logSecurityEvent = (payload: SecurityLogPayload) => {
   const logMessage = `[SECURITY_AUDIT] ${payload.event} | User: ${payload.userId || 'N/A'} | IP: ${payload.ip || 'N/A'} | Details: ${payload.reason || ''}`;
-  
+
   if (
-    payload.event === SecurityEvent.TOKEN_REUSE_DETECTED || 
-    payload.event === SecurityEvent.LOGIN_FAILURE || 
+    payload.event === SecurityEvent.TOKEN_REUSE_DETECTED ||
+    payload.event === SecurityEvent.LOGIN_FAILURE ||
     payload.event === SecurityEvent.OTP_VERIFICATION_FAILURE ||
     payload.event === SecurityEvent.ACTIVITY_CREATION_RATE_LIMIT_HIT ||
     payload.event === SecurityEvent.JOIN_REQUEST_RATE_LIMIT_HIT

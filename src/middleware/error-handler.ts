@@ -12,7 +12,7 @@ export const errorHandler = (
   logger.error(err);
 
   const statusCode = err.statusCode || StatusCodes.INTERNAL_SERVER_ERROR;
-  
+
   // Sanitize message in production to prevent leaking internals
   let message = err.message || 'Internal Server Error';
   if (config.nodeEnv === 'production' && statusCode >= 500) {
