@@ -36,7 +36,7 @@ const createStore = (prefix: string) => {
     return undefined;
   }
   return new RedisStore({
-    // @ts-ignore - Deliberate fail-open if Redis is not ready
+    // @ts-expect-error - Deliberate fail-open if Redis is not ready
     sendCommand: async (...args: string[]) => {
       if (!redisClient.isOpen) {
         return null;
