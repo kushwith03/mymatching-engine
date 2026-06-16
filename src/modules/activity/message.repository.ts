@@ -14,7 +14,7 @@ const buildFullMessageQuery = () => {
       'u.username',
       'u.profile_photo_url',
       'rcm.content as reply_to_content',
-      'ru.display_name as reply_to_display_name'
+      'ru.display_name as reply_to_display_name',
     );
 };
 
@@ -42,17 +42,13 @@ export const create = async (data: {
 }): Promise<ActivityMessage> => {
   const [message] = await db('chat_messages').insert(data).returning('*');
 
-  const fullMessage = await buildFullMessageQuery()
-    .where({ 'cm.id': message.id })
-    .first();
+  const fullMessage = await buildFullMessageQuery().where({ 'cm.id': message.id }).first();
 
   return fullMessage;
 };
 
 export const findById = async (id: string): Promise<ActivityMessage | null> => {
-  return await buildFullMessageQuery()
-    .where({ 'cm.id': id })
-    .first();
+  return await buildFullMessageQuery().where({ 'cm.id': id }).first();
 };
 
 export const listByRoom = async (roomId: string, limit = 50): Promise<ActivityMessage[]> => {
@@ -65,14 +61,11 @@ export const listByRoom = async (roomId: string, limit = 50): Promise<ActivityMe
 };
 
 export const update = async (id: string, content: string): Promise<ActivityMessage> => {
-  const [updated] = await db('chat_messages')
+  await db('chat_messages')
     .where({ id })
-    .update({ content, updated_at: new Date() })
-    .returning('*');
+    .update({ content, updated_at: new Date() });
 
-  const fullMessage = await buildFullMessageQuery()
-    .where({ 'cm.id': id })
-    .first();
+  const fullMessage = await buildFullMessageQuery().where({ 'cm.id': id }).first();
 
   return fullMessage;
 };
