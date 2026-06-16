@@ -62,6 +62,11 @@ export const startTrustWorker = () => {
           await activityService.processAutoCompletion();
         }
 
+        if (job.name === 'expire-ghosted-requests') {
+          logger.info('Worker: Running expire ghosted requests sweep');
+          await participationAutomationService.expireGhostedRequests();
+        }
+
         if (job.name === 'process-recurring-activities') {
           logger.info('Worker: Running recurring activities sweep');
           await activityRecurringService.processRecurringActivities();
@@ -148,6 +153,16 @@ export const startTrustWorker = () => {
     trustQueue
       .add(
         'auto-complete-activities',
+        {},
+        {
+          repeat: { every: 30 * 60 * 1000 },
+        },
+      )
+      .catch(() => {}); // Catch silent failures
+
+    trustQueue
+      .add(
+        'expire-ghosted-requests',
         {},
         {
           repeat: { every: 30 * 60 * 1000 },

@@ -133,6 +133,19 @@ export const processActivityOutcomes = async (activityId: string) => {
   });
 };
 
+export const handleHostGhosting = async (hostId: string, activityId: string, trx: any) => {
+  const pointsDelta = TRUST_CONFIG.POINTS[TrustEventType.HOST_GHOSTED];
+  
+  await trustService.logTrustEvent({
+    user_id: hostId,
+    event_type: TrustEventType.HOST_GHOSTED,
+    points_delta: pointsDelta,
+    reason: `Failed to respond to join request in time`,
+    metadata: { activity_id: activityId },
+    trx,
+  });
+};
+
 export const handleCancellation = async (activityId: string, userId: string, trx: any) => {
   const activity = await trx('activities').where({ id: activityId }).first();
   if (!activity) return;

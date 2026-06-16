@@ -126,14 +126,16 @@ export const transitionStatus = async (
     if (!activity) throw new Error('Activity not found');
 
     // Auth & Permission checks
-    if (activity.host_id !== actorId && p.user_id !== actorId) throw new Error('Unauthorized');
-    if (
-      ['APPROVED', 'REJECTED', 'WAITLISTED'].includes(newStatus) &&
-      activity.host_id !== actorId
-    ) {
-      throw new Error('Host only');
+    if (actorId !== 'SYSTEM') {
+      if (activity.host_id !== actorId && p.user_id !== actorId) throw new Error('Unauthorized');
+      if (
+        ['APPROVED', 'REJECTED', 'WAITLISTED'].includes(newStatus) &&
+        activity.host_id !== actorId
+      ) {
+        throw new Error('Host only');
+      }
+      if (newStatus === 'CANCELLED' && p.user_id !== actorId) throw new Error('Participant only');
     }
-    if (newStatus === 'CANCELLED' && p.user_id !== actorId) throw new Error('Participant only');
 
     const allowed = PARTICIPATION_VALID_TRANSITIONS[p.status as ParticipationStatus];
     if (!allowed.includes(newStatus)) throw new Error('Invalid transition');
@@ -235,6 +237,22 @@ export const transitionStatus = async (
             urgent_toggle_count: trx.raw('urgent_toggle_count + 1'),
           });
       }
+    }
+
+    if (newStatus === 'EXPIRED') {
+      await trustOutcomeService.handleHostGhosting(activity.host_id, activity.id, trx);
+      
+      await notificationService.createNotification(
+        {
+          recipient_id: p.user_id,
+          actor_id: activity.host_id,
+          activity_id: activity.id,
+          type: NotificationType.SYSTEM_ALERT,
+          title: 'Request Expired',
+          body: `Your request to join "${activity.title}" has expired as the host did not respond in time.`,
+        },
+        trx,
+      );
     }
 
     return updated;

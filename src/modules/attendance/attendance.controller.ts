@@ -15,6 +15,36 @@ export const checkIn = async (req: AuthRequest, res: Response, next: NextFunctio
   }
 };
 
+export const checkInPIN = async (req: AuthRequest, res: Response, next: NextFunction) => {
+  try {
+    const { pin } = req.body;
+    const activityId = req.params.id as string;
+    
+    if (!pin) {
+      return res.status(StatusCodes.BAD_REQUEST).json({ error: 'PIN is required' });
+    }
+
+    const record = await attendanceService.checkInPIN(activityId, req.user!.id, pin);
+    res.status(StatusCodes.OK).json({ attendance: record });
+  } catch (error: any) {
+    if (error.message === 'Invalid check-in PIN') {
+      import('../../utils/security.logger.js').then(({ logSecurityEvent, SecurityEvent }) => {
+        logSecurityEvent({
+          event: SecurityEvent.PIN_CHECK_IN_FAILURE,
+          userId: req.user!.id,
+          ip: req.ip,
+          reason: 'Invalid PIN entered for activity ' + req.params.id,
+        });
+      });
+      return res.status(StatusCodes.BAD_REQUEST).json({ error: error.message });
+    }
+    if (error.message.includes('not active') || error.message.includes('approved')) {
+      return res.status(StatusCodes.BAD_REQUEST).json({ error: error.message });
+    }
+    next(error);
+  }
+};
+
 export const getMyStatus = async (req: AuthRequest, res: Response, next: NextFunction) => {
   try {
     const record = await attendanceService.getByActivityAndUser(

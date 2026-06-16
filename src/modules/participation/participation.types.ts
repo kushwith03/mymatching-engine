@@ -1,4 +1,4 @@
-export type ParticipationStatus = 'PENDING' | 'APPROVED' | 'REJECTED' | 'WAITLISTED' | 'CANCELLED';
+export type ParticipationStatus = 'PENDING' | 'APPROVED' | 'REJECTED' | 'WAITLISTED' | 'CANCELLED' | 'EXPIRED';
 
 export interface Participation {
   id: string;
@@ -13,9 +13,10 @@ export interface Participation {
 }
 
 export const PARTICIPATION_VALID_TRANSITIONS: Record<ParticipationStatus, ParticipationStatus[]> = {
-  PENDING: ['APPROVED', 'REJECTED', 'WAITLISTED', 'CANCELLED'],
+  PENDING: ['APPROVED', 'REJECTED', 'WAITLISTED', 'CANCELLED', 'EXPIRED'],
   APPROVED: ['WAITLISTED', 'CANCELLED'],
-  WAITLISTED: ['APPROVED', 'REJECTED', 'CANCELLED'],
+  WAITLISTED: ['APPROVED', 'REJECTED', 'CANCELLED', 'EXPIRED'],
   REJECTED: ['PENDING'], // Re-requesting?
   CANCELLED: ['PENDING'],
+  EXPIRED: [],
 };

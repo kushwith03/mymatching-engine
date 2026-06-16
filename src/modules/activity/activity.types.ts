@@ -28,6 +28,7 @@ export interface Activity extends Record<string, any> {
   group_id: string | null;
   min_trust_score: number | null;
   recurrence_pattern: string | null;
+  check_in_pin: string | null;
   created_at: Date;
   updated_at: Date;
   deleted_at: Date | null;

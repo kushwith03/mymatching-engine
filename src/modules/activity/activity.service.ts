@@ -8,6 +8,7 @@ import * as notificationService from '../notification/notification.service.js';
 import { NotificationType } from '../notification/notification.types.js';
 import { Activity, ActivityStatus } from './activity.types.js';
 import db from '../../database/knex.js';
+import crypto from 'crypto';
 
 export interface CreateActivityDTO {
   host_id: string;
@@ -34,9 +35,12 @@ export const create = async (data: CreateActivityDTO): Promise<Activity> => {
     throw new Error('GOV_ID_REQUIRED_TO_HOST');
   }
 
+  const check_in_pin = crypto.randomInt(100000, 999999).toString();
+
   const activity = await activityRepository.create({
     ...data,
     status: 'OPEN',
+    check_in_pin,
   });
 
   // Ensure chat room exists and host is a member

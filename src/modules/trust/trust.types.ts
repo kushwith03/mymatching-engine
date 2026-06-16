@@ -10,6 +10,7 @@ export enum TrustEventType {
   CHAT_ABUSE = 'CHAT_ABUSE',
   CHAT_REPORTED = 'CHAT_REPORTED',
   CHAT_MODERATED = 'CHAT_MODERATED',
+  HOST_GHOSTED = 'HOST_GHOSTED',
 }
 
 export enum TrustTier {
@@ -55,6 +56,7 @@ export const TRUST_CONFIG = {
     [TrustEventType.CHAT_ABUSE]: -2.0,
     [TrustEventType.CHAT_REPORTED]: 0.0,
     [TrustEventType.CHAT_MODERATED]: -0.5,
+    [TrustEventType.HOST_GHOSTED]: -0.2,
   },
   CANCELLATION_THRESHOLD_HOURS: 2, // 2 hours before start
   NO_SHOW_BAN_DURATION_HOURS: 24, // 24 hours

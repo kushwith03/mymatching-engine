@@ -162,3 +162,15 @@ export const joinRequestLimiter = rateLimit({
   validate: false,
   keyGenerator: (req: AuthRequest) => req.user?.id || req.ip || 'unknown',
 });
+
+/**
+ * PIN Check-In Limiter: 5 attempts per 15 minutes per user
+ */
+export const pinCheckInLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  max: 5,
+  store: createStore('pin-chk'),
+  handler: createHandlerWithLog(SecurityEvent.PIN_CHECK_IN_RATE_LIMIT_HIT),
+  validate: false,
+  keyGenerator: (req: AuthRequest) => req.user?.id || req.ip || 'unknown',
+});

@@ -109,6 +109,51 @@ export const hostConfirm = async (
   return updated;
 };
 
+export const checkInPIN = async (
+  activityId: string,
+  userId: string,
+  pin: string,
+): Promise<Attendance> => {
+  const activity = await activityService.findById(activityId);
+  if (!activity) throw new Error('Activity not found');
+
+  if (activity.status === 'COMPLETED' || activity.status === 'CANCELLED') {
+    throw new Error('Activity is no longer active for check-in');
+  }
+
+  const participation = await participationService.findByActivityAndUser(activityId, userId);
+  if (!participation || participation.status !== 'APPROVED') {
+    throw new Error('Only approved participants can check in');
+  }
+
+  if (!activity.check_in_pin || activity.check_in_pin !== pin) {
+    throw new Error('Invalid check-in PIN');
+  }
+
+  const [record] = await db('attendance')
+    .insert({
+      activity_id: activityId,
+      user_id: userId,
+      status: AttendanceStatus.CHECKED_IN,
+      check_in_method: CheckInMethod.HOST_OVERRIDE,
+      host_verified: true,
+      host_override_reason: 'PIN_VERIFIED',
+      verified_at: new Date(),
+    })
+    .onConflict(['activity_id', 'user_id'])
+    .merge({
+      status: AttendanceStatus.CHECKED_IN,
+      check_in_method: CheckInMethod.HOST_OVERRIDE,
+      host_verified: true,
+      host_override_reason: 'PIN_VERIFIED',
+      verified_at: new Date(),
+      updated_at: new Date(),
+    })
+    .returning('*');
+
+  return record;
+};
+
 export const createInitialRecord = async (activityId: string, userId: string): Promise<void> => {
   await db('attendance')
     .insert({

@@ -10,6 +10,7 @@ export enum NotificationType {
   COORDINATION_UPDATE = 'COORDINATION_UPDATE',
   FRIEND_REQUEST = 'FRIEND_REQUEST',
   FRIEND_ACCEPTED = 'FRIEND_ACCEPTED',
+  SYSTEM_ALERT = 'SYSTEM_ALERT',
 }
 
 export interface Notification {

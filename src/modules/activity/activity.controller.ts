@@ -55,6 +55,11 @@ export const getActivity = async (req: AuthRequest, res: Response, next: NextFun
         activity = exactActivity;
       }
     }
+    
+    // Enforce host visibility only for PIN
+    if (req.user?.id !== activity?.host_id && activity) {
+      activity.check_in_pin = null;
+    }
 
     // --- ANALYTICS (Requirement 7) ---
     if (activity.is_urgent) {

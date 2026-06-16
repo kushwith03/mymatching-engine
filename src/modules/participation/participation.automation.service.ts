@@ -50,3 +50,24 @@ export const processWaitlistPromotions = async (activityId: string) => {
     }
   });
 };
+
+export const expireGhostedRequests = async () => {
+  const { transitionStatus } = await import('./participation.service.js');
+  
+  // Find all PENDING requests older than 24 hours
+  const twentyFourHoursAgo = new Date(Date.now() - 24 * 60 * 60 * 1000);
+  
+  const ghostedRequests = await db('activity_participants')
+    .where({ status: 'PENDING' })
+    .where('created_at', '<', twentyFourHoursAgo)
+    .select('id');
+
+  for (const req of ghostedRequests) {
+    try {
+      logger.info(`Auto-expiring ghosted join request ${req.id}`);
+      await transitionStatus(req.id, 'EXPIRED', 'SYSTEM');
+    } catch (e) {
+      logger.error(`Failed to expire join request ${req.id}:`, e);
+    }
+  }
+};
