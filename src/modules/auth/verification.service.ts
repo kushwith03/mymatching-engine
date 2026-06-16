@@ -162,6 +162,12 @@ export const processAadhaarZip = async (userId: string, zipBuffer: Buffer, share
       verified_at: new Date(),
     });
 
+    // Enforce Legal Name as Single Source of Truth for display
+    await trx('users').where({ id: userId }).update({
+      display_name: name,
+      updated_at: new Date(),
+    });
+
     // Bump user to Tier 2
     await trustTierService.recalculateIdentityTier(userId, trx);
 

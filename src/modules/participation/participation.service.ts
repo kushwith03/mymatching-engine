@@ -14,6 +14,7 @@ import { trustQueue } from '../../workers/trust.worker.js';
 import * as notificationService from '../notification/notification.service.js';
 import { NotificationType } from '../notification/notification.types.js';
 import * as activityAnalyticsService from '../activity/activity.analytics.service.js';
+import * as messageRepository from '../activity/message.repository.js';
 
 export interface JoinRequestDTO {
   activity_id: string;
@@ -156,6 +157,13 @@ export const transitionStatus = async (
     if (newStatus === 'APPROVED') {
       await attendanceService.createInitialRecord(activity.id, p.user_id);
 
+      // --- CHAT MEMBERSHIP ---
+      const roomId = await messageRepository.getOrCreateRoom('ACTIVITY', activity.id);
+      await trx('chat_members')
+        .insert({ room_id: roomId, user_id: p.user_id })
+        .onConflict(['room_id', 'user_id'])
+        .ignore();
+
       // --- ANALYTICS ---
       await activityAnalyticsService.trackUrgentEvent(
         activity.id,
@@ -177,6 +185,12 @@ export const transitionStatus = async (
     }
 
     if (newStatus === 'REJECTED') {
+      // --- REVOKE CHAT MEMBERSHIP ---
+      const room = await trx('chat_rooms').where({ type: 'ACTIVITY', reference_id: activity.id }).first();
+      if (room) {
+        await trx('chat_members').where({ room_id: room.id, user_id: p.user_id }).del();
+      }
+
       await notificationService.createNotification(
         {
           recipient_id: p.user_id,
@@ -191,6 +205,12 @@ export const transitionStatus = async (
     }
 
     if (newStatus === 'CANCELLED') {
+      // --- REVOKE CHAT MEMBERSHIP ---
+      const room = await trx('chat_rooms').where({ type: 'ACTIVITY', reference_id: activity.id }).first();
+      if (room) {
+        await trx('chat_members').where({ room_id: room.id, user_id: p.user_id }).del();
+      }
+
       await trustOutcomeService.handleCancellation(activity.id, p.user_id, trx);
       // Trigger waitlist promotion when a slot opens
       await trustQueue.add('process-waitlist-promotions', { activityId: activity.id });

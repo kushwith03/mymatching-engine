@@ -73,6 +73,7 @@ export interface TrustHistoryEntry {
 }
 
 export interface UserTrustProfile {
+  id: string;
   reliability_score: number;
   tier: TrustTier;
   completed_activities_count: number;

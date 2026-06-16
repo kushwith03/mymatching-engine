@@ -33,13 +33,17 @@ export const recalculateIdentityTier = async (userId: string, trx?: any): Promis
   const connection = trx || db;
 
   // Fetch all verification factors at once
-  const [govVerified, phoneIdentity, googleIdentity] = await Promise.all([
+  const [user, govVerified, googleIdentity] = await Promise.all([
+    connection('users').where({ id: userId }).first(),
     connection('user_verifications')
       .where({ user_id: userId, type: 'IDENTITY_GOV', status: 'VERIFIED' })
       .first(),
-    connection('user_identities').where({ user_id: userId, provider: 'OTP' }).first(),
     connection('user_identities').where({ user_id: userId, provider: 'GOOGLE' }).first(),
   ]);
+
+  if (!user) return IdentityTier.GOOGLE_VERIFIED;
+
+  const phoneIdentity = user.phone_number !== null && user.phone_number !== undefined;
 
   let targetTier = IdentityTier.GOOGLE_VERIFIED;
 

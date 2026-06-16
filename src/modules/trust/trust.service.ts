@@ -53,6 +53,7 @@ export const getTrustProfile = async (
   }
 
   return {
+    id: user.id,
     reliability_score: score,
     tier: calculateTier(score, activitiesCount),
     completed_activities_count: activitiesCount,

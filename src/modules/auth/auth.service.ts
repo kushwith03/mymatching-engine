@@ -23,9 +23,12 @@ export const resolveOTPUser = async (
         throw new Error('PHONE_COLLISION');
       }
 
-      if (!existingIdentity) {
-        await userService.linkIdentity(currentUserId, 'OTP', phone, null, trx);
-      }
+      // Safely handle phone changes by removing old OTP records for this user
+      await trx('user_identities')
+        .where({ user_id: currentUserId, provider: 'OTP' })
+        .del();
+
+      await userService.linkIdentity(currentUserId, 'OTP', phone, null, trx);
 
       await userService.update(currentUserId, { phone_number: phone }, trx);
       await trustTierService.recalculateIdentityTier(currentUserId, trx);

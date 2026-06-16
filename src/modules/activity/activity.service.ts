@@ -3,6 +3,7 @@ import * as activityQueryService from './activity.query.service.js';
 import * as activityStateService from './activity.state.service.js';
 import * as activityAutomationService from './activity.automation.service.js';
 import * as activityReminderService from './activity.reminder.service.js';
+import * as messageRepository from './message.repository.js';
 import * as notificationService from '../notification/notification.service.js';
 import { NotificationType } from '../notification/notification.types.js';
 import { Activity, ActivityStatus } from './activity.types.js';
@@ -37,6 +38,13 @@ export const create = async (data: CreateActivityDTO): Promise<Activity> => {
     ...data,
     status: 'OPEN',
   });
+
+  // Ensure chat room exists and host is a member
+  const roomId = await messageRepository.getOrCreateRoom('ACTIVITY', activity.id);
+  await db('chat_members')
+    .insert({ room_id: roomId, user_id: activity.host_id })
+    .onConflict(['room_id', 'user_id'])
+    .ignore();
 
   // Proactive: Schedule reminders for the first time
   await activityReminderService.scheduleActivityReminders(activity.id, new Date(data.start_time));
