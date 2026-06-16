@@ -36,7 +36,7 @@ class DemandController {
     try {
       // In a real app, verify admin role here
       // if ((req as any).user?.role !== 'ADMIN') throw new Error('Unauthorized');
-      
+
       const signals = await demandService.getDemandSignals();
       res.status(StatusCodes.OK).json(signals);
     } catch (error) {

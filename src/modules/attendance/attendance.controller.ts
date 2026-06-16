@@ -19,7 +19,7 @@ export const checkInPIN = async (req: AuthRequest, res: Response, next: NextFunc
   try {
     const { pin } = req.body;
     const activityId = req.params.id as string;
-    
+
     if (!pin) {
       return res.status(StatusCodes.BAD_REQUEST).json({ error: 'PIN is required' });
     }

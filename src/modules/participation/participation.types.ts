@@ -1,4 +1,11 @@
-export type ParticipationStatus = 'PENDING' | 'APPROVED' | 'REJECTED' | 'WAITLISTED' | 'CANCELLED' | 'EXPIRED' | 'PROMOTION_PENDING';
+export type ParticipationStatus =
+  | 'PENDING'
+  | 'APPROVED'
+  | 'REJECTED'
+  | 'WAITLISTED'
+  | 'CANCELLED'
+  | 'EXPIRED'
+  | 'PROMOTION_PENDING';
 
 export interface Participation {
   id: string;
@@ -17,7 +24,7 @@ export const PARTICIPATION_VALID_TRANSITIONS: Record<ParticipationStatus, Partic
   APPROVED: ['WAITLISTED', 'CANCELLED'],
   WAITLISTED: ['APPROVED', 'REJECTED', 'CANCELLED', 'EXPIRED', 'PROMOTION_PENDING'],
   PROMOTION_PENDING: ['APPROVED', 'EXPIRED', 'CANCELLED'], // They can approve (accept), expire (miss window), or cancel (decline)
-  REJECTED: ['PENDING'], 
+  REJECTED: ['PENDING'],
   CANCELLED: ['PENDING'],
   EXPIRED: [],
 };

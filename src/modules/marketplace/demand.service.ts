@@ -38,13 +38,13 @@ class DemandService {
         lat: params.lat,
         lng: params.lng,
         radiusKm: params.radiusKm,
-      }
+      },
     );
   }
 
   async getDemandSignals() {
     const volume = await db('demand_signals').count('* as count').first();
-    
+
     const topCategories = await db('demand_signals')
       .select('category')
       .count('* as count')
@@ -60,7 +60,7 @@ class DemandService {
     return {
       volume: volume?.count || 0,
       topCategories,
-      recentSignals
+      recentSignals,
     };
   }
 }

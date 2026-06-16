@@ -19,12 +19,14 @@ export const createRecap = async (req: AuthRequest, res: Response) => {
       return res.status(400).json({ error: 'Activity must be completed to post a recap' });
     }
 
-    const [recap] = await db('activity_recaps').insert({
-      activity_id: activityId,
-      host_id: currentUserId,
-      caption,
-      image_url,
-    }).returning('*');
+    const [recap] = await db('activity_recaps')
+      .insert({
+        activity_id: activityId,
+        host_id: currentUserId,
+        caption,
+        image_url,
+      })
+      .returning('*');
 
     res.status(201).json({ recap });
   } catch (error: any) {

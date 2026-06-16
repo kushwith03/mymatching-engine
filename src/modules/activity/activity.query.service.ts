@@ -106,7 +106,9 @@ export const listMarketplace = async (filters: ActivityFilters) => {
 
   if (filters.starting_soon) {
     const next24h = new Date(Date.now() + 24 * 60 * 60 * 1000);
-    query = query.where('activities.start_time', '<=', next24h).where('activities.start_time', '>', new Date());
+    query = query
+      .where('activities.start_time', '<=', next24h)
+      .where('activities.start_time', '>', new Date());
   }
 
   if (filters.beginner_friendly) {

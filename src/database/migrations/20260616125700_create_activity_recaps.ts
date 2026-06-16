@@ -3,7 +3,12 @@ import type { Knex } from 'knex';
 export async function up(knex: Knex): Promise<void> {
   await knex.schema.createTable('activity_recaps', (table) => {
     table.uuid('id').primary().defaultTo(knex.raw('gen_random_uuid()'));
-    table.uuid('activity_id').notNullable().references('id').inTable('activities').onDelete('CASCADE');
+    table
+      .uuid('activity_id')
+      .notNullable()
+      .references('id')
+      .inTable('activities')
+      .onDelete('CASCADE');
     table.uuid('host_id').notNullable().references('id').inTable('users').onDelete('CASCADE');
     table.string('image_url');
     table.text('caption').notNullable();
@@ -13,7 +18,12 @@ export async function up(knex: Knex): Promise<void> {
 
   await knex.schema.createTable('recap_reactions', (table) => {
     table.uuid('id').primary().defaultTo(knex.raw('gen_random_uuid()'));
-    table.uuid('recap_id').notNullable().references('id').inTable('activity_recaps').onDelete('CASCADE');
+    table
+      .uuid('recap_id')
+      .notNullable()
+      .references('id')
+      .inTable('activity_recaps')
+      .onDelete('CASCADE');
     table.uuid('user_id').notNullable().references('id').inTable('users').onDelete('CASCADE');
     table.timestamp('created_at').defaultTo(knex.fn.now());
 

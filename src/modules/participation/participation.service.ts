@@ -93,7 +93,7 @@ export const createJoinRequest = async (data: JoinRequestDTO): Promise<Participa
       await trx('chat_members')
         .insert([
           { room_id: roomId, user_id: data.user_id },
-          { room_id: roomId, user_id: activity.host_id }
+          { room_id: roomId, user_id: activity.host_id },
         ])
         .onConflict(['room_id', 'user_id'])
         .ignore();
@@ -204,7 +204,9 @@ export const transitionStatus = async (
 
     if (newStatus === 'REJECTED') {
       // --- REVOKE CHAT MEMBERSHIP ---
-      const room = await trx('chat_rooms').where({ type: 'ACTIVITY', reference_id: activity.id }).first();
+      const room = await trx('chat_rooms')
+        .where({ type: 'ACTIVITY', reference_id: activity.id })
+        .first();
       if (room) {
         await trx('chat_members').where({ room_id: room.id, user_id: p.user_id }).del();
       }
@@ -224,7 +226,9 @@ export const transitionStatus = async (
 
     if (newStatus === 'CANCELLED') {
       // --- REVOKE CHAT MEMBERSHIP ---
-      const room = await trx('chat_rooms').where({ type: 'ACTIVITY', reference_id: activity.id }).first();
+      const room = await trx('chat_rooms')
+        .where({ type: 'ACTIVITY', reference_id: activity.id })
+        .first();
       if (room) {
         await trx('chat_members').where({ room_id: room.id, user_id: p.user_id }).del();
       }
@@ -270,7 +274,7 @@ export const transitionStatus = async (
         // Trigger waitlist promotion for the next person
         await trustQueue.add('process-waitlist-promotions', { activityId: activity.id });
       }
-      
+
       await notificationService.createNotification(
         {
           recipient_id: p.user_id,
@@ -278,9 +282,10 @@ export const transitionStatus = async (
           activity_id: activity.id,
           type: NotificationType.SYSTEM_ALERT,
           title: p.status === 'PROMOTION_PENDING' ? 'Waitlist Offer Expired' : 'Request Expired',
-          body: p.status === 'PROMOTION_PENDING' 
-            ? `Your 15-minute window to accept the waitlist promotion for "${activity.title}" has expired.`
-            : `Your request to join "${activity.title}" has expired as the host did not respond in time.`,
+          body:
+            p.status === 'PROMOTION_PENDING'
+              ? `Your 15-minute window to accept the waitlist promotion for "${activity.title}" has expired.`
+              : `Your request to join "${activity.title}" has expired as the host did not respond in time.`,
         },
         trx,
       );
@@ -288,7 +293,9 @@ export const transitionStatus = async (
 
     if (['APPROVED', 'REJECTED', 'CANCELLED', 'EXPIRED'].includes(newStatus)) {
       // --- VETTING CHAT CLEANUP ---
-      const vettingRoom = await trx('chat_rooms').where({ type: 'VETTING', reference_id: p.id }).first();
+      const vettingRoom = await trx('chat_rooms')
+        .where({ type: 'VETTING', reference_id: p.id })
+        .first();
       if (vettingRoom) {
         await trx('chat_rooms').where({ id: vettingRoom.id }).del();
       }

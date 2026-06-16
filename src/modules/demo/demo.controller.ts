@@ -10,7 +10,7 @@ export const generateDemoData = async (req: Request, res: Response, next: NextFu
     if (!authUser || !authUser.id) {
       return res.status(StatusCodes.UNAUTHORIZED).json({ error: 'Not authenticated' });
     }
-    
+
     const dbUser = await userService.findById(authUser.id);
     if (!dbUser || dbUser.username !== 'kushwith_03') {
       logger.warn(`Unauthorized demo data generation attempt by user id: ${authUser.id}`);
@@ -30,7 +30,7 @@ export const removeDemoData = async (req: Request, res: Response, next: NextFunc
     if (!authUser || !authUser.id) {
       return res.status(StatusCodes.UNAUTHORIZED).json({ error: 'Not authenticated' });
     }
-    
+
     const dbUser = await userService.findById(authUser.id);
     if (!dbUser || dbUser.username !== 'kushwith_03') {
       logger.warn(`Unauthorized demo data removal attempt by user id: ${authUser.id}`);

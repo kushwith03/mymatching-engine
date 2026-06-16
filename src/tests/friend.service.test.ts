@@ -1,4 +1,5 @@
 import { jest } from '@jest/globals';
+import { redisClient } from '../database/redis.js';
 import {
   sendFriendRequest,
   acceptFriendRequest,
@@ -49,6 +50,9 @@ describe('Friend Service', () => {
     await db('friendships').del();
     await db('users').del();
     await db.destroy();
+    try {
+      await redisClient.disconnect();
+    } catch (err) {}
   });
 
   afterEach(async () => {

@@ -114,17 +114,25 @@ export const getVettingChat = async (req: AuthRequest, res: Response, next: Next
   try {
     const participationId = req.params.id as string;
     const db = (await import('../../database/knex.js')).default;
-    
+
     // Find the Vetting room for this participation
-    const room = await db('chat_rooms').where({ type: 'VETTING', reference_id: participationId }).first();
+    const room = await db('chat_rooms')
+      .where({ type: 'VETTING', reference_id: participationId })
+      .first();
     if (!room) {
-      return res.status(StatusCodes.NOT_FOUND).json({ error: 'Vetting chat not found or has expired' });
+      return res
+        .status(StatusCodes.NOT_FOUND)
+        .json({ error: 'Vetting chat not found or has expired' });
     }
 
     // Verify membership
-    const member = await db('chat_members').where({ room_id: room.id, user_id: req.user!.id }).first();
+    const member = await db('chat_members')
+      .where({ room_id: room.id, user_id: req.user!.id })
+      .first();
     if (!member) {
-      return res.status(StatusCodes.FORBIDDEN).json({ error: 'You are not a member of this vetting chat' });
+      return res
+        .status(StatusCodes.FORBIDDEN)
+        .json({ error: 'You are not a member of this vetting chat' });
     }
 
     res.status(StatusCodes.OK).json({ room_id: room.id });

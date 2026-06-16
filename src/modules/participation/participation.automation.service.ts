@@ -23,7 +23,9 @@ export const processWaitlistPromotions = async (activityId: string) => {
       .limit(availableSlots);
 
     for (const p of nextOnWaitlist) {
-      logger.info(`Waitlist: Automatically promoting user ${p.user_id} for activity ${activityId} to PROMOTION_PENDING`);
+      logger.info(
+        `Waitlist: Automatically promoting user ${p.user_id} for activity ${activityId} to PROMOTION_PENDING`,
+      );
 
       await trx('activity_participants').where({ id: p.id }).update({
         status: 'PROMOTION_PENDING',
@@ -50,10 +52,10 @@ export const processWaitlistPromotions = async (activityId: string) => {
 
 export const expireGhostedRequests = async () => {
   const { transitionStatus } = await import('./participation.service.js');
-  
+
   // Find all PENDING requests older than 24 hours
   const twentyFourHoursAgo = new Date(Date.now() - 24 * 60 * 60 * 1000);
-  
+
   const ghostedRequests = await db('activity_participants')
     .where({ status: 'PENDING' })
     .where('created_at', '<', twentyFourHoursAgo)

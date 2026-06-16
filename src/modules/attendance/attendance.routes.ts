@@ -10,7 +10,12 @@ activityAttendanceRoutes.post('/check-in', authMiddleware, attendanceController.
 
 // We need to import the pin check-in rate limiter
 import { pinCheckInLimiter } from '../../middleware/rate-limit.js';
-activityAttendanceRoutes.post('/check-in/pin', authMiddleware, pinCheckInLimiter, attendanceController.checkInPIN);
+activityAttendanceRoutes.post(
+  '/check-in/pin',
+  authMiddleware,
+  pinCheckInLimiter,
+  attendanceController.checkInPIN,
+);
 
 activityAttendanceRoutes.get('/my-status', authMiddleware, attendanceController.getMyStatus);
 activityAttendanceRoutes.get('/', authMiddleware, attendanceController.listActivityAttendance);

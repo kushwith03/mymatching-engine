@@ -24,9 +24,7 @@ export const resolveOTPUser = async (
       }
 
       // Safely handle phone changes by removing old OTP records for this user
-      await trx('user_identities')
-        .where({ user_id: currentUserId, provider: 'OTP' })
-        .del();
+      await trx('user_identities').where({ user_id: currentUserId, provider: 'OTP' }).del();
 
       await userService.linkIdentity(currentUserId, 'OTP', phone, null, trx);
 
