@@ -71,7 +71,7 @@ jobs:
       run: npm run build
 
     - name: Run Migrations
-      run: npm run migrate:latest
+      run: npx knex migrate:latest --knexfile dist/database/knexfile.js
       
     - name: Run Tests
       run: npm test
