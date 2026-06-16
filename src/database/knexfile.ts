@@ -24,6 +24,15 @@ const config: { [key: string]: Knex.Config } = {
       directory: './migrations',
     },
   },
+
+  test: {
+    client: 'postgresql',
+    connection: process.env.DB_URL || 'postgres://postgres:password@localhost:5432/mymatching_test',
+    migrations: {
+      tableName: 'knex_migrations',
+      directory: './migrations',
+    },
+  },
 };
 
 export default config;
