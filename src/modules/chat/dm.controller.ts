@@ -2,7 +2,6 @@ import { Response } from 'express';
 import { AuthRequest } from '../../middleware/auth.js';
 import * as dmService from './dm.service.js';
 import * as messageRepository from '../activity/message.repository.js';
-import { io } from '../../server.js';
 
 export const getOrCreateDm = async (req: AuthRequest, res: Response) => {
   try {
@@ -69,6 +68,7 @@ export const postDmMessage = async (req: AuthRequest, res: Response) => {
     });
 
     // Broadcast using Socket.io
+    const { io } = await import('../../server.js');
     io.to(`room_${roomId}`).emit('new_message', message);
 
     res.status(201).json(message);

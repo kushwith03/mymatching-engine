@@ -249,14 +249,17 @@ export const transitionStatus = async (
         (new Date(activity.start_time).getTime() - Date.now()) / (1000 * 60 * 60);
 
       if (waitlistCount === 0 && hoursUntilStart > 0 && hoursUntilStart <= 4) {
-        await trx('activities')
-          .where({ id: activity.id })
-          .update({
-            is_urgent: true,
-            urgent_at: new Date(),
-            last_urgent_at: new Date(),
-            urgent_toggle_count: trx.raw('urgent_toggle_count + 1'),
-          });
+        const twelveHoursAgo = new Date(Date.now() - 12 * 60 * 60 * 1000);
+        if (!activity.last_urgent_at || new Date(activity.last_urgent_at) < twelveHoursAgo) {
+          await trx('activities')
+            .where({ id: activity.id })
+            .update({
+              is_urgent: true,
+              urgent_at: new Date(),
+              last_urgent_at: new Date(),
+              urgent_toggle_count: trx.raw('urgent_toggle_count + 1'),
+            });
+        }
       }
     }
 
