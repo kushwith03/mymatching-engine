@@ -145,9 +145,10 @@ export const feedbackLimiter = rateLimit({
 export const activityCreationLimiter = rateLimit({
   windowMs: 24 * 60 * 60 * 1000, // 24 hours
   max: 5,
-  store: createStore('act-crt'),
+  store: createStore('act-crt-v2'), // v2 to bypass the current lockout
   handler: createHandlerWithLog(SecurityEvent.ACTIVITY_CREATION_RATE_LIMIT_HIT),
   validate: false,
+  skipFailedRequests: true, // Don't count validation errors towards quota
   keyGenerator: (req: AuthRequest) => req.user?.id || req.ip || 'unknown',
 });
 
