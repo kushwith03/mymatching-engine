@@ -16,11 +16,12 @@ export const listMessages = async (req: AuthRequest, res: Response, next: NextFu
 
 export const postMessage = async (req: AuthRequest, res: Response, next: NextFunction) => {
   try {
-    const { content } = postMessageSchema.parse(req.body);
+    const { content, reply_to_id } = postMessageSchema.parse(req.body);
     const message = await messageService.postMessage(
       req.params.id as string,
       req.user!.id,
       content,
+      reply_to_id,
     );
     res.status(StatusCodes.CREATED).json({ message });
   } catch (error) {

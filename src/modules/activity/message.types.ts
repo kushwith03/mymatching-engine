@@ -4,6 +4,7 @@ export interface ActivityMessage {
   user_id: string;
   content: string;
   is_pinned: boolean;
+  reply_to_id: string | null;
   created_at: Date;
   updated_at: Date;
   deleted_at: Date | null;
@@ -11,10 +12,13 @@ export interface ActivityMessage {
   display_name?: string;
   username?: string;
   profile_photo_url?: string | null;
+  reply_to_content?: string | null;
+  reply_to_display_name?: string | null;
 }
 
 export interface CreateMessageDTO {
-  activity_id: string;
+  room_id: string;
   user_id: string;
   content: string;
+  reply_to_id?: string | null;
 }

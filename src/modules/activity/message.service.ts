@@ -32,6 +32,7 @@ export const postMessage = async (
   activityId: string,
   userId: string,
   content: string,
+  replyToId?: string | null,
 ): Promise<ActivityMessage> => {
   if (content.length < 3 || content.length > 500) {
     throw new Error('Message must be between 3 and 500 characters.');
@@ -60,6 +61,7 @@ export const postMessage = async (
     room_id: room,
     user_id: userId,
     content: content.trim(),
+    reply_to_id: replyToId,
   });
 
   // Notifications

@@ -71,5 +71,6 @@ export const toggleUrgencySchema = z
 export const postMessageSchema = z
   .object({
     content: z.string().min(3).max(500),
+    reply_to_id: z.string().uuid().optional().nullable(),
   })
   .strict();

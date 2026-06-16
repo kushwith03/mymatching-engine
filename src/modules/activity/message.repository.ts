@@ -1,6 +1,23 @@
 import db from '../../database/knex.js';
 import { ActivityMessage } from './message.types.js';
 
+const buildFullMessageQuery = () => {
+  return db('chat_messages as cm')
+    .join('chat_rooms as cr', 'cm.room_id', 'cr.id')
+    .join('users as u', 'cm.user_id', 'u.id')
+    .leftJoin('chat_messages as rcm', 'cm.reply_to_id', 'rcm.id')
+    .leftJoin('users as ru', 'rcm.user_id', 'ru.id')
+    .select(
+      'cm.*',
+      'cr.reference_id as activity_id',
+      'u.display_name',
+      'u.username',
+      'u.profile_photo_url',
+      'rcm.content as reply_to_content',
+      'ru.display_name as reply_to_display_name'
+    );
+};
+
 export const getOrCreateRoom = async (
   type: 'ACTIVITY' | 'GROUP' | 'CLUB' | 'DM' | 'VETTING',
   referenceId: string,
@@ -21,48 +38,29 @@ export const create = async (data: {
   room_id: string;
   user_id: string;
   content: string;
+  reply_to_id?: string | null;
 }): Promise<ActivityMessage> => {
   const [message] = await db('chat_messages').insert(data).returning('*');
 
-  const fullMessage = await db('chat_messages')
-    .join('chat_rooms', 'chat_messages.room_id', 'chat_rooms.id')
-    .join('users', 'chat_messages.user_id', 'users.id')
-    .select(
-      'chat_messages.*',
-      'chat_rooms.reference_id as activity_id',
-      'users.display_name',
-      'users.username',
-      'users.profile_photo_url',
-    )
-    .where({ 'chat_messages.id': message.id })
+  const fullMessage = await buildFullMessageQuery()
+    .where({ 'cm.id': message.id })
     .first();
 
   return fullMessage;
 };
 
 export const findById = async (id: string): Promise<ActivityMessage | null> => {
-  return await db('chat_messages')
-    .join('chat_rooms', 'chat_messages.room_id', 'chat_rooms.id')
-    .select('chat_messages.*', 'chat_rooms.reference_id as activity_id')
-    .where({ 'chat_messages.id': id })
+  return await buildFullMessageQuery()
+    .where({ 'cm.id': id })
     .first();
 };
 
 export const listByRoom = async (roomId: string, limit = 50): Promise<ActivityMessage[]> => {
-  return await db('chat_messages')
-    .join('chat_rooms', 'chat_messages.room_id', 'chat_rooms.id')
-    .join('users', 'chat_messages.user_id', 'users.id')
-    .select(
-      'chat_messages.*',
-      'chat_rooms.reference_id as activity_id',
-      'users.display_name',
-      'users.username',
-      'users.profile_photo_url',
-    )
-    .where({ 'chat_messages.room_id': roomId })
-    .whereNull('chat_messages.deleted_at')
-    .orderBy('chat_messages.is_pinned', 'desc')
-    .orderBy('chat_messages.created_at', 'asc')
+  return await buildFullMessageQuery()
+    .where({ 'cm.room_id': roomId })
+    .whereNull('cm.deleted_at')
+    .orderBy('cm.is_pinned', 'desc')
+    .orderBy('cm.created_at', 'asc')
     .limit(limit);
 };
 
@@ -72,17 +70,8 @@ export const update = async (id: string, content: string): Promise<ActivityMessa
     .update({ content, updated_at: new Date() })
     .returning('*');
 
-  const fullMessage = await db('chat_messages')
-    .join('chat_rooms', 'chat_messages.room_id', 'chat_rooms.id')
-    .join('users', 'chat_messages.user_id', 'users.id')
-    .select(
-      'chat_messages.*',
-      'chat_rooms.reference_id as activity_id',
-      'users.display_name',
-      'users.username',
-      'users.profile_photo_url',
-    )
-    .where({ 'chat_messages.id': id })
+  const fullMessage = await buildFullMessageQuery()
+    .where({ 'cm.id': id })
     .first();
 
   return fullMessage;
