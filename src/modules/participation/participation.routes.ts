@@ -36,5 +36,6 @@ managementRouter.patch(
   participationController.waitlistParticipation,
 );
 managementRouter.patch('/:id/cancel', authMiddleware, participationController.cancelParticipation);
+managementRouter.get('/:id/vetting-chat', authMiddleware, participationController.getVettingChat);
 
 export default managementRouter;

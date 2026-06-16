@@ -12,5 +12,6 @@ router.get('/username/:username', authMiddleware, trustController.getUserTrustPr
 router.get('/:userId', authMiddleware, trustController.getUserTrustProfile);
 router.get('/:userId/outcomes', authMiddleware, trustController.getUserOutcomes);
 router.get('/:userId/restrictions', authMiddleware, trustController.getUserRestrictions);
+router.get('/:userId/history', authMiddleware, trustController.getUserTrustHistory);
 
 export default router;

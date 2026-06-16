@@ -22,22 +22,26 @@ export const getOrCreateDmRoom = async (user1Id: string, user2Id: string): Promi
 };
 
 export const listDms = async (userId: string) => {
-  // Get all DM rooms the user is part of
+  // Get all DM and VETTING rooms the user is part of
   const rooms = await db('chat_members')
     .join('chat_rooms', 'chat_members.room_id', 'chat_rooms.id')
     .where('chat_members.user_id', userId)
-    .where('chat_rooms.type', 'DM')
-    .select('chat_rooms.id', 'chat_rooms.reference_id');
+    .whereIn('chat_rooms.type', ['DM', 'VETTING'])
+    .select('chat_rooms.id', 'chat_rooms.reference_id', 'chat_rooms.type');
 
   const dmThreads = [];
 
   for (const room of rooms) {
-    // Determine the other user's ID
-    const [id1, id2] = room.reference_id.split('_');
-    const otherUserId = id1 === userId ? id2 : id1;
+    // Find the other member in the room
+    const otherMember = await db('chat_members')
+      .where({ room_id: room.id })
+      .whereNot({ user_id: userId })
+      .first();
+
+    if (!otherMember) continue;
 
     const otherUser = await db('users')
-      .where({ id: otherUserId })
+      .where({ id: otherMember.user_id })
       .select('id', 'username', 'display_name', 'profile_photo_url')
       .first();
 

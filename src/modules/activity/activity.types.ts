@@ -24,6 +24,7 @@ export interface Activity extends Record<string, any> {
   is_urgent: boolean;
   urgent_at: Date | null;
   last_urgent_at: Date | null;
+  is_beginner_friendly: boolean;
   urgent_toggle_count: number;
   group_id: string | null;
   min_trust_score: number | null;

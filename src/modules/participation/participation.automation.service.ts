@@ -23,23 +23,20 @@ export const processWaitlistPromotions = async (activityId: string) => {
       .limit(availableSlots);
 
     for (const p of nextOnWaitlist) {
-      logger.info(`Waitlist: Automatically promoting user ${p.user_id} for activity ${activityId}`);
+      logger.info(`Waitlist: Automatically promoting user ${p.user_id} for activity ${activityId} to PROMOTION_PENDING`);
 
       await trx('activity_participants').where({ id: p.id }).update({
-        status: 'APPROVED',
-        responded_at: new Date(),
+        status: 'PROMOTION_PENDING',
         updated_at: new Date(),
       });
-
-      await attendanceService.createInitialRecord(activityId, p.user_id);
 
       await notificationService.createNotification(
         {
           recipient_id: p.user_id,
           activity_id: activity.id,
-          type: NotificationType.WAITLIST_PROMOTED,
-          title: 'You are IN!',
-          body: `A slot opened up! You've been promoted from the waitlist for "${activity.title}".`,
+          type: NotificationType.SYSTEM_ALERT, // Using system alert for visibility
+          title: 'You are off the waitlist! ⏳',
+          body: `A slot opened up for "${activity.title}". You have 15 minutes to accept before it goes to the next person.`,
         },
         trx,
       );
@@ -68,6 +65,23 @@ export const expireGhostedRequests = async () => {
       await transitionStatus(req.id, 'EXPIRED', 'SYSTEM');
     } catch (e) {
       logger.error(`Failed to expire join request ${req.id}:`, e);
+    }
+  }
+
+  // Find all PROMOTION_PENDING requests older than 15 minutes
+  const fifteenMinutesAgo = new Date(Date.now() - 15 * 60 * 1000);
+
+  const ghostedPromotions = await db('activity_participants')
+    .where({ status: 'PROMOTION_PENDING' })
+    .where('updated_at', '<', fifteenMinutesAgo)
+    .select('id');
+
+  for (const promo of ghostedPromotions) {
+    try {
+      logger.info(`Auto-expiring ghosted waitlist promotion ${promo.id}`);
+      await transitionStatus(promo.id, 'EXPIRED', 'SYSTEM');
+    } catch (e) {
+      logger.error(`Failed to expire waitlist promotion ${promo.id}:`, e);
     }
   }
 };

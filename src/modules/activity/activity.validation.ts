@@ -23,6 +23,7 @@ export const createActivitySchema = z
     group_id: z.string().uuid().optional().nullable(),
     min_trust_score: z.number().int().min(0).max(100).optional(),
     recurrence_pattern: z.enum(['WEEKLY', 'MONTHLY']).optional().nullable(),
+    is_beginner_friendly: z.boolean().optional(),
   })
   .strict();
 
@@ -51,6 +52,7 @@ export const updateActivitySchema = z
     group_id: z.string().uuid().optional().nullable(),
     min_trust_score: z.number().int().min(0).max(100).optional(),
     recurrence_pattern: z.enum(['WEEKLY', 'MONTHLY']).optional().nullable(),
+    is_beginner_friendly: z.boolean().optional(),
   })
   .strict();
 

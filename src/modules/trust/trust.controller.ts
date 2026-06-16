@@ -22,6 +22,15 @@ export const getMyTrustHistory = async (req: AuthRequest, res: Response, next: N
   }
 };
 
+export const getUserTrustHistory = async (req: AuthRequest, res: Response, next: NextFunction) => {
+  try {
+    const history = await trustService.getTrustHistory(req.params.userId as string);
+    res.status(StatusCodes.OK).json({ history });
+  } catch (error) {
+    next(error);
+  }
+};
+
 export const getUserTrustProfile = async (req: AuthRequest, res: Response, next: NextFunction) => {
   try {
     const profile = await trustService.getTrustProfile(req.params.userId as string, req.user?.id);

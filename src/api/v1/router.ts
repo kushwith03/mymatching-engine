@@ -26,6 +26,7 @@ import friendRoutes from '../../modules/friend/friend.routes.js';
 import gamificationRoutes from '../../modules/gamification/gamification.routes.js';
 import dmRoutes from '../../modules/chat/dm.routes.js';
 import demoRoutes from '../../modules/demo/demo.routes.js';
+import marketplaceRoutes from '../../modules/marketplace/marketplace.routes.js';
 
 import * as healthService from '../../utils/health.service.js';
 
@@ -40,6 +41,7 @@ router.get('/health', async (_req, res) => {
 router.use('/auth', authRoutes);
 router.use('/legal', legalRoutes);
 router.use('/feedback', feedbackRoutes);
+router.use('/marketplace', marketplaceRoutes);
 router.use('/activities', activityRoutes);
 router.use('/participations', participationRoutes);
 router.use('/trust', trustRoutes);

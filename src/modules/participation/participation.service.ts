@@ -87,6 +87,18 @@ export const createJoinRequest = async (data: JoinRequestDTO): Promise<Participa
 
     await capacityService.updateActivityCounters(activity.id, trx);
 
+    // --- VETTING CHAT GENERATION ---
+    if (status === 'PENDING') {
+      const roomId = await messageRepository.getOrCreateRoom('VETTING', participation.id);
+      await trx('chat_members')
+        .insert([
+          { room_id: roomId, user_id: data.user_id },
+          { room_id: roomId, user_id: activity.host_id }
+        ])
+        .onConflict(['room_id', 'user_id'])
+        .ignore();
+    }
+
     // --- ANALYTICS ---
     await activityAnalyticsService.trackUrgentEvent(
       activity.id,
@@ -132,7 +144,11 @@ export const transitionStatus = async (
         ['APPROVED', 'REJECTED', 'WAITLISTED'].includes(newStatus) &&
         activity.host_id !== actorId
       ) {
-        throw new Error('Host only');
+        if (newStatus === 'APPROVED' && p.status === 'PROMOTION_PENDING' && p.user_id === actorId) {
+          // Allow participant to accept waitlist promotion
+        } else {
+          throw new Error('Host only');
+        }
       }
       if (newStatus === 'CANCELLED' && p.user_id !== actorId) throw new Error('Participant only');
     }
@@ -213,9 +229,14 @@ export const transitionStatus = async (
         await trx('chat_members').where({ room_id: room.id, user_id: p.user_id }).del();
       }
 
-      await trustOutcomeService.handleCancellation(activity.id, p.user_id, trx);
-      // Trigger waitlist promotion when a slot opens
-      await trustQueue.add('process-waitlist-promotions', { activityId: activity.id });
+      if (p.status === 'APPROVED') {
+        await trustOutcomeService.handleCancellation(activity.id, p.user_id, trx);
+        // Trigger waitlist promotion when a slot opens
+        await trustQueue.add('process-waitlist-promotions', { activityId: activity.id });
+      } else if (p.status === 'PROMOTION_PENDING') {
+        // Just trigger waitlist promotion for the next person
+        await trustQueue.add('process-waitlist-promotions', { activityId: activity.id });
+      }
 
       // --- WAITLIST INTEGRATION (Requirement 6) ---
       // If cancellation happens within 4h of start and no waitlist exists, auto-trigger urgency
@@ -240,7 +261,12 @@ export const transitionStatus = async (
     }
 
     if (newStatus === 'EXPIRED') {
-      await trustOutcomeService.handleHostGhosting(activity.host_id, activity.id, trx);
+      if (p.status === 'PENDING') {
+        await trustOutcomeService.handleHostGhosting(activity.host_id, activity.id, trx);
+      } else if (p.status === 'PROMOTION_PENDING') {
+        // Trigger waitlist promotion for the next person
+        await trustQueue.add('process-waitlist-promotions', { activityId: activity.id });
+      }
       
       await notificationService.createNotification(
         {
@@ -248,11 +274,21 @@ export const transitionStatus = async (
           actor_id: activity.host_id,
           activity_id: activity.id,
           type: NotificationType.SYSTEM_ALERT,
-          title: 'Request Expired',
-          body: `Your request to join "${activity.title}" has expired as the host did not respond in time.`,
+          title: p.status === 'PROMOTION_PENDING' ? 'Waitlist Offer Expired' : 'Request Expired',
+          body: p.status === 'PROMOTION_PENDING' 
+            ? `Your 15-minute window to accept the waitlist promotion for "${activity.title}" has expired.`
+            : `Your request to join "${activity.title}" has expired as the host did not respond in time.`,
         },
         trx,
       );
+    }
+
+    if (['APPROVED', 'REJECTED', 'CANCELLED', 'EXPIRED'].includes(newStatus)) {
+      // --- VETTING CHAT CLEANUP ---
+      const vettingRoom = await trx('chat_rooms').where({ type: 'VETTING', reference_id: p.id }).first();
+      if (vettingRoom) {
+        await trx('chat_rooms').where({ id: vettingRoom.id }).del();
+      }
     }
 
     return updated;

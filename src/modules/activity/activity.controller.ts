@@ -168,6 +168,11 @@ export const listMarketplace = async (req: AuthRequest, res: Response, next: Nex
       status: req.query.status as any,
       is_urgent:
         req.query.isUrgent === 'true' ? true : req.query.isUrgent === 'false' ? false : undefined,
+      starting_soon: req.query.startingSoon === 'true' ? true : undefined,
+      beginner_friendly: req.query.beginnerFriendly === 'true' ? true : undefined,
+      verified_host: req.query.verifiedHost === 'true' ? true : undefined,
+      high_trust: req.query.highTrust === 'true' ? true : undefined,
+      new_activities: req.query.newActivities === 'true' ? true : undefined,
       cursor: req.query.cursor as string,
       limit: req.query.limit ? parseInt(req.query.limit as string) : undefined,
       current_user_id: req.user?.id,

@@ -11,6 +11,11 @@ export interface ActivityFilters {
   end_date?: Date;
   status?: ActivityStatus;
   is_urgent?: boolean;
+  starting_soon?: boolean;
+  beginner_friendly?: boolean;
+  verified_host?: boolean;
+  high_trust?: boolean;
+  new_activities?: boolean;
   cursor?: string;
   limit?: number;
   query?: string;
@@ -97,6 +102,28 @@ export const listMarketplace = async (filters: ActivityFilters) => {
 
   if (filters.is_urgent !== undefined) {
     query = query.where({ 'activities.is_urgent': filters.is_urgent });
+  }
+
+  if (filters.starting_soon) {
+    const next24h = new Date(Date.now() + 24 * 60 * 60 * 1000);
+    query = query.where('activities.start_time', '<=', next24h).where('activities.start_time', '>', new Date());
+  }
+
+  if (filters.beginner_friendly) {
+    query = query.where({ 'activities.is_beginner_friendly': true });
+  }
+
+  if (filters.verified_host) {
+    query = query.where('users.identity_tier', '>=', 2);
+  }
+
+  if (filters.high_trust) {
+    query = query.where('users.reliability_score', '>=', 80);
+  }
+
+  if (filters.new_activities) {
+    const last48h = new Date(Date.now() - 48 * 60 * 60 * 1000);
+    query = query.where('activities.created_at', '>=', last48h);
   }
 
   if (filters.group_id) {

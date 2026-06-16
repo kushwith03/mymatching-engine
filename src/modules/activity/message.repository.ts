@@ -2,7 +2,7 @@ import db from '../../database/knex.js';
 import { ActivityMessage } from './message.types.js';
 
 export const getOrCreateRoom = async (
-  type: 'ACTIVITY' | 'GROUP' | 'CLUB' | 'DM',
+  type: 'ACTIVITY' | 'GROUP' | 'CLUB' | 'DM' | 'VETTING',
   referenceId: string,
 ): Promise<string> => {
   const room = await db('chat_rooms').where({ type, reference_id: referenceId }).first();

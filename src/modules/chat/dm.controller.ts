@@ -33,7 +33,15 @@ export const listDms = async (req: AuthRequest, res: Response) => {
 export const getDmMessages = async (req: AuthRequest, res: Response) => {
   try {
     const roomId = req.params.roomId as string;
+    const currentUserId = req.user!.id;
+    const db = (await import('../../database/knex.js')).default;
+    
     // ensure user is part of the room
+    const member = await db('chat_members').where({ room_id: roomId, user_id: currentUserId }).first();
+    if (!member) {
+      return res.status(403).json({ error: 'Not a member of this chat room' });
+    }
+
     const messages = await messageRepository.listByRoom(roomId);
     res.json({ data: messages });
   } catch (error: any) {
@@ -46,6 +54,13 @@ export const postDmMessage = async (req: AuthRequest, res: Response) => {
     const currentUserId = req.user!.id;
     const roomId = req.params.roomId as string;
     const { content } = req.body;
+    const db = (await import('../../database/knex.js')).default;
+    
+    // ensure user is part of the room
+    const member = await db('chat_members').where({ room_id: roomId, user_id: currentUserId }).first();
+    if (!member) {
+      return res.status(403).json({ error: 'Not a member of this chat room' });
+    }
 
     const message = await messageRepository.create({
       room_id: roomId,
