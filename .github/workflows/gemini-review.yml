@@ -5,8 +5,8 @@ on:
     types: [created]
 
 jobs:
-  review:
-    if: ${{ github.event.issue.pull_request && github.event.comment.body == '@antigravity review' && github.event.comment.user.login == 'kushwith03' }}
+  ai_code_review:
+    if: ${{ github.event.issue.pull_request && contains(github.event.comment.body, '@gemini review') && github.event.comment.user.login == 'kushwith03' }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
