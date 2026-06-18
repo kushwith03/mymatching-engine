@@ -73,7 +73,7 @@ export const listMarketplace = async (filters: ActivityFilters) => {
 
   if (filters.latitude && filters.longitude) {
     query = query.select(
-      db.raw(`ST_Distance(location_point, ST_SetSRID(ST_MakePoint(?, ?), 4326)::geography) as distance`, [
+      db.raw(`ST_DistanceSphere(location_point::geometry, ST_SetSRID(ST_MakePoint(?, ?), 4326)) as distance`, [
         filters.longitude,
         filters.latitude,
       ]),
@@ -161,7 +161,7 @@ export const listMarketplace = async (filters: ActivityFilters) => {
 
   if (filters.latitude && filters.longitude && filters.distance_meters) {
     query = query.where(
-      db.raw(`ST_DWithin(location_point, ST_SetSRID(ST_MakePoint(?, ?), 4326)::geography, ?)`, [
+      db.raw(`ST_DistanceSphere(location_point::geometry, ST_SetSRID(ST_MakePoint(?, ?), 4326)) <= ?`, [
         filters.longitude,
         filters.latitude,
         filters.distance_meters,
