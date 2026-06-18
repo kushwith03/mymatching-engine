@@ -8,7 +8,7 @@ export const create = async (data: any): Promise<Activity> => {
   const [activity] = await db('activities')
     .insert({
       ...rest,
-      location_point: db.raw(`ST_SetSRID(ST_MakePoint(?, ?), 4326)`, [longitude, latitude]),
+      location_point: db.raw(`ST_SetSRID(ST_MakePoint(?, ?), 4326)::geography`, [longitude, latitude]),
     })
     .returning('*');
 
@@ -44,10 +44,10 @@ export const findById = async (id: string, blurLocation = false): Promise<Activi
       'activities.updated_at',
       'activities.deleted_at',
       db.raw(
-        `ST_AsText(ST_Project(
-        activities.location_point, 
-        (get_byte(hmac(activities.id::text::bytea, ?::bytea, 'sha256'), 0) % 200), 
-        radians(get_byte(hmac(activities.id::text::bytea, ?::bytea, 'sha256'), 1) * 360.0 / 255.0)
+        `ST_AsText(ST_Translate(
+        activities.location_point::geometry, 
+        ((get_byte(hmac(activities.id::text::bytea, ?::bytea, 'sha256'), 0) % 200) - 100) * 0.0001, 
+        ((get_byte(hmac(activities.id::text::bytea, ?::bytea, 'sha256'), 1) % 200) - 100) * 0.0001
       )) as location_blurred`,
         [blurSecret, blurSecret],
       ),

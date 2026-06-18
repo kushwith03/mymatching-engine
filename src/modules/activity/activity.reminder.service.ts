@@ -48,9 +48,9 @@ export const scheduleActivityReminders = async (activityId: string, startTime: D
 
       // Only schedule if the reminder time is in the future
       if (delay > 0) {
-        // Job ID format: rem:act_id:type:timestamp
+        // Job ID format: rem-act_id-type-timestamp
         // Including timestamp ensures that if start_time changes, we get new jobs
-        const jobId = `rem:${activityId}:${config.type}:${startTime.getTime()}`;
+        const jobId = `rem-${activityId}-${config.type}-${startTime.getTime()}`;
 
         await trustQueue.add(
           'send-activity-reminder',
