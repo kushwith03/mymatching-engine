@@ -4,7 +4,8 @@ export const createActivitySchema = z
   .object({
     title: z.string().min(5).max(100),
     description: z.string().max(2000).optional(),
-    category: z.enum(['INDOOR', 'OUTDOOR', 'TRAVEL']),
+    category: z.enum(['SPORTS', 'SOCIAL', 'PARTY', 'ENTERTAINMENT', 'TRAVEL', 'LIFESTYLE', 'INDOOR', 'OUTDOOR']),
+    sub_category: z.string().max(50).optional().nullable(),
     venue_name: z.string().min(3).max(100),
     venue_locality: z.string().min(3).max(100).optional(),
     latitude: z.number().min(-90).max(90),
@@ -31,7 +32,8 @@ export const updateActivitySchema = z
   .object({
     title: z.string().min(5).max(100).optional(),
     description: z.string().max(2000).optional(),
-    category: z.enum(['INDOOR', 'OUTDOOR', 'TRAVEL']).optional(),
+    category: z.enum(['SPORTS', 'SOCIAL', 'PARTY', 'ENTERTAINMENT', 'TRAVEL', 'LIFESTYLE', 'INDOOR', 'OUTDOOR']).optional(),
+    sub_category: z.string().max(50).optional().nullable(),
     venue_name: z.string().min(3).max(100).optional(),
     venue_locality: z.string().min(3).max(100).optional(),
     latitude: z.number().min(-90).max(90).optional(),

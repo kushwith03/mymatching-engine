@@ -1,5 +1,5 @@
 import db from '../../database/knex.js';
-import logger from '../../utils/logger.js';
+
 
 export const getUserAgreements = async (userId: string) => {
   return db('user_agreements')

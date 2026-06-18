@@ -1,4 +1,4 @@
-import { jest } from '@jest/globals';
+
 import { redisClient } from '../database/redis.js';
 import {
   sendFriendRequest,
@@ -7,7 +7,7 @@ import {
   getFriends,
   getMutualFriends,
 } from '../modules/friend/friend.service.js';
-import * as userRepository from '../modules/user/user.repository.js';
+
 import db from '../database/knex.js';
 
 describe('Friend Service', () => {
@@ -52,7 +52,7 @@ describe('Friend Service', () => {
     await db.destroy();
     try {
       await redisClient.disconnect();
-    } catch (err) {}
+    } catch {}
   });
 
   afterEach(async () => {

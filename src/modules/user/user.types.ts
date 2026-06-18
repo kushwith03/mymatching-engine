@@ -1,5 +1,3 @@
-import { User, UserIdentity } from './user.service.js';
-
 export interface UserReport {
   id: string;
   reporter_id: string;

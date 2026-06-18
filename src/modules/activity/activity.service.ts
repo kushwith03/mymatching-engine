@@ -53,9 +53,11 @@ export const create = async (data: CreateActivityDTO): Promise<Activity> => {
   // Proactive: Schedule reminders for the first time
   await activityReminderService.scheduleActivityReminders(activity.id, new Date(data.start_time));
 
-  // Fetch the full activity with host details for the response
   const fullActivity = await findById(activity.id);
   if (!fullActivity) throw new Error('Failed to retrieve created activity');
+
+  // Broadcast new activity notification
+  broadcastNewActivityNotification(fullActivity).catch(console.error);
 
   return fullActivity;
 };
@@ -169,12 +171,35 @@ const broadcastUrgencyNotification = async (activity: Activity) => {
     .whereNot('id', activity.host_id)
     .limit(50); // In reality, use PostGIS to find nearby users
 
+  const categoryName = activity.sub_category || activity.category;
+  const capitalizedCategory = categoryName.charAt(0).toUpperCase() + categoryName.slice(1).toLowerCase();
+
   for (const user of nearbyUsers) {
     await notificationService.createNotification({
       recipient_id: user.id,
       type: NotificationType.ACTIVITY_REMINDER, // Re-using type for now
-      title: 'Urgent Activity Nearby!',
+      title: `Urgent ${capitalizedCategory} Activity Nearby!`,
       body: `"${activity.title}" needs players now! It starts in ${Math.round((new Date(activity.start_time).getTime() - Date.now()) / 60000)} minutes.`,
+      activity_id: activity.id,
+    });
+  }
+};
+
+const broadcastNewActivityNotification = async (activity: Activity) => {
+  const nearbyUsers = await db('users')
+    .where('identity_tier', '>=', 1)
+    .whereNot('id', activity.host_id)
+    .limit(50);
+
+  const categoryName = activity.sub_category || activity.category;
+  const capitalizedCategory = categoryName.charAt(0).toUpperCase() + categoryName.slice(1).toLowerCase();
+
+  for (const user of nearbyUsers) {
+    await notificationService.createNotification({
+      recipient_id: user.id,
+      type: NotificationType.ACTIVITY_REMINDER, 
+      title: `New ${capitalizedCategory} Activity Nearby`,
+      body: `"${activity.title}" was just created by ${activity.host_display_name || 'someone'}. Check it out!`,
       activity_id: activity.id,
     });
   }

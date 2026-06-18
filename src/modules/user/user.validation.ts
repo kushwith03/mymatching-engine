@@ -7,6 +7,7 @@ export const updateMeSchema = z
       .string()
       .regex(/^[a-z0-9._]{3,30}$/)
       .optional(),
+    interests: z.array(z.string()).optional(),
   })
   .strict(); // strict() prevents extra fields
 

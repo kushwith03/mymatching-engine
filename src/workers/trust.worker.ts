@@ -20,15 +20,11 @@ const connection = new Redis(process.env.REDIS_URL || 'redis://localhost:6379', 
   },
 });
 
-let isRedisConnected = false;
-
 connection.on('connect', () => {
-  isRedisConnected = true;
   logger.info('Trust Worker: Connected to Redis');
 });
 
 connection.on('error', (err) => {
-  isRedisConnected = false;
   if ((err as any).code === 'ECONNREFUSED') return; // Silence logs
   logger.error('Trust Worker: Redis Error', err);
 });
@@ -197,7 +193,7 @@ export const startTrustWorker = () => {
     });
 
     return worker;
-  } catch (error) {
+  } catch {
     logger.warn('Trust Worker: Failed to initialize worker logic.');
     return null;
   }

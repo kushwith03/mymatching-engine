@@ -1,5 +1,5 @@
 export type ActivityStatus = 'DRAFT' | 'OPEN' | 'FULL' | 'ONGOING' | 'COMPLETED' | 'CANCELLED';
-export type ActivityCategory = 'INDOOR' | 'OUTDOOR' | 'TRAVEL';
+export type ActivityCategory = 'SPORTS' | 'SOCIAL' | 'PARTY' | 'ENTERTAINMENT' | 'TRAVEL' | 'LIFESTYLE' | 'INDOOR' | 'OUTDOOR'; // Keeping old ones for typesafety during overlap
 
 export interface Activity extends Record<string, any> {
   id: string;
@@ -10,6 +10,7 @@ export interface Activity extends Record<string, any> {
   title: string;
   description: string | null;
   category: ActivityCategory;
+  sub_category: string | null;
   venue_name: string | null;
   venue_locality: string | null;
   location_point: { x: number; y: number } | string; // knex returns as string or object depending on driver

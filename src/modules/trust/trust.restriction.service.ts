@@ -1,5 +1,5 @@
 import db from '../../database/knex.js';
-import { AttendanceOutcome, RestrictionType, TRUST_CONFIG } from './trust.types.js';
+import { RestrictionType } from './trust.types.js';
 
 import * as notificationService from '../notification/notification.service.js';
 import { NotificationType } from '../notification/notification.types.js';

@@ -1,7 +1,5 @@
 import db from '../../database/knex.js';
-import * as participationRepository from './participation.repository.js';
 import * as capacityService from './participation.capacity.service.js';
-import * as attendanceService from '../attendance/attendance.service.js';
 import * as notificationService from '../notification/notification.service.js';
 import { NotificationType } from '../notification/notification.types.js';
 import logger from '../../utils/logger.js';

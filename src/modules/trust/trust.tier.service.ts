@@ -32,14 +32,14 @@ export const calculateTier = (score: number, activitiesCount: number): TrustTier
 export const recalculateIdentityTier = async (userId: string, trx?: any): Promise<number> => {
   const connection = trx || db;
 
-  // Fetch all verification factors at once
-  const [user, govVerified, googleIdentity] = await Promise.all([
-    connection('users').where({ id: userId }).first(),
-    connection('user_verifications')
-      .where({ user_id: userId, type: 'IDENTITY_GOV', status: 'VERIFIED' })
-      .first(),
-    connection('user_identities').where({ user_id: userId, provider: 'GOOGLE' }).first(),
-  ]);
+  // Fetch all verification factors sequentially to avoid pg deprecation warning on shared trx connection
+  const user = await connection('users').where({ id: userId }).first();
+  const govVerified = await connection('user_verifications')
+    .where({ user_id: userId, type: 'IDENTITY_GOV', status: 'VERIFIED' })
+    .first();
+  const googleIdentity = await connection('user_identities')
+    .where({ user_id: userId, provider: 'GOOGLE' })
+    .first();
 
   if (!user) return IdentityTier.GOOGLE_VERIFIED;
 
