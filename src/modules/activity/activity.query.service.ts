@@ -57,10 +57,10 @@ export const listMarketplace = async (filters: ActivityFilters) => {
       'activities.updated_at',
       'activities.deleted_at',
       db.raw(
-        `ST_AsText(ST_Project(
-        activities.location_point, 
-        (get_byte(hmac(activities.id::text::bytea, ?::bytea, 'sha256'), 0) % 200), 
-        radians(get_byte(hmac(activities.id::text::bytea, ?::bytea, 'sha256'), 1) * 360.0 / 255.0)
+        `ST_AsText(ST_Translate(
+        activities.location_point::geometry, 
+        ((get_byte(hmac(activities.id::text::bytea, ?::bytea, 'sha256'), 0) % 200) - 100) * 0.0001, 
+        ((get_byte(hmac(activities.id::text::bytea, ?::bytea, 'sha256'), 1) % 200) - 100) * 0.0001
       )) as location_blurred`,
         [blurSecret, blurSecret],
       ),
@@ -73,7 +73,7 @@ export const listMarketplace = async (filters: ActivityFilters) => {
 
   if (filters.latitude && filters.longitude) {
     query = query.select(
-      db.raw(`ST_Distance(location_point, ST_MakePoint(?, ?)::geography) as distance`, [
+      db.raw(`ST_Distance(location_point, ST_SetSRID(ST_MakePoint(?, ?), 4326)::geography) as distance`, [
         filters.longitude,
         filters.latitude,
       ]),
@@ -161,7 +161,7 @@ export const listMarketplace = async (filters: ActivityFilters) => {
 
   if (filters.latitude && filters.longitude && filters.distance_meters) {
     query = query.where(
-      db.raw(`ST_DWithin(location_point, ST_MakePoint(?, ?)::geography, ?)`, [
+      db.raw(`ST_DWithin(location_point, ST_SetSRID(ST_MakePoint(?, ?), 4326)::geography, ?)`, [
         filters.longitude,
         filters.latitude,
         filters.distance_meters,
