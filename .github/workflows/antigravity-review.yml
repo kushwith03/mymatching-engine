@@ -32,15 +32,11 @@ jobs:
         with:
           node-version: '20'
 
-      - name: Install Antigravity CLI
-        run: npm install -g @google/antigravity-cli
-
-      - name: Run Antigravity Code Review
+      - name: Run AI Code Review Script
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           ANTIGRAVITY_API_KEY: ${{ secrets.ANTIGRAVITY_API_KEY }}
-        run: |
-          antigravity review --skill code-review --pr ${{ github.event.issue.number }} > review_output.md
+        run: node .github/scripts/ai-reviewer.mjs ${{ github.event.issue.number }}
 
       - name: Post Output as PR Comment
         env:
