@@ -32,6 +32,7 @@ const config: { [key: string]: Knex.Config } = {
   development: {
     client: 'postgresql',
     connection: process.env.DB_URL || 'postgres://postgres:postgres@localhost:5432/mymatching',
+    searchPath: ['public'],
     migrations: {
       tableName: 'knex_migrations',
       migrationSource: new CustomMigrationSource(path.join(__dirname, 'migrations')),
@@ -41,6 +42,7 @@ const config: { [key: string]: Knex.Config } = {
   production: {
     client: 'postgresql',
     connection: process.env.DB_URL,
+    searchPath: ['public'],
     migrations: {
       tableName: 'knex_migrations',
       migrationSource: new CustomMigrationSource(path.join(__dirname, 'migrations')),
@@ -50,6 +52,7 @@ const config: { [key: string]: Knex.Config } = {
   test: {
     client: 'postgresql',
     connection: process.env.DB_URL || 'postgres://postgres:password@localhost:5432/mymatching_test',
+    searchPath: ['public'],
     migrations: {
       tableName: 'knex_migrations',
       migrationSource: new CustomMigrationSource(path.join(__dirname, 'migrations')),
