@@ -4,7 +4,9 @@ export const verifyTokenQuietly = (token: string, secret: string): string | unde
   try {
     const payload = jwt.verify(token, secret) as { sub: string };
     return payload.sub;
-  } catch {
-    return undefined;
+  } catch (error) {
+    if (process.env.NODE_ENV !== 'production') {
+      console.warn('JWT Verification Failed:', error);
+    }
   }
 };

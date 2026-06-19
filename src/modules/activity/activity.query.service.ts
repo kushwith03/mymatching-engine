@@ -25,6 +25,78 @@ export interface ActivityFilters {
   group_id?: string;
 }
 
+import { Knex } from 'knex';
+
+const applyKeysetPagination = (query: Knex.QueryBuilder, sortBy: string | undefined, cursorStr: string) => {
+  const parts = cursorStr.split('|');
+  const type = parts[0];
+
+  if (type === 'default' && parts.length === 4) {
+    const isUrgent = parts[1] === 'true';
+    const startTime = new Date(parts[2]);
+    const id = parts[3];
+
+    query.where(function () {
+      this.where('activities.is_urgent', '<', isUrgent)
+        .orWhere(function () {
+          this.where('activities.is_urgent', '=', isUrgent)
+            .where('activities.start_time', '>', startTime);
+        })
+        .orWhere(function () {
+          this.where('activities.is_urgent', '=', isUrgent)
+            .where('activities.start_time', '=', startTime)
+            .where('activities.id', '>', id);
+        });
+    });
+  } else if (type === 'trending' && parts.length === 5) {
+    const isUrgent = parts[1] === 'true';
+    const approvedCount = parseInt(parts[2]);
+    const createdAt = new Date(parts[3]);
+    const id = parts[4];
+
+    query.where(function () {
+      this.where('activities.is_urgent', '<', isUrgent)
+        .orWhere(function () {
+          this.where('activities.is_urgent', '=', isUrgent)
+            .where('activities.approved_count', '<', approvedCount);
+        })
+        .orWhere(function () {
+          this.where('activities.is_urgent', '=', isUrgent)
+            .where('activities.approved_count', '=', approvedCount)
+            .where('activities.created_at', '<', createdAt);
+        })
+        .orWhere(function () {
+          this.where('activities.is_urgent', '=', isUrgent)
+            .where('activities.approved_count', '=', approvedCount)
+            .where('activities.created_at', '=', createdAt)
+            .where('activities.id', '>', id);
+        });
+    });
+  } else if (type === 'newest' && parts.length === 3) {
+    const createdAt = new Date(parts[1]);
+    const id = parts[2];
+
+    query.where(function () {
+      this.where('activities.created_at', '<', createdAt)
+        .orWhere(function () {
+          this.where('activities.created_at', '=', createdAt)
+            .where('activities.id', '>', id);
+        });
+    });
+  } else if (type === 'popular' && parts.length === 3) {
+    const approvedCount = parseInt(parts[1]);
+    const id = parts[2];
+
+    query.where(function () {
+      this.where('activities.approved_count', '<', approvedCount)
+        .orWhere(function () {
+          this.where('activities.approved_count', '=', approvedCount)
+            .where('activities.id', '>', id);
+        });
+    });
+  }
+};
+
 export const listMarketplace = async (filters: ActivityFilters) => {
   let parsedLimit = 20;
   if (typeof filters.limit === 'number' && !isNaN(filters.limit)) {
@@ -205,25 +277,9 @@ export const listMarketplace = async (filters: ActivityFilters) => {
   if (filters.cursor) {
     try {
       const decodedStr = Buffer.from(filters.cursor, 'base64').toString();
-      if (decodedStr.includes('|') && !filters.sort_by) {
-        // Keyset pagination for default sort
-        const [cursorIsUrgentStr, cursorStartTime, cursorId] = decodedStr.split('|');
-        const cursorIsUrgent = cursorIsUrgentStr === 'true';
-
-        query = query.where(function () {
-          this.where('activities.is_urgent', '<', cursorIsUrgent)
-            .orWhere(function () {
-              this.where('activities.is_urgent', '=', cursorIsUrgent)
-                .where('activities.start_time', '>', new Date(cursorStartTime));
-            })
-            .orWhere(function () {
-              this.where('activities.is_urgent', '=', cursorIsUrgent)
-                .where('activities.start_time', '=', new Date(cursorStartTime))
-                .where('activities.id', '>', cursorId);
-            });
-        });
+      if (decodedStr.includes('|')) {
+        applyKeysetPagination(query, filters.sort_by, decodedStr);
       } else if (!isNaN(Number(decodedStr))) {
-        // Fallback to offset
         offset = Number(decodedStr);
         query = query.offset(offset);
       }
@@ -238,7 +294,13 @@ export const listMarketplace = async (filters: ActivityFilters) => {
   if (activities.length === limit) {
     const last = activities[activities.length - 1];
     if (!filters.sort_by) {
-      nextCursor = Buffer.from(`${last.is_urgent}|${last.start_time.toISOString()}|${last.id}`).toString('base64');
+      nextCursor = Buffer.from(`default|${last.is_urgent}|${last.start_time.toISOString()}|${last.id}`).toString('base64');
+    } else if (filters.sort_by === 'trending') {
+      nextCursor = Buffer.from(`trending|${last.is_urgent}|${last.approved_count}|${last.created_at.toISOString()}|${last.id}`).toString('base64');
+    } else if (filters.sort_by === 'newest') {
+      nextCursor = Buffer.from(`newest|${last.created_at.toISOString()}|${last.id}`).toString('base64');
+    } else if (filters.sort_by === 'popular') {
+      nextCursor = Buffer.from(`popular|${last.approved_count}|${last.id}`).toString('base64');
     } else {
       nextCursor = Buffer.from((offset + limit).toString()).toString('base64');
     }
