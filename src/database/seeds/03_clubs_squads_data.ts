@@ -16,7 +16,7 @@ export async function seed(knex: Knex): Promise<void> {
   const insertedUsers = await knex('users').insert(users).returning('*');
   
   // Create 10 Clubs
-  const categories = ['SPORTS', 'INDOOR', 'OUTDOOR', 'SOCIAL', 'TECH', 'ART', 'MUSIC'];
+  const categories = ['SPORTS', 'SOCIAL', 'PARTY', 'ENTERTAINMENT', 'TRAVEL', 'LIFESTYLE', 'INDOOR', 'OUTDOOR'];
   const clubs = [];
   for (let i = 0; i < 10; i++) {
     const name = faker.company.name() + ' Club ' + faker.string.uuid().slice(0, 5);

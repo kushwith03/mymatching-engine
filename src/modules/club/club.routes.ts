@@ -4,7 +4,7 @@ import { authMiddleware, optionalAuth } from '../../middleware/auth.js';
 
 const router = Router();
 
-router.get('/', clubController.listClubs);
+router.get('/', optionalAuth, clubController.listClubs);
 router.post('/', authMiddleware, clubController.createClub);
 router.get('/me', authMiddleware, clubController.getMyClubs);
 

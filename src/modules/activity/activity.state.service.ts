@@ -14,7 +14,7 @@ export class ActivityStateMachine {
     trx?: any,
   ): Promise<Activity | null> {
     const connection = trx || db;
-    const activity = await activityRepository.findById(id);
+    const activity = await connection('activities').where({ id }).whereNull('deleted_at').first() as Activity | undefined;
     if (!activity) return null;
 
     if (hostId && activity.host_id !== hostId) {
@@ -26,7 +26,10 @@ export class ActivityStateMachine {
       throw new Error(`Invalid status transition from ${activity.status} to ${newStatus}`);
     }
 
-    const updated = await activityRepository.update(id, { status: newStatus }, hostId);
+    const [updated] = await connection('activities')
+      .where({ id })
+      .update({ status: newStatus, updated_at: connection.fn.now() })
+      .returning('*');
     if (!updated) return null;
 
     if (newStatus === 'COMPLETED') {

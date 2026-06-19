@@ -92,7 +92,7 @@ export const updateMe = async (req: AuthRequest, res: Response, next: NextFuncti
     }
 
     if (interests !== undefined) {
-      updates.interests = JSON.stringify(interests);
+      updates.interests = interests;
     }
 
     if (username !== undefined) {
