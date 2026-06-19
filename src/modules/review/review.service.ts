@@ -111,8 +111,8 @@ export const createReview = async (params: {
             delay: REVIEW_CONFIG.VISIBILITY_TIMEOUT_HOURS * 60 * 60 * 1000,
           },
         );
-      } catch {
-        console.warn('Queue Error: Could not schedule review lock release (Redis down)');
+      } catch (error) {
+        console.warn(`Queue Error: Could not trigger identity tier recalculation for user ${review.reviewee_id}`, error);
       }
     }
 

@@ -45,7 +45,9 @@ describe('E2E QA Validation', () => {
     await db.destroy();
     try {
       await redisClient.disconnect();
-    } catch {}
+    } catch (error) {
+      console.warn('Test expected error:', error);
+    }
   });
 
   it('1. Create Activity & Verify History Visibility', async () => {

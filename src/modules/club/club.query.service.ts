@@ -36,8 +36,8 @@ export const getFeedPosts = async (clubId: string, userId?: string, limit = 20, 
   return clubRepo.getFeedPosts(clubId, limit, offset);
 };
 
-export const getClubActivities = async (clubId: string) => {
-  return clubRepo.getClubActivities(clubId);
+export const getClubActivities = async (clubId: string, limit: number = 20) => {
+  return clubRepo.getClubActivities(clubId, limit);
 };
 
 export const getUserClubs = async (userId: string) => {

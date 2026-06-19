@@ -212,8 +212,8 @@ export const startTrustWorker = () => {
     });
 
     return worker;
-  } catch {
-    logger.warn('Trust Worker: Failed to initialize worker logic.');
+  } catch (error) {
+    console.error('Failed to start worker gracefully:', error);
     return null;
   }
 };

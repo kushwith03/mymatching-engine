@@ -205,25 +205,7 @@ export const listMarketplace = async (filters: ActivityFilters) => {
   if (filters.cursor) {
     try {
       const decodedStr = Buffer.from(filters.cursor, 'base64').toString();
-      if (decodedStr.includes('|') && !filters.sort_by) {
-        // Keyset pagination for default sort
-        const [cursorIsUrgentStr, cursorStartTime, cursorId] = decodedStr.split('|');
-        const cursorIsUrgent = cursorIsUrgentStr === 'true';
-
-        query = query.where(function () {
-          this.where('activities.is_urgent', '<', cursorIsUrgent)
-            .orWhere(function () {
-              this.where('activities.is_urgent', '=', cursorIsUrgent)
-                .where('activities.start_time', '>', new Date(cursorStartTime));
-            })
-            .orWhere(function () {
-              this.where('activities.is_urgent', '=', cursorIsUrgent)
-                .where('activities.start_time', '=', new Date(cursorStartTime))
-                .where('activities.id', '>', cursorId);
-            });
-        });
-      } else if (!isNaN(Number(decodedStr))) {
-        // Fallback to offset
+      if (!isNaN(Number(decodedStr))) {
         offset = Number(decodedStr);
         query = query.offset(offset);
       }
@@ -236,12 +218,7 @@ export const listMarketplace = async (filters: ActivityFilters) => {
 
   let nextCursor = null;
   if (activities.length === limit) {
-    const last = activities[activities.length - 1];
-    if (!filters.sort_by) {
-      nextCursor = Buffer.from(`${last.is_urgent}|${last.start_time.toISOString()}|${last.id}`).toString('base64');
-    } else {
-      nextCursor = Buffer.from((offset + limit).toString()).toString('base64');
-    }
+    nextCursor = Buffer.from((offset + limit).toString()).toString('base64');
   }
 
   return { activities, nextCursor };

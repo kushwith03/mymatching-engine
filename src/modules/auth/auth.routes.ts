@@ -12,7 +12,9 @@ import {
 } from '../../middleware/rate-limit.js';
 
 const router = Router();
-const upload = multer({
+
+// Explicitly restricted to 5MB ZIP files for offline Aadhaar XML verification
+const uploadAadhaarZip = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: 5 * 1024 * 1024 }, // 5MB limit
   fileFilter: (req, file, cb) => {
@@ -40,7 +42,7 @@ router.post(
   authMiddleware,
   identityVerificationHourlyLimiter,
   identityVerificationDailyLimiter,
-  upload.single('zipFile'),
+  uploadAadhaarZip.single('zipFile'),
   verificationController.verifyAadhaar,
 );
 

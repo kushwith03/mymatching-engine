@@ -52,7 +52,9 @@ describe('Friend Service', () => {
     await db.destroy();
     try {
       await redisClient.disconnect();
-    } catch {}
+    } catch (error) {
+      console.warn('Test expected error:', error);
+    }
   });
 
   afterEach(async () => {

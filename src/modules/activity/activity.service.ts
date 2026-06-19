@@ -45,7 +45,7 @@ export const create = async (data: CreateActivityDTO): Promise<Activity> => {
 
   const activity = await activityRepository.create({
     ...data,
-    status: 'PUBLISHED',
+    status: 'OPEN',
     check_in_pin,
   });
 

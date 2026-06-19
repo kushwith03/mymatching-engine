@@ -128,9 +128,9 @@ export const getFeedPosts = async (clubId: string, limit = 20, offset = 0): Prom
     .offset(offset);
 };
 
-export const getClubActivities = async (clubId: string): Promise<any[]> => {
+export const getClubActivities = async (clubId: string, limit: number = 20): Promise<any[]> => {
   return db('activities')
     .where({ club_id: clubId, deleted_at: null })
     .orderBy('start_time', 'asc')
-    .limit(20);
+    .limit(limit);
 };

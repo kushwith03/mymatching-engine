@@ -50,8 +50,8 @@ describe('Activity Urgency (Need Players Now)', () => {
     await db.destroy();
     try {
       await redisClient.disconnect();
-    } catch {
-      // Ignore
+    } catch (error) {
+      console.warn('Test expected error:', error);
     }
   });
 

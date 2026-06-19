@@ -2,7 +2,7 @@ import { Request, Response } from 'express';
 import { StatusCodes } from 'http-status-codes';
 import * as clubService from './club.service.js';
 import * as clubQueryService from './club.query.service.js';
-import { createClubSchema, createClubFeedPostSchema } from './club.validation.js';
+import { createClubSchema, createClubFeedPostSchema, listClubsQuerySchema, paginationQuerySchema } from './club.validation.js';
 import { CreateClubPayload, CreateClubFeedPostPayload } from './club.types.js';
 
 export const createClub = async (req: Request, res: Response) => {
@@ -13,11 +13,7 @@ export const createClub = async (req: Request, res: Response) => {
 };
 
 export const listClubs = async (req: Request, res: Response) => {
-  const category = req.query.category as unknown as string;
-  const city = req.query.city as unknown as string;
-  const query = req.query.query as unknown as string;
-  const limit = parseInt(req.query.limit as unknown as string) || 20;
-  const offset = parseInt(req.query.offset as unknown as string) || 0;
+  const { category, city, query, limit, offset } = listClubsQuerySchema.parse(req.query);
 
   if (!category && !city && !query && req.user) {
     const clubs = await clubQueryService.getRecommendedClubs(req.user.id, limit);
@@ -63,8 +59,7 @@ export const listMembers = async (req: Request, res: Response) => {
 
 export const getFeed = async (req: Request, res: Response) => {
   const id = req.params.id as string;
-  const limit = parseInt(req.query.limit as unknown as string) || 20;
-  const offset = parseInt(req.query.offset as unknown as string) || 0;
+  const { limit, offset } = paginationQuerySchema.parse(req.query);
 
   try {
     const posts = await clubQueryService.getFeedPosts(id, req.user?.id, limit, offset);
@@ -90,7 +85,8 @@ export const createPost = async (req: Request, res: Response) => {
 
 export const getActivities = async (req: Request, res: Response) => {
   const id = req.params.id as string;
-  const activities = await clubQueryService.getClubActivities(id);
+  const { limit } = paginationQuerySchema.parse(req.query);
+  const activities = await clubQueryService.getClubActivities(id, limit);
   res.status(StatusCodes.OK).json({ activities });
 };
 
