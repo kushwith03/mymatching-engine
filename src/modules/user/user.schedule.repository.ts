@@ -8,31 +8,28 @@ export const getCounts = async (userId: string) => {
         'activity_participants.user_id': userId,
         'activity_participants.status': 'APPROVED',
       })
-      .whereIn('activities.status', ['OPEN', 'FULL', 'ONGOING'])
+      .whereIn('activities.status', ['OPEN', 'PUBLISHED', 'FULL', 'ONGOING'])
       .count('activity_participants.id as count')
       .first(),
     db('activities')
       .where({ host_id: userId })
-      .whereIn('status', ['OPEN', 'FULL', 'ONGOING'])
+      .whereIn('status', ['OPEN', 'PUBLISHED', 'FULL', 'ONGOING'])
       .count('id as count')
       .first(),
     db('activity_participants')
       .join('activities', 'activity_participants.activity_id', 'activities.id')
       .where({ 'activity_participants.user_id': userId })
       .whereIn('activity_participants.status', ['PENDING', 'WAITLISTED'])
-      .whereIn('activities.status', ['OPEN', 'FULL'])
+      .whereIn('activities.status', ['OPEN', 'PUBLISHED', 'FULL'])
       .count('activity_participants.id as count')
       .first(),
     db('activities')
-      .leftJoin('activity_participants', function () {
-        this.on('activities.id', '=', 'activity_participants.activity_id').andOnVal(
-          'activity_participants.user_id',
-          '=',
-          userId,
-        );
-      })
       .where(function () {
-        this.where('activities.host_id', userId).orWhere('activity_participants.status', 'APPROVED');
+        this.where('activities.host_id', userId).orWhereIn('activities.id', function () {
+          this.select('activity_id')
+            .from('activity_participants')
+            .where({ user_id: userId, status: 'APPROVED' });
+        });
       })
       .whereIn('activities.status', ['COMPLETED', 'CANCELLED'])
       .countDistinct('activities.id as count')
@@ -50,7 +47,7 @@ export const getCounts = async (userId: string) => {
 export const getHosting = async (userId: string, limit: number, cursor?: string) => {
   const query = db('activities')
     .where({ host_id: userId })
-    .whereIn('status', ['OPEN', 'FULL', 'ONGOING'])
+    .whereIn('status', ['OPEN', 'PUBLISHED', 'FULL', 'ONGOING'])
     .orderBy('start_time', 'asc')
     .limit(limit);
 
@@ -67,7 +64,7 @@ export const getUpcoming = async (userId: string, limit: number, cursor?: string
     .join('activities', 'activity_participants.activity_id', 'activities.id')
     .join('users', 'activities.host_id', 'users.id')
     .where({ 'activity_participants.user_id': userId, 'activity_participants.status': 'APPROVED' })
-    .whereIn('activities.status', ['OPEN', 'FULL', 'ONGOING'])
+    .whereIn('activities.status', ['OPEN', 'PUBLISHED', 'FULL', 'ONGOING'])
     .orderBy('activities.start_time', 'asc')
     .limit(limit);
 
@@ -88,7 +85,7 @@ export const getPending = async (userId: string, limit: number, cursor?: string)
     .join('activities', 'activity_participants.activity_id', 'activities.id')
     .where({ 'activity_participants.user_id': userId })
     .whereIn('activity_participants.status', ['PENDING', 'WAITLISTED'])
-    .whereIn('activities.status', ['OPEN', 'FULL'])
+    .whereIn('activities.status', ['OPEN', 'PUBLISHED', 'FULL'])
     .orderBy('activity_participants.created_at', 'desc')
     .limit(limit);
 
@@ -102,13 +99,6 @@ export const getPending = async (userId: string, limit: number, cursor?: string)
 
 export const getPast = async (userId: string, limit: number, cursor?: string) => {
   const query = db('activities')
-    .leftJoin('activity_participants', function () {
-      this.on('activities.id', '=', 'activity_participants.activity_id').andOnVal(
-        'activity_participants.user_id',
-        '=',
-        userId,
-      );
-    })
     .leftJoin('users as hosts', 'activities.host_id', 'hosts.id')
     .leftJoin('attendance_outcomes', function () {
       this.on('activities.id', '=', 'attendance_outcomes.activity_id').andOnVal(
@@ -125,7 +115,11 @@ export const getPast = async (userId: string, limit: number, cursor?: string) =>
       );
     })
     .where(function () {
-      this.where('activities.host_id', userId).orWhere('activity_participants.status', 'APPROVED');
+      this.where('activities.host_id', userId).orWhereIn('activities.id', function () {
+        this.select('activity_id')
+          .from('activity_participants')
+          .where({ user_id: userId, status: 'APPROVED' });
+      });
     })
     .whereIn('activities.status', ['COMPLETED', 'CANCELLED'])
     .orderBy('activities.start_time', 'desc')

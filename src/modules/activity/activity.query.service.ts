@@ -199,7 +199,7 @@ export const listMarketplace = async (filters: ActivityFilters) => {
   if (filters.status) {
     query = query.where({ 'activities.status': filters.status });
   } else {
-    query = query.whereIn('activities.status', ['OPEN', 'FULL', 'ONGOING']);
+    query = query.whereIn('activities.status', ['OPEN', 'PUBLISHED', 'FULL', 'ONGOING']);
   }
 
   if (filters.start_date) {

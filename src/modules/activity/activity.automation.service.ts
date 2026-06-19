@@ -11,6 +11,9 @@ export const processAutoCompletion = async () => {
 
   for (const activity of activities) {
     try {
+      if (['OPEN', 'PUBLISHED', 'FULL'].includes(activity.status)) {
+        await activityStateService.transitionStatus(activity.id, 'ONGOING');
+      }
       await activityStateService.transitionStatus(activity.id, 'COMPLETED');
     } catch (error) {
       console.error(`Auto-completion failed for activity ${activity.id}:`, error);

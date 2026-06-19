@@ -39,7 +39,7 @@ export const create = async (data: CreateActivityDTO): Promise<Activity> => {
 
   const activity = await activityRepository.create({
     ...data,
-    status: 'OPEN',
+    status: 'PUBLISHED',
     check_in_pin,
   });
 
@@ -130,7 +130,7 @@ export const toggleUrgency = async (
   const activity = await activityRepository.findById(id);
   if (!activity) return null;
   if (activity.host_id !== hostId) throw new Error('NOT_AUTHORIZED');
-  if (activity.status !== 'OPEN' && activity.status !== 'FULL')
+  if (activity.status !== 'OPEN' && activity.status !== 'PUBLISHED' && activity.status !== 'FULL')
     throw new Error('INVALID_STATUS_FOR_URGENCY');
 
   if (isUrgent) {

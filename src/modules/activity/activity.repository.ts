@@ -99,7 +99,7 @@ export const softDelete = async (id: string, hostId?: string): Promise<number> =
 
 export const getExpiredOpenActivities = async (cutoff: Date): Promise<Activity[]> => {
   return await db('activities')
-    .whereIn('status', ['OPEN', 'FULL'])
+    .whereIn('status', ['OPEN', 'PUBLISHED', 'FULL', 'ONGOING'])
     .where('end_time', '<', cutoff)
     .whereNull('deleted_at');
 };
