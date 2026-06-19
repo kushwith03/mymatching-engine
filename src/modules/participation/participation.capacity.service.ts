@@ -24,14 +24,6 @@ export const updateActivityCounters = async (activityId: string, trx?: any) => {
   };
 
   await connection('activities').where({ id: activityId }).update(updates);
-
-  if ((activity.status === 'OPEN' || activity.status === 'PUBLISHED') && approvedCount >= activity.max_participants) {
-    const { ActivityStateMachine } = await import('../activity/activity.state.service.js');
-    await ActivityStateMachine.transition(activityId, 'FULL', undefined, connection);
-  } else if (activity.status === 'FULL' && approvedCount < activity.max_participants) {
-    const { ActivityStateMachine } = await import('../activity/activity.state.service.js');
-    await ActivityStateMachine.transition(activityId, 'PUBLISHED', undefined, connection);
-  }
 };
 
 export const checkCapacity = async (activity: any, trx?: any): Promise<boolean> => {

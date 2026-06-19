@@ -16,10 +16,7 @@ export const createActivity = async (req: AuthRequest, res: Response, next: Next
   try {
     const validated = createActivitySchema.parse(req.body);
     
-    // Map legacy categories to SPORTS for older clients
-    if (validated.category === 'INDOOR' || validated.category === 'OUTDOOR') {
-      validated.category = 'SPORTS';
-    }
+
 
     const activity = await activityService.create({
       ...validated,
@@ -97,10 +94,7 @@ export const updateActivity = async (req: AuthRequest, res: Response, next: Next
 
     const validated = updateActivitySchema.parse(req.body);
     
-    // Map legacy categories to SPORTS for older clients
-    if (validated.category === 'INDOOR' || validated.category === 'OUTDOOR') {
-      validated.category = 'SPORTS';
-    }
+
 
     const updated = await activityService.update(req.params.id as string, validated);
     res.status(StatusCodes.OK).json({ activity: updated });

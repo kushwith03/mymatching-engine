@@ -100,42 +100,23 @@ export const listMarketplace = async (filters: ActivityFilters) => {
 
   // Affinity & Sorting Logic
   if (filters.sort_by === 'recommended') {
-     let interestsStr = '';
-     if (filters.current_user_id) {
-       const currentUser = await db('users').select('interests').where({ id: filters.current_user_id }).first();
-       if (currentUser?.interests && currentUser.interests.length > 0) {
-          interestsStr = currentUser.interests.map((i: string) => `'${i.toUpperCase()}'`).join(',');
-       }
+     if (filters.latitude && filters.longitude) {
+       query = query.orderBy('distance', 'asc');
      }
-     
-     const interestScore = interestsStr ? `(CASE WHEN activities.category IN (${interestsStr}) THEN 50 ELSE 0 END)` : `0`;
-     const distanceScore = (filters.latitude && filters.longitude) ? `(CASE WHEN ST_DistanceSphere(location_point::geometry, ST_SetSRID(ST_MakePoint(${filters.longitude}, ${filters.latitude}), 4326)) IS NOT NULL THEN GREATEST(20 - (ST_DistanceSphere(location_point::geometry, ST_SetSRID(ST_MakePoint(${filters.longitude}, ${filters.latitude}), 4326)) / 1000), 0) ELSE 0 END)` : `0`;
-     const popScore = `LEAST(activities.approved_count * 2 + activities.waitlist_count, 15)`;
-     const freshScore = `(CASE WHEN activities.created_at >= NOW() - INTERVAL '48 hours' THEN 10 ELSE 0 END)`;
-     const relScore = `users.reliability_score`;
-     
-     query = query.orderByRaw(`(${interestScore} + ${distanceScore} + ${popScore} + ${freshScore} + COALESCE(${relScore}, 0)) DESC`);
+     query = query.orderBy('activities.approved_count', 'desc')
+                  .orderBy('activities.created_at', 'desc');
   } else if (filters.sort_by === 'trending') {
-     const popScore = `(activities.approved_count * 2 + activities.waitlist_count) * 2`;
-     const freshScore = `(CASE WHEN activities.created_at >= NOW() - INTERVAL '72 hours' THEN 30 ELSE 0 END)`;
-     const urgentScore = `(CASE WHEN activities.is_urgent = true THEN 20 ELSE 0 END)`;
-     
-     query = query.orderByRaw(`(${popScore} + ${freshScore} + ${urgentScore}) DESC`);
+     query = query.orderBy('activities.is_urgent', 'desc')
+                  .orderBy('activities.approved_count', 'desc')
+                  .orderBy('activities.created_at', 'desc');
   } else if (filters.sort_by === 'newest') {
     query = query.orderBy('activities.created_at', 'desc');
   } else if (filters.sort_by === 'popular') {
-    query = query.orderByRaw('(activities.approved_count + activities.waitlist_count) desc');
+    query = query.orderBy('activities.approved_count', 'desc');
   } else if (filters.sort_by === 'distance' && filters.latitude && filters.longitude) {
     query = query.orderBy('distance', 'asc');
   } else {
-    // Default sort - keep affinity for backward compatibility
-    if (filters.current_user_id && filters.sort_by !== 'newest' && filters.sort_by !== 'popular' && filters.sort_by !== 'distance') {
-      const currentUser = await db('users').select('interests').where({ id: filters.current_user_id }).first();
-      if (currentUser?.interests && currentUser.interests.length > 0) {
-         const interestsStr = currentUser.interests.map((i: string) => `'${i.toUpperCase()}'`).join(',');
-         query = query.orderByRaw(`CASE WHEN activities.category IN (${interestsStr}) THEN 1 ELSE 0 END DESC`);
-      }
-    }
+    // Default sort
     query = query.orderBy('activities.is_urgent', 'desc').orderBy('activities.start_time', 'asc');
   }
 
@@ -222,10 +203,32 @@ export const listMarketplace = async (filters: ActivityFilters) => {
 
   let offset = 0;
   if (filters.cursor) {
-    const decoded = Buffer.from(filters.cursor, 'base64').toString();
-    if (!isNaN(Number(decoded))) {
-      offset = Number(decoded);
-      query = query.offset(offset);
+    try {
+      const decodedStr = Buffer.from(filters.cursor, 'base64').toString();
+      if (decodedStr.includes('|') && !filters.sort_by) {
+        // Keyset pagination for default sort
+        const [cursorIsUrgentStr, cursorStartTime, cursorId] = decodedStr.split('|');
+        const cursorIsUrgent = cursorIsUrgentStr === 'true';
+
+        query = query.where(function () {
+          this.where('activities.is_urgent', '<', cursorIsUrgent)
+            .orWhere(function () {
+              this.where('activities.is_urgent', '=', cursorIsUrgent)
+                .where('activities.start_time', '>', new Date(cursorStartTime));
+            })
+            .orWhere(function () {
+              this.where('activities.is_urgent', '=', cursorIsUrgent)
+                .where('activities.start_time', '=', new Date(cursorStartTime))
+                .where('activities.id', '>', cursorId);
+            });
+        });
+      } else if (!isNaN(Number(decodedStr))) {
+        // Fallback to offset
+        offset = Number(decodedStr);
+        query = query.offset(offset);
+      }
+    } catch (e) {
+      // ignore invalid cursor
     }
   }
 
@@ -233,7 +236,12 @@ export const listMarketplace = async (filters: ActivityFilters) => {
 
   let nextCursor = null;
   if (activities.length === limit) {
-    nextCursor = Buffer.from((offset + limit).toString()).toString('base64');
+    const last = activities[activities.length - 1];
+    if (!filters.sort_by) {
+      nextCursor = Buffer.from(`${last.is_urgent}|${last.start_time.toISOString()}|${last.id}`).toString('base64');
+    } else {
+      nextCursor = Buffer.from((offset + limit).toString()).toString('base64');
+    }
   }
 
   return { activities, nextCursor };

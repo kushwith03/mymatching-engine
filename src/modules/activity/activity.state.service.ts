@@ -1,5 +1,6 @@
 import { ActivityStatus, VALID_TRANSITIONS, Activity } from './activity.types.js';
 import * as activityRepository from './activity.repository.js';
+import * as participationRepository from '../participation/participation.repository.js';
 import { trustQueue } from '../../workers/trust.worker.js';
 import * as notificationService from '../notification/notification.service.js';
 import { NotificationType } from '../notification/notification.types.js';
@@ -52,6 +53,33 @@ export class ActivityStateMachine {
     }
 
     return updated;
+  }
+
+  static async evaluateCapacityAndTransition(
+    id: string,
+    trx?: any,
+  ): Promise<Activity | null> {
+    const connection = trx || db;
+    const activity = await connection('activities').where({ id }).first();
+    if (!activity) return null;
+
+    if (activity.status !== 'OPEN' && activity.status !== 'PUBLISHED' && activity.status !== 'FULL') {
+      return activity;
+    }
+
+    const approvedCount = await participationRepository.countByStatus(
+      id,
+      'APPROVED',
+      connection,
+    );
+
+    if ((activity.status === 'OPEN' || activity.status === 'PUBLISHED') && approvedCount >= activity.max_participants) {
+      return await this.transition(id, 'FULL', undefined, connection);
+    } else if (activity.status === 'FULL' && approvedCount < activity.max_participants) {
+      return await this.transition(id, 'PUBLISHED', undefined, connection);
+    }
+
+    return activity;
   }
 }
 
