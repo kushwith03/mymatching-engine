@@ -33,7 +33,10 @@ async function run() {
   if (chatMembers.length === 0) throw new Error('Chat members not synced');
 
   console.log('\n✅ ALL CLUB FLOWS VERIFIED SUCCESSFULLY');
-  process.exit(0);
+  return;
 }
 
-run().catch(console.error);
+run().catch((err) => {
+  console.error(err);
+  throw err;
+});

@@ -32,7 +32,12 @@ export const calculateTier = (score: number, activitiesCount: number): TrustTier
 export const recalculateIdentityTier = async (userId: string, trx?: any): Promise<number> => {
   const connection = trx || db;
 
-  // Fetch all verification factors sequentially to avoid pg deprecation warning on shared trx connection
+  // PERFORMANCE TRADEOFF: 
+  // We fetch all verification factors sequentially instead of using Promise.all.
+  // This explicitly sacrifices parallel execution to prevent a Knex/PostgreSQL deprecation
+  // warning ("Calling a function on a destroyed connection") that occurs when multiple
+  // queries attempt to multiplex concurrently on a single shared transaction (trx) stream.
+  // This introduces a minor performance penalty but ensures transaction stability.
   const user = await connection('users').where({ id: userId }).first();
   const govVerified = await connection('user_verifications')
     .where({ user_id: userId, type: 'IDENTITY_GOV', status: 'VERIFIED' })

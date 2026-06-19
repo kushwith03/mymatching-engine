@@ -46,8 +46,7 @@ async function runRegression() {
   const participant = users[1];
 
   if (!host || !participant) {
-    console.error('Need at least 2 users in the database to run regression.');
-    process.exit(1);
+    throw new Error('Need at least 2 users in the database to run regression.');
   }
 
   // Generate 6 scenarios
@@ -118,14 +117,13 @@ async function runRegression() {
     noShowActivity?.outcome === 'NO_SHOW'
   ) {
     console.log('\n✅ ALL REGRESSION TESTS PASSED SUCCESSFULLY!');
-    process.exit(0);
+    return;
   } else {
-    console.error('\n❌ REGRESSION TESTS FAILED!');
-    process.exit(1);
+    throw new Error('\n❌ REGRESSION TESTS FAILED!');
   }
 }
 
 runRegression().catch(err => {
   console.error(err);
-  process.exit(1);
+  throw err;
 });

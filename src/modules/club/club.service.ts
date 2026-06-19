@@ -5,6 +5,7 @@ import slugify from 'slugify';
 import { v4 as uuidv4 } from 'uuid';
 import * as notificationService from '../notification/notification.service.js';
 import { NotificationType } from '../notification/notification.types.js';
+import { trustQueue } from '../../workers/trust.worker.js';
 
 const syncChatMembership = async (trx: any, clubId: string, userId: string, role: string) => {
   const room = await trx('chat_rooms').where({ type: 'CLUB', reference_id: clubId }).first();
@@ -171,31 +172,15 @@ export const createPost = async (userId: string, clubId: string, payload: Create
   if (post.is_announcement) {
     const club = await clubRepo.findClubById(clubId);
     
-    // Fire and forget to prevent O(N) blocking
-    setImmediate(async () => {
-      try {
-        const members = await db('club_members')
-          .where({ club_id: clubId, status: 'APPROVED' })
-          .whereNot('user_id', userId)
-          .select('user_id');
-
-        const notifications = members.map((m) => ({
-          recipient_id: m.user_id,
-          actor_id: userId,
-          type: NotificationType.CLUB_ANNOUNCEMENT,
-          title: `Announcement in ${club?.name}`,
-          body: payload.content.substring(0, 100) + (payload.content.length > 100 ? '...' : ''),
-          metadata: JSON.stringify({ club_id: clubId, post_id: post.id }),
-        }));
-
-        const chunkSize = 1000;
-        for (let i = 0; i < notifications.length; i += chunkSize) {
-          const chunk = notifications.slice(i, i + chunkSize);
-          await db('notifications').insert(chunk);
-        }
-      } catch (err) {
-        console.error('Failed to dispatch club announcement notifications', err);
-      }
+    // Offload bulk notification dispatch to a background worker queue
+    await trustQueue.add('dispatch-club-announcement', {
+      clubId,
+      userId,
+      payloadContent: payload.content,
+      postId: post.id,
+      clubName: club?.name || 'Club'
+    }).catch(err => {
+      console.error('Failed to enqueue dispatch-club-announcement job', err);
     });
   }
 
