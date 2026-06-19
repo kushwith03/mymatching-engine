@@ -25,6 +25,98 @@ export interface ActivityFilters {
   group_id?: string;
 }
 
+import { Knex } from 'knex';
+
+const applyDefaultKeysetPagination = (query: Knex.QueryBuilder, cursorComponents: string[]) => {
+  if (cursorComponents.length !== 4) return;
+  const isUrgent = cursorComponents[1] === 'true';
+  const startTime = new Date(cursorComponents[2]);
+  const id = cursorComponents[3];
+
+  query.where(function () {
+    this.where('activities.is_urgent', '<', isUrgent)
+      .orWhere(function () {
+        this.where('activities.is_urgent', '=', isUrgent)
+          .where('activities.start_time', '>', startTime);
+      })
+      .orWhere(function () {
+        this.where('activities.is_urgent', '=', isUrgent)
+          .where('activities.start_time', '=', startTime)
+          .where('activities.id', '>', id);
+      });
+  });
+};
+
+const applyTrendingKeysetPagination = (query: Knex.QueryBuilder, cursorComponents: string[]) => {
+  if (cursorComponents.length !== 5) return;
+  const isUrgent = cursorComponents[1] === 'true';
+  const approvedCount = parseInt(cursorComponents[2]);
+  const createdAt = new Date(cursorComponents[3]);
+  const id = cursorComponents[4];
+
+  query.where(function () {
+    this.where('activities.is_urgent', '<', isUrgent)
+      .orWhere(function () {
+        this.where('activities.is_urgent', '=', isUrgent)
+          .where('activities.approved_count', '<', approvedCount);
+      })
+      .orWhere(function () {
+        this.where('activities.is_urgent', '=', isUrgent)
+          .where('activities.approved_count', '=', approvedCount)
+          .where('activities.created_at', '<', createdAt);
+      })
+      .orWhere(function () {
+        this.where('activities.is_urgent', '=', isUrgent)
+          .where('activities.approved_count', '=', approvedCount)
+          .where('activities.created_at', '=', createdAt)
+          .where('activities.id', '>', id);
+      });
+  });
+};
+
+const applyNewestKeysetPagination = (query: Knex.QueryBuilder, cursorComponents: string[]) => {
+  if (cursorComponents.length !== 3) return;
+  const createdAt = new Date(cursorComponents[1]);
+  const id = cursorComponents[2];
+
+  query.where(function () {
+    this.where('activities.created_at', '<', createdAt)
+      .orWhere(function () {
+        this.where('activities.created_at', '=', createdAt)
+          .where('activities.id', '>', id);
+      });
+  });
+};
+
+const applyPopularKeysetPagination = (query: Knex.QueryBuilder, cursorComponents: string[]) => {
+  if (cursorComponents.length !== 3) return;
+  const approvedCount = parseInt(cursorComponents[1]);
+  const id = cursorComponents[2];
+
+  query.where(function () {
+    this.where('activities.approved_count', '<', approvedCount)
+      .orWhere(function () {
+        this.where('activities.approved_count', '=', approvedCount)
+          .where('activities.id', '>', id);
+      });
+  });
+};
+
+const applyKeysetPagination = (query: Knex.QueryBuilder, encodedCursor: string) => {
+  const cursorComponents = encodedCursor.split('|');
+  const type = cursorComponents[0];
+
+  if (type === 'default') {
+    applyDefaultKeysetPagination(query, cursorComponents);
+  } else if (type === 'trending') {
+    applyTrendingKeysetPagination(query, cursorComponents);
+  } else if (type === 'newest') {
+    applyNewestKeysetPagination(query, cursorComponents);
+  } else if (type === 'popular') {
+    applyPopularKeysetPagination(query, cursorComponents);
+  }
+};
+
 export const listMarketplace = async (filters: ActivityFilters) => {
   let parsedLimit = 20;
   if (typeof filters.limit === 'number' && !isNaN(filters.limit)) {
@@ -205,25 +297,9 @@ export const listMarketplace = async (filters: ActivityFilters) => {
   if (filters.cursor) {
     try {
       const decodedStr = Buffer.from(filters.cursor, 'base64').toString();
-      if (decodedStr.includes('|') && !filters.sort_by) {
-        // Keyset pagination for default sort
-        const [cursorIsUrgentStr, cursorStartTime, cursorId] = decodedStr.split('|');
-        const cursorIsUrgent = cursorIsUrgentStr === 'true';
-
-        query = query.where(function () {
-          this.where('activities.is_urgent', '<', cursorIsUrgent)
-            .orWhere(function () {
-              this.where('activities.is_urgent', '=', cursorIsUrgent)
-                .where('activities.start_time', '>', new Date(cursorStartTime));
-            })
-            .orWhere(function () {
-              this.where('activities.is_urgent', '=', cursorIsUrgent)
-                .where('activities.start_time', '=', new Date(cursorStartTime))
-                .where('activities.id', '>', cursorId);
-            });
-        });
+      if (decodedStr.includes('|')) {
+        applyKeysetPagination(query, decodedStr);
       } else if (!isNaN(Number(decodedStr))) {
-        // Fallback to offset
         offset = Number(decodedStr);
         query = query.offset(offset);
       }
@@ -238,7 +314,13 @@ export const listMarketplace = async (filters: ActivityFilters) => {
   if (activities.length === limit) {
     const last = activities[activities.length - 1];
     if (!filters.sort_by) {
-      nextCursor = Buffer.from(`${last.is_urgent}|${last.start_time.toISOString()}|${last.id}`).toString('base64');
+      nextCursor = Buffer.from(`default|${last.is_urgent}|${last.start_time.toISOString()}|${last.id}`).toString('base64');
+    } else if (filters.sort_by === 'trending') {
+      nextCursor = Buffer.from(`trending|${last.is_urgent}|${last.approved_count}|${last.created_at.toISOString()}|${last.id}`).toString('base64');
+    } else if (filters.sort_by === 'newest') {
+      nextCursor = Buffer.from(`newest|${last.created_at.toISOString()}|${last.id}`).toString('base64');
+    } else if (filters.sort_by === 'popular') {
+      nextCursor = Buffer.from(`popular|${last.approved_count}|${last.id}`).toString('base64');
     } else {
       nextCursor = Buffer.from((offset + limit).toString()).toString('base64');
     }

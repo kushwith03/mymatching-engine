@@ -18,3 +18,16 @@ export const createClubFeedPostSchema = z.object({
   image_url: z.string().url().max(255).optional().or(z.literal('')),
   is_announcement: z.boolean().optional().default(false),
 });
+
+export const listClubsQuerySchema = z.object({
+  category: z.string().optional(),
+  city: z.string().optional(),
+  query: z.string().optional(),
+  limit: z.string().regex(/^\d+$/).transform(Number).optional().default(20),
+  offset: z.string().regex(/^\d+$/).transform(Number).optional().default(0),
+});
+
+export const feedPaginationSchema = z.object({
+  limit: z.string().regex(/^\d+$/).transform(Number).optional().default(20),
+  offset: z.string().regex(/^\d+$/).transform(Number).optional().default(0),
+});
