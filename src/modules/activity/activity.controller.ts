@@ -15,9 +15,6 @@ import {
 export const createActivity = async (req: AuthRequest, res: Response, next: NextFunction) => {
   try {
     const validated = createActivitySchema.parse(req.body);
-    
-
-
     const activity = await activityService.create({
       ...validated,
       host_id: req.user!.id,
@@ -93,9 +90,6 @@ export const updateActivity = async (req: AuthRequest, res: Response, next: Next
     }
 
     const validated = updateActivitySchema.parse(req.body);
-    
-
-
     const updated = await activityService.update(req.params.id as string, validated);
     res.status(StatusCodes.OK).json({ activity: updated });
   } catch (error) {

@@ -3,21 +3,17 @@ import { StatusCodes } from 'http-status-codes';
 import * as clubService from './club.service.js';
 import * as clubRepo from './club.repository.js';
 import * as clubQueryService from './club.query.service.js';
-import { createClubSchema, createClubFeedPostSchema } from './club.validation.js';
+import { createClubSchema, createClubFeedPostSchema, listClubsQuerySchema, feedPaginationSchema } from './club.validation.js';
 
 export const createClub = async (req: Request, res: Response) => {
   const userId = req.user!.id;
   const data = createClubSchema.parse(req.body);
-  const club = await clubService.createClub(userId, data as any);
+  const club = await clubService.createClub(userId, data);
   res.status(StatusCodes.CREATED).json({ club });
 };
 
 export const listClubs = async (req: Request, res: Response) => {
-  const category = req.query.category as unknown as string;
-  const city = req.query.city as unknown as string;
-  const query = req.query.query as unknown as string;
-  const limit = parseInt(req.query.limit as unknown as string) || 20;
-  const offset = parseInt(req.query.offset as unknown as string) || 0;
+  const { category, city, query, limit, offset } = listClubsQuerySchema.parse(req.query);
 
   if (!category && !city && !query && req.user) {
     const clubs = await clubQueryService.getRecommendedClubs(req.user.id, limit);
@@ -85,8 +81,7 @@ export const listMembers = async (req: Request, res: Response) => {
 
 export const getFeed = async (req: Request, res: Response) => {
   const id = req.params.id as string;
-  const limit = parseInt(req.query.limit as unknown as string) || 20;
-  const offset = parseInt(req.query.offset as unknown as string) || 0;
+  const { limit, offset } = feedPaginationSchema.parse(req.query);
 
   const club = await clubRepo.findClubById(id);
   if (!club) {
@@ -112,7 +107,7 @@ export const createPost = async (req: Request, res: Response) => {
   const userId = req.user!.id;
   const id = req.params.id as string;
   const data = createClubFeedPostSchema.parse(req.body);
-  const post = await clubService.createPost(userId, id, data as any);
+  const post = await clubService.createPost(userId, id, data);
   res.status(StatusCodes.CREATED).json({ post });
 };
 
