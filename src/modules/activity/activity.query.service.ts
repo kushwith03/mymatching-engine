@@ -27,73 +27,93 @@ export interface ActivityFilters {
 
 import { Knex } from 'knex';
 
-const applyKeysetPagination = (query: Knex.QueryBuilder, sortBy: string | undefined, cursorStr: string) => {
-  const parts = cursorStr.split('|');
-  const type = parts[0];
+const applyDefaultKeysetPagination = (query: Knex.QueryBuilder, cursorComponents: string[]) => {
+  if (cursorComponents.length !== 4) return;
+  const isUrgent = cursorComponents[1] === 'true';
+  const startTime = new Date(cursorComponents[2]);
+  const id = cursorComponents[3];
 
-  if (type === 'default' && parts.length === 4) {
-    const isUrgent = parts[1] === 'true';
-    const startTime = new Date(parts[2]);
-    const id = parts[3];
+  query.where(function () {
+    this.where('activities.is_urgent', '<', isUrgent)
+      .orWhere(function () {
+        this.where('activities.is_urgent', '=', isUrgent)
+          .where('activities.start_time', '>', startTime);
+      })
+      .orWhere(function () {
+        this.where('activities.is_urgent', '=', isUrgent)
+          .where('activities.start_time', '=', startTime)
+          .where('activities.id', '>', id);
+      });
+  });
+};
 
-    query.where(function () {
-      this.where('activities.is_urgent', '<', isUrgent)
-        .orWhere(function () {
-          this.where('activities.is_urgent', '=', isUrgent)
-            .where('activities.start_time', '>', startTime);
-        })
-        .orWhere(function () {
-          this.where('activities.is_urgent', '=', isUrgent)
-            .where('activities.start_time', '=', startTime)
-            .where('activities.id', '>', id);
-        });
-    });
-  } else if (type === 'trending' && parts.length === 5) {
-    const isUrgent = parts[1] === 'true';
-    const approvedCount = parseInt(parts[2]);
-    const createdAt = new Date(parts[3]);
-    const id = parts[4];
+const applyTrendingKeysetPagination = (query: Knex.QueryBuilder, cursorComponents: string[]) => {
+  if (cursorComponents.length !== 5) return;
+  const isUrgent = cursorComponents[1] === 'true';
+  const approvedCount = parseInt(cursorComponents[2]);
+  const createdAt = new Date(cursorComponents[3]);
+  const id = cursorComponents[4];
 
-    query.where(function () {
-      this.where('activities.is_urgent', '<', isUrgent)
-        .orWhere(function () {
-          this.where('activities.is_urgent', '=', isUrgent)
-            .where('activities.approved_count', '<', approvedCount);
-        })
-        .orWhere(function () {
-          this.where('activities.is_urgent', '=', isUrgent)
-            .where('activities.approved_count', '=', approvedCount)
-            .where('activities.created_at', '<', createdAt);
-        })
-        .orWhere(function () {
-          this.where('activities.is_urgent', '=', isUrgent)
-            .where('activities.approved_count', '=', approvedCount)
-            .where('activities.created_at', '=', createdAt)
-            .where('activities.id', '>', id);
-        });
-    });
-  } else if (type === 'newest' && parts.length === 3) {
-    const createdAt = new Date(parts[1]);
-    const id = parts[2];
+  query.where(function () {
+    this.where('activities.is_urgent', '<', isUrgent)
+      .orWhere(function () {
+        this.where('activities.is_urgent', '=', isUrgent)
+          .where('activities.approved_count', '<', approvedCount);
+      })
+      .orWhere(function () {
+        this.where('activities.is_urgent', '=', isUrgent)
+          .where('activities.approved_count', '=', approvedCount)
+          .where('activities.created_at', '<', createdAt);
+      })
+      .orWhere(function () {
+        this.where('activities.is_urgent', '=', isUrgent)
+          .where('activities.approved_count', '=', approvedCount)
+          .where('activities.created_at', '=', createdAt)
+          .where('activities.id', '>', id);
+      });
+  });
+};
 
-    query.where(function () {
-      this.where('activities.created_at', '<', createdAt)
-        .orWhere(function () {
-          this.where('activities.created_at', '=', createdAt)
-            .where('activities.id', '>', id);
-        });
-    });
-  } else if (type === 'popular' && parts.length === 3) {
-    const approvedCount = parseInt(parts[1]);
-    const id = parts[2];
+const applyNewestKeysetPagination = (query: Knex.QueryBuilder, cursorComponents: string[]) => {
+  if (cursorComponents.length !== 3) return;
+  const createdAt = new Date(cursorComponents[1]);
+  const id = cursorComponents[2];
 
-    query.where(function () {
-      this.where('activities.approved_count', '<', approvedCount)
-        .orWhere(function () {
-          this.where('activities.approved_count', '=', approvedCount)
-            .where('activities.id', '>', id);
-        });
-    });
+  query.where(function () {
+    this.where('activities.created_at', '<', createdAt)
+      .orWhere(function () {
+        this.where('activities.created_at', '=', createdAt)
+          .where('activities.id', '>', id);
+      });
+  });
+};
+
+const applyPopularKeysetPagination = (query: Knex.QueryBuilder, cursorComponents: string[]) => {
+  if (cursorComponents.length !== 3) return;
+  const approvedCount = parseInt(cursorComponents[1]);
+  const id = cursorComponents[2];
+
+  query.where(function () {
+    this.where('activities.approved_count', '<', approvedCount)
+      .orWhere(function () {
+        this.where('activities.approved_count', '=', approvedCount)
+          .where('activities.id', '>', id);
+      });
+  });
+};
+
+const applyKeysetPagination = (query: Knex.QueryBuilder, encodedCursor: string) => {
+  const cursorComponents = encodedCursor.split('|');
+  const type = cursorComponents[0];
+
+  if (type === 'default') {
+    applyDefaultKeysetPagination(query, cursorComponents);
+  } else if (type === 'trending') {
+    applyTrendingKeysetPagination(query, cursorComponents);
+  } else if (type === 'newest') {
+    applyNewestKeysetPagination(query, cursorComponents);
+  } else if (type === 'popular') {
+    applyPopularKeysetPagination(query, cursorComponents);
   }
 };
 
@@ -278,7 +298,7 @@ export const listMarketplace = async (filters: ActivityFilters) => {
     try {
       const decodedStr = Buffer.from(filters.cursor, 'base64').toString();
       if (decodedStr.includes('|')) {
-        applyKeysetPagination(query, filters.sort_by, decodedStr);
+        applyKeysetPagination(query, decodedStr);
       } else if (!isNaN(Number(decodedStr))) {
         offset = Number(decodedStr);
         query = query.offset(offset);
