@@ -15,7 +15,7 @@ class DemandController {
   async registerDemand(req: Request, res: Response, next: NextFunction) {
     try {
       const data = registerDemandSchema.parse(req.body);
-      const userId = (req as any).user?.id;
+      const userId = req.user?.id;
 
       await demandService.registerDemand({
         userId,

@@ -4,7 +4,7 @@ import db from '../../database/knex.js';
 import type { Knex } from 'knex';
 
 export const processAutoCompletion = async () => {
-  const bufferHours = 2;
+  const bufferHours = 0;
   const cutoff = new Date(Date.now() - bufferHours * 60 * 60 * 1000);
 
   const activities = await activityRepository.getExpiredOpenActivities(cutoff);

@@ -22,11 +22,20 @@ export const createActivitySchema = z
     min_reliability_score: z.number().min(0).max(5).optional(),
     require_identity_tier: z.number().int().min(0).max(2).optional(),
     group_id: z.string().uuid().optional().nullable(),
+    club_id: z.string().uuid().optional().nullable(),
     min_trust_score: z.number().int().min(0).max(100).optional(),
     recurrence_pattern: z.enum(['WEEKLY', 'MONTHLY']).optional().nullable(),
     is_beginner_friendly: z.boolean().optional(),
   })
-  .strict();
+  .strict()
+  .refine((data) => data.start_time > new Date(), {
+    message: 'Start time must be in the future',
+    path: ['start_time'],
+  })
+  .refine((data) => data.end_time > data.start_time, {
+    message: 'End time must be after start time',
+    path: ['end_time'],
+  });
 
 export const updateActivitySchema = z
   .object({
@@ -52,11 +61,30 @@ export const updateActivitySchema = z
     min_reliability_score: z.number().min(0).max(5).optional(),
     require_identity_tier: z.number().int().min(0).max(2).optional(),
     group_id: z.string().uuid().optional().nullable(),
+    club_id: z.string().uuid().optional().nullable(),
     min_trust_score: z.number().int().min(0).max(100).optional(),
     recurrence_pattern: z.enum(['WEEKLY', 'MONTHLY']).optional().nullable(),
     is_beginner_friendly: z.boolean().optional(),
   })
-  .strict();
+  .strict()
+  .refine(
+    (data) => {
+      if (data.start_time) {
+        return data.start_time > new Date();
+      }
+      return true;
+    },
+    { message: 'Start time must be in the future', path: ['start_time'] }
+  )
+  .refine(
+    (data) => {
+      if (data.start_time && data.end_time) {
+        return data.end_time > data.start_time;
+      }
+      return true;
+    },
+    { message: 'End time must be after start time', path: ['end_time'] }
+  );
 
 export const transitionStatusSchema = z
   .object({

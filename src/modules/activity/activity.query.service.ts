@@ -145,6 +145,8 @@ export const listMarketplace = async (filters: ActivityFilters) => {
     query = query.where({ 'activities.is_urgent': filters.is_urgent });
   }
 
+
+
   if (filters.starting_soon) {
     const next24h = new Date(Date.now() + 24 * 60 * 60 * 1000);
     query = query
@@ -197,7 +199,7 @@ export const listMarketplace = async (filters: ActivityFilters) => {
   if (filters.status) {
     query = query.where({ 'activities.status': filters.status });
   } else {
-    query = query.whereIn('activities.status', ['OPEN', 'FULL']);
+    query = query.whereIn('activities.status', ['OPEN', 'FULL', 'ONGOING']);
   }
 
   if (filters.start_date) {

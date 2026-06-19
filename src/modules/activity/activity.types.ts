@@ -28,6 +28,7 @@ export interface Activity extends Record<string, any> {
   is_beginner_friendly: boolean;
   urgent_toggle_count: number;
   group_id: string | null;
+  club_id: string | null;
   min_trust_score: number | null;
   recurrence_pattern: string | null;
   check_in_pin: string | null;

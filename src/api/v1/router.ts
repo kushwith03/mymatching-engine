@@ -51,7 +51,10 @@ router.use('/users', userRoutes);
 router.use('/reviews', reviewManagementRouter);
 router.use('/notifications', notificationRoutes);
 router.use('/messages', messageManagementRouter);
+import clubRoutes from '../../modules/club/club.routes.js';
+
 router.use('/groups', groupRoutes);
+router.use('/clubs', clubRoutes);
 router.use('/friends', friendRoutes);
 router.use('/gamification', gamificationRoutes);
 router.use('/dms', dmRoutes);
