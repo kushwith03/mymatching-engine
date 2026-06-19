@@ -1,4 +1,4 @@
-import { Request, Response, NextFunction } from 'express';
+import { Response, NextFunction } from 'express';
 import { StatusCodes } from 'http-status-codes';
 import * as trustService from './trust.service.js';
 import * as restrictionService from './trust.restriction.service.js';

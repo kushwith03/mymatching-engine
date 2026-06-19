@@ -35,11 +35,16 @@ export const create = async (data: CreateActivityDTO): Promise<Activity> => {
     throw new Error('GOV_ID_REQUIRED_TO_HOST');
   }
 
+  // Map legacy categories to SPORTS for older clients
+  if (data.category === 'INDOOR' || data.category === 'OUTDOOR') {
+    data.category = 'SPORTS';
+  }
+
   const check_in_pin = crypto.randomInt(100000, 999999).toString();
 
   const activity = await activityRepository.create({
     ...data,
-    status: 'OPEN',
+    status: 'PUBLISHED',
     check_in_pin,
   });
 
@@ -53,9 +58,11 @@ export const create = async (data: CreateActivityDTO): Promise<Activity> => {
   // Proactive: Schedule reminders for the first time
   await activityReminderService.scheduleActivityReminders(activity.id, new Date(data.start_time));
 
-  // Fetch the full activity with host details for the response
   const fullActivity = await findById(activity.id);
   if (!fullActivity) throw new Error('Failed to retrieve created activity');
+
+  // Broadcast new activity notification
+  broadcastNewActivityNotification(fullActivity).catch(console.error);
 
   return fullActivity;
 };
@@ -71,6 +78,11 @@ export const update = async (
 ): Promise<Activity | null> => {
   const oldActivity = await activityRepository.findById(id);
   if (!oldActivity) return null;
+
+  // Map legacy categories to SPORTS for older clients
+  if (data.category === 'INDOOR' || data.category === 'OUTDOOR') {
+    data.category = 'SPORTS';
+  }
 
   const activity = await activityRepository.update(id, data, hostId);
   if (!activity) return null;
@@ -120,6 +132,13 @@ export const transitionStatus = async (
   return await activityStateService.transitionStatus(id, newStatus, hostId);
 };
 
+export const evaluateCapacityAndTransition = async (
+  id: string,
+  trx?: any,
+): Promise<Activity | null> => {
+  return await activityStateService.ActivityStateMachine.evaluateCapacityAndTransition(id, trx);
+};
+
 export const toggleUrgency = async (
   id: string,
   hostId: string,
@@ -128,7 +147,7 @@ export const toggleUrgency = async (
   const activity = await activityRepository.findById(id);
   if (!activity) return null;
   if (activity.host_id !== hostId) throw new Error('NOT_AUTHORIZED');
-  if (activity.status !== 'OPEN' && activity.status !== 'FULL')
+  if (activity.status !== 'OPEN' && activity.status !== 'PUBLISHED' && activity.status !== 'FULL')
     throw new Error('INVALID_STATUS_FOR_URGENCY');
 
   if (isUrgent) {
@@ -161,20 +180,53 @@ export const toggleUrgency = async (
 };
 
 const broadcastUrgencyNotification = async (activity: Activity) => {
-  // 5. Logic: Find nearby + trusted + interested users
-  // This is a simplified placeholder for the notification logic
   const nearbyUsers = await db('users')
-    .where('identity_tier', '>=', 1)
-    .where('reliability_score', '>=', 4.5)
-    .whereNot('id', activity.host_id)
-    .limit(50); // In reality, use PostGIS to find nearby users
+    .join('demand_signals', 'users.id', '=', 'demand_signals.user_id')
+    .where('users.identity_tier', '>=', 1)
+    .where('users.reliability_score', '>=', 4.5)
+    .whereNot('users.id', activity.host_id)
+    .whereRaw(
+      `ST_DWithin(demand_signals.location, (SELECT location_point FROM activities WHERE id = ?), demand_signals.radius_km * 1000)`,
+      [activity.id]
+    )
+    .select('users.id')
+    .distinct();
+
+  const categoryName = activity.sub_category || activity.category;
+  const capitalizedCategory = categoryName.charAt(0).toUpperCase() + categoryName.slice(1).toLowerCase();
 
   for (const user of nearbyUsers) {
     await notificationService.createNotification({
       recipient_id: user.id,
       type: NotificationType.ACTIVITY_REMINDER, // Re-using type for now
-      title: 'Urgent Activity Nearby!',
+      title: `Urgent ${capitalizedCategory} Activity Nearby!`,
       body: `"${activity.title}" needs players now! It starts in ${Math.round((new Date(activity.start_time).getTime() - Date.now()) / 60000)} minutes.`,
+      activity_id: activity.id,
+    });
+  }
+};
+
+const broadcastNewActivityNotification = async (activity: Activity) => {
+  const nearbyUsers = await db('users')
+    .join('demand_signals', 'users.id', '=', 'demand_signals.user_id')
+    .where('users.identity_tier', '>=', 1)
+    .whereNot('users.id', activity.host_id)
+    .whereRaw(
+      `ST_DWithin(demand_signals.location, (SELECT location_point FROM activities WHERE id = ?), demand_signals.radius_km * 1000)`,
+      [activity.id]
+    )
+    .select('users.id')
+    .distinct();
+
+  const categoryName = activity.sub_category || activity.category;
+  const capitalizedCategory = categoryName.charAt(0).toUpperCase() + categoryName.slice(1).toLowerCase();
+
+  for (const user of nearbyUsers) {
+    await notificationService.createNotification({
+      recipient_id: user.id,
+      type: NotificationType.NEW_ACTIVITY_CREATED, 
+      title: `New ${capitalizedCategory} Activity Nearby`,
+      body: `"${activity.title}" was just created by ${activity.host_display_name || 'someone'}. Check it out!`,
       activity_id: activity.id,
     });
   }

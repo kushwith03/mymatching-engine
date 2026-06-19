@@ -15,6 +15,7 @@ export interface User {
   no_show_count: number;
   late_cancel_count: number;
   identity_tier: number;
+  interests?: string[] | null;
   username_changed_at: Date | null;
   created_at: Date;
   updated_at: Date;

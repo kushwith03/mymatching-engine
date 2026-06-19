@@ -78,7 +78,7 @@ export const updateMe = async (req: AuthRequest, res: Response, next: NextFuncti
   try {
     const userId = req.user!.id;
     const validated = updateMeSchema.parse(req.body);
-    const { display_name, username } = validated;
+    const { display_name, username, interests } = validated;
 
     const user = await userService.findById(userId);
     if (!user) {
@@ -89,6 +89,10 @@ export const updateMe = async (req: AuthRequest, res: Response, next: NextFuncti
 
     if (display_name !== undefined) {
       updates.display_name = display_name;
+    }
+
+    if (interests !== undefined) {
+      updates.interests = JSON.stringify(interests);
     }
 
     if (username !== undefined) {

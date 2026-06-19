@@ -19,6 +19,8 @@ export interface ActivityFilters {
   cursor?: string;
   limit?: number;
   query?: string;
+  sub_category?: string;
+  sort_by?: string;
   current_user_id?: string;
   group_id?: string;
 }
@@ -40,6 +42,7 @@ export const listMarketplace = async (filters: ActivityFilters) => {
       'activities.title',
       'activities.description',
       'activities.category',
+      'activities.sub_category',
       'activities.venue_name',
       'activities.venue_locality',
       'activities.start_time',
@@ -93,16 +96,37 @@ export const listMarketplace = async (filters: ActivityFilters) => {
     query = query.whereNull('activities.group_id');
   }
 
-  query = query
-    .whereNull('activities.deleted_at')
-    .orderBy('activities.is_urgent', 'desc')
-    .orderBy('activities.start_time', 'asc')
-    .orderBy('activities.id', 'asc')
-    .limit(limit);
+  query = query.whereNull('activities.deleted_at');
+
+  // Affinity & Sorting Logic
+  if (filters.sort_by === 'recommended') {
+     if (filters.latitude && filters.longitude) {
+       query = query.orderBy('distance', 'asc');
+     }
+     query = query.orderBy('activities.approved_count', 'desc')
+                  .orderBy('activities.created_at', 'desc');
+  } else if (filters.sort_by === 'trending') {
+     query = query.orderBy('activities.is_urgent', 'desc')
+                  .orderBy('activities.approved_count', 'desc')
+                  .orderBy('activities.created_at', 'desc');
+  } else if (filters.sort_by === 'newest') {
+    query = query.orderBy('activities.created_at', 'desc');
+  } else if (filters.sort_by === 'popular') {
+    query = query.orderBy('activities.approved_count', 'desc');
+  } else if (filters.sort_by === 'distance' && filters.latitude && filters.longitude) {
+    query = query.orderBy('distance', 'asc');
+  } else {
+    // Default sort
+    query = query.orderBy('activities.is_urgent', 'desc').orderBy('activities.start_time', 'asc');
+  }
+
+  query = query.orderBy('activities.id', 'asc').limit(limit);
 
   if (filters.is_urgent !== undefined) {
     query = query.where({ 'activities.is_urgent': filters.is_urgent });
   }
+
+
 
   if (filters.starting_soon) {
     const next24h = new Date(Date.now() + 24 * 60 * 60 * 1000);
@@ -136,19 +160,27 @@ export const listMarketplace = async (filters: ActivityFilters) => {
     query = query.where({ 'activities.category': filters.category });
   }
 
+  if (filters.sub_category) {
+    query = query.where({ 'activities.sub_category': filters.sub_category });
+  }
+
   if (filters.query) {
     const searchTerm = `%${filters.query.toLowerCase()}%`;
     query = query.where((builder) => {
       builder
         .whereRaw('LOWER(activities.title) LIKE ?', [searchTerm])
-        .orWhereRaw('LOWER(activities.description) LIKE ?', [searchTerm]);
+        .orWhereRaw('LOWER(activities.category) LIKE ?', [searchTerm])
+        .orWhereRaw('LOWER(activities.sub_category) LIKE ?', [searchTerm])
+        .orWhereRaw('LOWER(activities.description) LIKE ?', [searchTerm])
+        .orWhereRaw('LOWER(activities.venue_name) LIKE ?', [searchTerm])
+        .orWhereRaw('LOWER(activities.venue_locality) LIKE ?', [searchTerm]);
     });
   }
 
   if (filters.status) {
     query = query.where({ 'activities.status': filters.status });
   } else {
-    query = query.whereIn('activities.status', ['OPEN', 'FULL']);
+    query = query.whereIn('activities.status', ['OPEN', 'PUBLISHED', 'FULL', 'ONGOING']);
   }
 
   if (filters.start_date) {
@@ -169,15 +201,35 @@ export const listMarketplace = async (filters: ActivityFilters) => {
     );
   }
 
+  let offset = 0;
   if (filters.cursor) {
-    const [cursorTime, cursorId] = Buffer.from(filters.cursor, 'base64').toString().split('|');
-    query = query.where((builder) => {
-      builder.where('activities.start_time', '>', cursorTime).orWhere((inner) => {
-        inner
-          .where('activities.start_time', '=', cursorTime)
-          .andWhere('activities.id', '>', cursorId);
-      });
-    });
+    try {
+      const decodedStr = Buffer.from(filters.cursor, 'base64').toString();
+      if (decodedStr.includes('|') && !filters.sort_by) {
+        // Keyset pagination for default sort
+        const [cursorIsUrgentStr, cursorStartTime, cursorId] = decodedStr.split('|');
+        const cursorIsUrgent = cursorIsUrgentStr === 'true';
+
+        query = query.where(function () {
+          this.where('activities.is_urgent', '<', cursorIsUrgent)
+            .orWhere(function () {
+              this.where('activities.is_urgent', '=', cursorIsUrgent)
+                .where('activities.start_time', '>', new Date(cursorStartTime));
+            })
+            .orWhere(function () {
+              this.where('activities.is_urgent', '=', cursorIsUrgent)
+                .where('activities.start_time', '=', new Date(cursorStartTime))
+                .where('activities.id', '>', cursorId);
+            });
+        });
+      } else if (!isNaN(Number(decodedStr))) {
+        // Fallback to offset
+        offset = Number(decodedStr);
+        query = query.offset(offset);
+      }
+    } catch (e) {
+      // ignore invalid cursor
+    }
   }
 
   const activities = await query;
@@ -185,7 +237,11 @@ export const listMarketplace = async (filters: ActivityFilters) => {
   let nextCursor = null;
   if (activities.length === limit) {
     const last = activities[activities.length - 1];
-    nextCursor = Buffer.from(`${last.start_time.toISOString()}|${last.id}`).toString('base64');
+    if (!filters.sort_by) {
+      nextCursor = Buffer.from(`${last.is_urgent}|${last.start_time.toISOString()}|${last.id}`).toString('base64');
+    } else {
+      nextCursor = Buffer.from((offset + limit).toString()).toString('base64');
+    }
   }
 
   return { activities, nextCursor };
