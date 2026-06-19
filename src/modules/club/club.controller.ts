@@ -64,7 +64,22 @@ export const approveMember = async (req: Request, res: Response) => {
 
 export const listMembers = async (req: Request, res: Response) => {
   const id = req.params.id as string;
-  const members = await clubRepo.listMembers(id);
+  let members = await clubRepo.listMembers(id);
+
+  const userId = req.user?.id;
+  let isAdmin = false;
+  if (userId) {
+    const currentMember = await clubRepo.getMember(id, userId);
+    if (currentMember && ['OWNER', 'ADMIN'].includes(currentMember.role)) {
+      isAdmin = true;
+    }
+  }
+
+  // Strictly filter out non-APPROVED members if the requester is not a club admin
+  if (!isAdmin) {
+    members = members.filter(m => m.status === 'APPROVED');
+  }
+
   res.status(StatusCodes.OK).json({ members });
 };
 
