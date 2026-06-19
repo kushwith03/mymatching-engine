@@ -9,6 +9,7 @@ import { NotificationType } from '../notification/notification.types.js';
 import { Activity, ActivityStatus } from './activity.types.js';
 import db from '../../database/knex.js';
 import crypto from 'crypto';
+import { trustQueue } from '../../workers/trust.worker.js';
 
 export interface CreateActivityDTO {
   host_id: string;
@@ -61,8 +62,8 @@ export const create = async (data: CreateActivityDTO): Promise<Activity> => {
   const fullActivity = await findById(activity.id);
   if (!fullActivity) throw new Error('Failed to retrieve created activity');
 
-  // Broadcast new activity notification
-  broadcastNewActivityNotification(fullActivity).catch(console.error);
+  // Broadcast new activity notification via background worker
+  trustQueue.add('broadcast-new-activity', { activity: fullActivity }).catch(console.error);
 
   return fullActivity;
 };
@@ -172,14 +173,14 @@ export const toggleUrgency = async (
   });
 
   if (isUrgent && updated) {
-    // 5. Broadcast Notifications
-    await broadcastUrgencyNotification(updated);
+    // 5. Broadcast Notifications via background worker
+    await trustQueue.add('broadcast-urgency', { activity: updated }).catch(console.error);
   }
 
   return updated;
 };
 
-const broadcastUrgencyNotification = async (activity: Activity) => {
+export const broadcastUrgencyNotification = async (activity: Activity) => {
   const nearbyUsers = await db('users')
     .join('demand_signals', 'users.id', '=', 'demand_signals.user_id')
     .where('users.identity_tier', '>=', 1)
@@ -206,7 +207,7 @@ const broadcastUrgencyNotification = async (activity: Activity) => {
   }
 };
 
-const broadcastNewActivityNotification = async (activity: Activity) => {
+export const broadcastNewActivityNotification = async (activity: Activity) => {
   const nearbyUsers = await db('users')
     .join('demand_signals', 'users.id', '=', 'demand_signals.user_id')
     .where('users.identity_tier', '>=', 1)

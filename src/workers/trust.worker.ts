@@ -148,6 +148,18 @@ export const startTrustWorker = () => {
           logger.info(`Worker: Dispatching announcements for club ${clubId} from post ${postId}`);
           await clubNotificationService.dispatchAnnouncement(clubId, userId, payloadContent, postId, clubName);
         }
+
+        if (job.name === 'broadcast-urgency') {
+          const { activity } = job.data;
+          logger.info(`Worker: Broadcasting urgency for activity ${activity.id}`);
+          await activityService.broadcastUrgencyNotification(activity);
+        }
+
+        if (job.name === 'broadcast-new-activity') {
+          const { activity } = job.data;
+          logger.info(`Worker: Broadcasting new activity ${activity.id}`);
+          await activityService.broadcastNewActivityNotification(activity);
+        }
       },
       { connection: connection as any },
     );

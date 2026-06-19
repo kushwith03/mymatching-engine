@@ -32,19 +32,26 @@ export const calculateTier = (score: number, activitiesCount: number): TrustTier
 export const recalculateIdentityTier = async (userId: string, trx?: any): Promise<number> => {
   const connection = trx || db;
 
-  // PERFORMANCE TRADEOFF: 
-  // We fetch all verification factors sequentially instead of using Promise.all.
-  // This explicitly sacrifices parallel execution to prevent a Knex/PostgreSQL deprecation
-  // warning ("Calling a function on a destroyed connection") that occurs when multiple
-  // queries attempt to multiplex concurrently on a single shared transaction (trx) stream.
-  // This introduces a minor performance penalty but ensures transaction stability.
-  const user = await connection('users').where({ id: userId }).first();
-  const govVerified = await connection('user_verifications')
-    .where({ user_id: userId, type: 'IDENTITY_GOV', status: 'VERIFIED' })
-    .first();
-  const googleIdentity = await connection('user_identities')
-    .where({ user_id: userId, provider: 'GOOGLE' })
-    .first();
+  // Conditional execution to avoid performance penalties while maintaining transaction safety.
+  // When 'trx' is provided, we execute sequentially to avoid Knex transaction multiplexing issues.
+  // Otherwise, we use parallel execution (Promise.all) for maximum performance.
+  let user, govVerified, googleIdentity;
+  
+  if (!trx) {
+    [user, govVerified, googleIdentity] = await Promise.all([
+      db('users').where({ id: userId }).first(),
+      db('user_verifications').where({ user_id: userId, type: 'IDENTITY_GOV', status: 'VERIFIED' }).first(),
+      db('user_identities').where({ user_id: userId, provider: 'GOOGLE' }).first()
+    ]);
+  } else {
+    user = await trx('users').where({ id: userId }).first();
+    govVerified = await trx('user_verifications')
+      .where({ user_id: userId, type: 'IDENTITY_GOV', status: 'VERIFIED' })
+      .first();
+    googleIdentity = await trx('user_identities')
+      .where({ user_id: userId, provider: 'GOOGLE' })
+      .first();
+  }
 
   if (!user) return IdentityTier.GOOGLE_VERIFIED;
 

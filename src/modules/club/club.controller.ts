@@ -3,11 +3,12 @@ import { StatusCodes } from 'http-status-codes';
 import * as clubService from './club.service.js';
 import * as clubQueryService from './club.query.service.js';
 import { createClubSchema, createClubFeedPostSchema } from './club.validation.js';
+import { CreateClubPayload, CreateClubFeedPostPayload } from './club.types.js';
 
 export const createClub = async (req: Request, res: Response) => {
   const userId = req.user!.id;
-  const data = createClubSchema.parse(req.body);
-  const club = await clubService.createClub(userId, data as any);
+  const data = createClubSchema.parse(req.body) as CreateClubPayload;
+  const club = await clubService.createClub(userId, data);
   res.status(StatusCodes.CREATED).json({ club });
 };
 
@@ -82,8 +83,8 @@ export const getFeed = async (req: Request, res: Response) => {
 export const createPost = async (req: Request, res: Response) => {
   const userId = req.user!.id;
   const id = req.params.id as string;
-  const data = createClubFeedPostSchema.parse(req.body);
-  const post = await clubService.createPost(userId, id, data as any);
+  const data = createClubFeedPostSchema.parse(req.body) as CreateClubFeedPostPayload;
+  const post = await clubService.createPost(userId, id, data);
   res.status(StatusCodes.CREATED).json({ post });
 };
 
