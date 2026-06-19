@@ -1,7 +1,6 @@
 import { Request, Response } from 'express';
 import { StatusCodes } from 'http-status-codes';
 import * as clubService from './club.service.js';
-import * as clubRepo from './club.repository.js';
 import * as clubQueryService from './club.query.service.js';
 import { createClubSchema, createClubFeedPostSchema } from './club.validation.js';
 
@@ -24,21 +23,14 @@ export const listClubs = async (req: Request, res: Response) => {
     return res.status(StatusCodes.OK).json({ clubs, total: clubs.length });
   }
 
-  const result = await clubRepo.listClubs({ category, city, query }, limit, offset);
+  const result = await clubQueryService.listClubs({ category, city, query }, limit, offset);
   res.status(StatusCodes.OK).json(result);
 };
 
 export const getClub = async (req: Request, res: Response) => {
   const idOrSlug = req.params.idOrSlug as string;
   
-  // Try finding by UUID first, fallback to slug
-  const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-  let club;
-  if (uuidRegex.test(idOrSlug)) {
-    club = await clubRepo.findClubById(idOrSlug);
-  } else {
-    club = await clubRepo.findClubBySlug(idOrSlug);
-  }
+  const club = await clubQueryService.getClubByIdOrSlug(idOrSlug);
 
   if (!club) {
     return res.status(StatusCodes.NOT_FOUND).json({ error: 'Club not found' });
@@ -64,7 +56,7 @@ export const approveMember = async (req: Request, res: Response) => {
 
 export const listMembers = async (req: Request, res: Response) => {
   const id = req.params.id as string;
-  const members = await clubRepo.listMembers(id);
+  const members = await clubQueryService.listMembers(id);
   res.status(StatusCodes.OK).json({ members });
 };
 
@@ -73,24 +65,18 @@ export const getFeed = async (req: Request, res: Response) => {
   const limit = parseInt(req.query.limit as unknown as string) || 20;
   const offset = parseInt(req.query.offset as unknown as string) || 0;
 
-  const club = await clubRepo.findClubById(id);
-  if (!club) {
-    return res.status(StatusCodes.NOT_FOUND).json({ error: 'Club not found' });
-  }
-
-  if (club.is_private) {
-    const userId = req.user?.id;
-    if (!userId) {
+  try {
+    const posts = await clubQueryService.getFeedPosts(id, req.user?.id, limit, offset);
+    res.status(StatusCodes.OK).json({ posts });
+  } catch (error: any) {
+    if (error.message === 'Club not found') {
+      return res.status(StatusCodes.NOT_FOUND).json({ error: 'Club not found' });
+    }
+    if (error.message.includes('Private club feed')) {
       return res.status(StatusCodes.FORBIDDEN).json({ error: 'Private club feed.' });
     }
-    const member = await clubRepo.getMember(id, userId);
-    if (!member || member.status !== 'APPROVED') {
-      return res.status(StatusCodes.FORBIDDEN).json({ error: 'Private club feed.' });
-    }
+    throw error;
   }
-
-  const posts = await clubRepo.getFeedPosts(id, limit, offset);
-  res.status(StatusCodes.OK).json({ posts });
 };
 
 export const createPost = async (req: Request, res: Response) => {
@@ -103,12 +89,12 @@ export const createPost = async (req: Request, res: Response) => {
 
 export const getActivities = async (req: Request, res: Response) => {
   const id = req.params.id as string;
-  const activities = await clubRepo.getClubActivities(id);
+  const activities = await clubQueryService.getClubActivities(id);
   res.status(StatusCodes.OK).json({ activities });
 };
 
 export const getMyClubs = async (req: Request, res: Response) => {
   const userId = req.user!.id;
-  const clubs = await clubRepo.getUserClubs(userId);
+  const clubs = await clubQueryService.getUserClubs(userId);
   res.status(StatusCodes.OK).json({ clubs });
 };
