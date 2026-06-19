@@ -2,6 +2,90 @@ import db from '../../database/knex.js';
 import { ActivityStatus } from './activity.types.js';
 import { config } from '../../config/index.js';
 
+function applyKeysetPagination(query: any, sortBy: string | undefined, decodedStr: string): boolean {
+  const parts = decodedStr.split('|');
+  const type = parts[0];
+
+  if (type !== (sortBy || 'default')) {
+    return false;
+  }
+
+  if (type === 'default' && parts.length === 4) {
+    const isUrgent = parts[1] === 'true';
+    const startTime = new Date(parts[2]);
+    const id = parts[3];
+
+    query.where(function (this: any) {
+      this.where('activities.is_urgent', '<', isUrgent)
+        .orWhere(function (this: any) {
+          this.where('activities.is_urgent', '=', isUrgent)
+            .where('activities.start_time', '>', startTime);
+        })
+        .orWhere(function (this: any) {
+          this.where('activities.is_urgent', '=', isUrgent)
+            .where('activities.start_time', '=', startTime)
+            .where('activities.id', '>', id);
+        });
+    });
+    return true;
+  }
+
+  if (type === 'trending' && parts.length === 5) {
+    const isUrgent = parts[1] === 'true';
+    const approvedCount = parseInt(parts[2], 10);
+    const createdAt = new Date(parts[3]);
+    const id = parts[4];
+
+    query.where(function (this: any) {
+      this.where('activities.is_urgent', '<', isUrgent)
+        .orWhere(function (this: any) {
+          this.where('activities.is_urgent', '=', isUrgent)
+            .where('activities.approved_count', '<', approvedCount);
+        })
+        .orWhere(function (this: any) {
+          this.where('activities.is_urgent', '=', isUrgent)
+            .where('activities.approved_count', '=', approvedCount)
+            .where('activities.created_at', '<', createdAt);
+        })
+        .orWhere(function (this: any) {
+          this.where('activities.is_urgent', '=', isUrgent)
+            .where('activities.approved_count', '=', approvedCount)
+            .where('activities.created_at', '=', createdAt)
+            .where('activities.id', '>', id);
+        });
+    });
+    return true;
+  }
+
+  if (type === 'newest' && parts.length === 3) {
+    const createdAt = new Date(parts[1]);
+    const id = parts[2];
+    query.where(function (this: any) {
+      this.where('activities.created_at', '<', createdAt)
+        .orWhere(function (this: any) {
+          this.where('activities.created_at', '=', createdAt)
+            .where('activities.id', '>', id);
+        });
+    });
+    return true;
+  }
+
+  if (type === 'popular' && parts.length === 3) {
+    const approvedCount = parseInt(parts[1], 10);
+    const id = parts[2];
+    query.where(function (this: any) {
+      this.where('activities.approved_count', '<', approvedCount)
+        .orWhere(function (this: any) {
+          this.where('activities.approved_count', '=', approvedCount)
+            .where('activities.id', '>', id);
+        });
+    });
+    return true;
+  }
+
+  return false;
+}
+
 export interface ActivityFilters {
   category?: string;
   distance_meters?: number;
@@ -205,7 +289,9 @@ export const listMarketplace = async (filters: ActivityFilters) => {
   if (filters.cursor) {
     try {
       const decodedStr = Buffer.from(filters.cursor, 'base64').toString();
-      if (!isNaN(Number(decodedStr))) {
+      if (decodedStr.includes('|')) {
+        applyKeysetPagination(query, filters.sort_by, decodedStr);
+      } else if (!isNaN(Number(decodedStr))) {
         offset = Number(decodedStr);
         query = query.offset(offset);
       }
@@ -218,7 +304,18 @@ export const listMarketplace = async (filters: ActivityFilters) => {
 
   let nextCursor = null;
   if (activities.length === limit) {
-    nextCursor = Buffer.from((offset + limit).toString()).toString('base64');
+    const last = activities[activities.length - 1];
+    if (!filters.sort_by) {
+      nextCursor = Buffer.from(`default|${last.is_urgent}|${last.start_time.toISOString()}|${last.id}`).toString('base64');
+    } else if (filters.sort_by === 'trending') {
+      nextCursor = Buffer.from(`trending|${last.is_urgent}|${last.approved_count}|${last.created_at.toISOString()}|${last.id}`).toString('base64');
+    } else if (filters.sort_by === 'newest') {
+      nextCursor = Buffer.from(`newest|${last.created_at.toISOString()}|${last.id}`).toString('base64');
+    } else if (filters.sort_by === 'popular') {
+      nextCursor = Buffer.from(`popular|${last.approved_count}|${last.id}`).toString('base64');
+    } else {
+      nextCursor = Buffer.from((offset + limit).toString()).toString('base64');
+    }
   }
 
   return { activities, nextCursor };
