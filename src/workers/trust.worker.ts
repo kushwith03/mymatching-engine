@@ -8,6 +8,7 @@ import * as notificationService from '../modules/notification/notification.servi
 import { NotificationType } from '../modules/notification/notification.types.js';
 import { ReminderType } from '../modules/activity/activity.reminder.service.js';
 import * as activityRecurringService from '../modules/activity/activity.recurring.service.js';
+import * as clubNotificationService from '../modules/club/club.notification.service.js';
 import db from '../database/knex.js';
 import logger from '../utils/logger.js';
 import { Sentry } from '../utils/sentry.js';
@@ -20,15 +21,11 @@ const connection = new Redis(process.env.REDIS_URL || 'redis://localhost:6379', 
   },
 });
 
-let isRedisConnected = false;
-
 connection.on('connect', () => {
-  isRedisConnected = true;
   logger.info('Trust Worker: Connected to Redis');
 });
 
 connection.on('error', (err) => {
-  isRedisConnected = false;
   if ((err as any).code === 'ECONNREFUSED') return; // Silence logs
   logger.error('Trust Worker: Redis Error', err);
 });
@@ -145,6 +142,12 @@ export const startTrustWorker = () => {
             `Worker: Sent ${type} reminders for ${activityId} to ${recipientIds.length} users`,
           );
         }
+
+        if (job.name === 'dispatch-club-announcement') {
+          const { clubId, userId, payloadContent, postId, clubName } = job.data;
+          logger.info(`Worker: Dispatching announcements for club ${clubId} from post ${postId}`);
+          await clubNotificationService.dispatchAnnouncement(clubId, userId, payloadContent, postId, clubName);
+        }
       },
       { connection: connection as any },
     );
@@ -197,7 +200,7 @@ export const startTrustWorker = () => {
     });
 
     return worker;
-  } catch (error) {
+  } catch {
     logger.warn('Trust Worker: Failed to initialize worker logic.');
     return null;
   }

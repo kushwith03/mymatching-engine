@@ -9,7 +9,10 @@ const gamificationService = new GamificationService();
 export const processActivityOutcomes = async (activityId: string) => {
   return await db.transaction(async (trx) => {
     const activity = await trx('activities').where({ id: activityId }).first();
-    if (!activity) throw new Error('Activity not found');
+    if (!activity) {
+      // Activity was deleted before worker could process it (e.g. during test teardown)
+      return;
+    }
 
     // Only process if completed
     if (activity.status !== 'COMPLETED') return;

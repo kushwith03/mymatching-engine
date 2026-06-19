@@ -1,5 +1,5 @@
 import db from '../../database/knex.js';
-import { TrustEventType, TrustTier, TRUST_CONFIG, UserTrustProfile } from './trust.types.js';
+import { TrustTier, TRUST_CONFIG, UserTrustProfile } from './trust.types.js';
 import * as trustRepository from './trust.repository.js';
 import * as scoreService from './trust.score.service.js';
 import * as tierService from './trust.tier.service.js';

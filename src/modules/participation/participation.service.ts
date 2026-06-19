@@ -86,6 +86,7 @@ export const createJoinRequest = async (data: JoinRequestDTO): Promise<Participa
     );
 
     await capacityService.updateActivityCounters(activity.id, trx);
+    await activityService.evaluateCapacityAndTransition(activity.id, trx);
 
     // --- VETTING CHAT GENERATION ---
     if (status === 'PENDING') {
@@ -171,6 +172,7 @@ export const transitionStatus = async (
     );
 
     await capacityService.updateActivityCounters(activity.id, trx);
+    await activityService.evaluateCapacityAndTransition(activity.id, trx);
 
     if (newStatus === 'APPROVED') {
       await attendanceService.createInitialRecord(activity.id, p.user_id);

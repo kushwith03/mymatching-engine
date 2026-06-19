@@ -15,6 +15,9 @@ import {
 export const createActivity = async (req: AuthRequest, res: Response, next: NextFunction) => {
   try {
     const validated = createActivitySchema.parse(req.body);
+    
+
+
     const activity = await activityService.create({
       ...validated,
       host_id: req.user!.id,
@@ -90,6 +93,9 @@ export const updateActivity = async (req: AuthRequest, res: Response, next: Next
     }
 
     const validated = updateActivitySchema.parse(req.body);
+    
+
+
     const updated = await activityService.update(req.params.id as string, validated);
     res.status(StatusCodes.OK).json({ activity: updated });
   } catch (error) {
@@ -159,6 +165,8 @@ export const listMarketplace = async (req: AuthRequest, res: Response, next: Nex
   try {
     const filters = {
       category: req.query.category as string,
+      sub_category: req.query.subCategory as string,
+      sort_by: req.query.sortBy as string,
       query: req.query.query as string,
       distance_meters: req.query.distance ? parseInt(req.query.distance as string) : undefined,
       latitude: req.query.lat ? parseFloat(req.query.lat as string) : undefined,

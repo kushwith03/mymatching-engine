@@ -111,7 +111,7 @@ export const createReview = async (params: {
             delay: REVIEW_CONFIG.VISIBILITY_TIMEOUT_HOURS * 60 * 60 * 1000,
           },
         );
-      } catch (e) {
+      } catch {
         console.warn('Queue Error: Could not schedule review lock release (Redis down)');
       }
     }

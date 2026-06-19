@@ -1,5 +1,5 @@
-export type ActivityStatus = 'DRAFT' | 'OPEN' | 'FULL' | 'ONGOING' | 'COMPLETED' | 'CANCELLED';
-export type ActivityCategory = 'INDOOR' | 'OUTDOOR' | 'TRAVEL';
+export type ActivityStatus = 'DRAFT' | 'PUBLISHED' | 'OPEN' | 'FULL' | 'ONGOING' | 'COMPLETED' | 'CANCELLED';
+export type ActivityCategory = 'SPORTS' | 'SOCIAL' | 'PARTY' | 'ENTERTAINMENT' | 'TRAVEL' | 'LIFESTYLE' | 'INDOOR' | 'OUTDOOR'; // Keeping old ones for typesafety during overlap
 
 export interface Activity extends Record<string, any> {
   id: string;
@@ -10,6 +10,7 @@ export interface Activity extends Record<string, any> {
   title: string;
   description: string | null;
   category: ActivityCategory;
+  sub_category: string | null;
   venue_name: string | null;
   venue_locality: string | null;
   location_point: { x: number; y: number } | string; // knex returns as string or object depending on driver
@@ -27,6 +28,7 @@ export interface Activity extends Record<string, any> {
   is_beginner_friendly: boolean;
   urgent_toggle_count: number;
   group_id: string | null;
+  club_id: string | null;
   min_trust_score: number | null;
   recurrence_pattern: string | null;
   check_in_pin: string | null;
@@ -36,9 +38,10 @@ export interface Activity extends Record<string, any> {
 }
 
 export const VALID_TRANSITIONS: Record<ActivityStatus, ActivityStatus[]> = {
-  DRAFT: ['OPEN', 'CANCELLED'],
-  OPEN: ['FULL', 'ONGOING', 'CANCELLED'],
-  FULL: ['OPEN', 'ONGOING', 'CANCELLED'],
+  DRAFT: ['PUBLISHED', 'OPEN', 'CANCELLED'],
+  PUBLISHED: ['FULL', 'ONGOING', 'CANCELLED'],
+  OPEN: ['FULL', 'ONGOING', 'CANCELLED'], // keeping for legacy fallback
+  FULL: ['PUBLISHED', 'OPEN', 'ONGOING', 'CANCELLED'],
   ONGOING: ['COMPLETED', 'CANCELLED'],
   COMPLETED: [],
   CANCELLED: [],

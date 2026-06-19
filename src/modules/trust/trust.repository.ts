@@ -1,5 +1,4 @@
 import db from '../../database/knex.js';
-import { TrustEventType } from './trust.types.js';
 
 export const findUserForUpdate = async (userId: string, trx?: any) => {
   const connection = trx || db;

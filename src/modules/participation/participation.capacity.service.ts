@@ -4,6 +4,9 @@ import * as participationRepository from './participation.repository.js';
 export const updateActivityCounters = async (activityId: string, trx?: any) => {
   const connection = trx || db;
 
+  const activity = await connection('activities').where({ id: activityId }).first();
+  if (!activity) return;
+
   const approvedCount = await participationRepository.countByStatus(
     activityId,
     'APPROVED',
@@ -15,10 +18,12 @@ export const updateActivityCounters = async (activityId: string, trx?: any) => {
     connection,
   );
 
-  await connection('activities').where({ id: activityId }).update({
+  const updates: any = {
     approved_count: approvedCount,
     waitlist_count: waitlistCount,
-  });
+  };
+
+  await connection('activities').where({ id: activityId }).update(updates);
 };
 
 export const checkCapacity = async (activity: any, trx?: any): Promise<boolean> => {

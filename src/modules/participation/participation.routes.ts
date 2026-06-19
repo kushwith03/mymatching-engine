@@ -2,9 +2,6 @@ import { Router } from 'express';
 import * as participationController from './participation.controller.js';
 import { authMiddleware } from '../../middleware/auth.js';
 import { joinRequestLimiter } from '../../middleware/rate-limit.js';
-
-const router = Router();
-
 // Routes nested under /activities/:id/... (managed via the activity router usually, or here)
 // For simplicity, we'll define them here and mount them properly.
 
