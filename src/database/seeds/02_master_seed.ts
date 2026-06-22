@@ -1,25 +1,12 @@
 import type { Knex } from 'knex';
 import { faker } from '@faker-js/faker';
-
-// Date utility functions relative to execution time
-const generateFutureDate = (minDays: number, maxDays: number) => {
-  const d = new Date();
-  d.setDate(d.getDate() + faker.number.int({ min: minDays, max: maxDays }));
-  d.setHours(faker.number.int({ min: 8, max: 20 }), faker.helpers.arrayElement([0, 15, 30, 45]), 0, 0);
-  return d;
-};
-
-const generatePastDate = (minDays: number, maxDays: number) => {
-  const d = new Date();
-  d.setDate(d.getDate() - faker.number.int({ min: minDays, max: maxDays }));
-  d.setHours(faker.number.int({ min: 8, max: 20 }), faker.helpers.arrayElement([0, 15, 30, 45]), 0, 0);
-  return d;
-};
+import { generateUsers, generateClubs, generatePastDate } from './seed_helpers';
+import { generateActivitiesAndParticipations } from './seed_activities_helpers';
+import { generateCommunications } from './seed_communications_helpers';
 
 export async function seed(knex: Knex): Promise<void> {
   console.log('Starting dynamic seed generation...');
 
-  // 1. TRUNCATE tables safely
   console.log('Truncating existing data (Resetting sequences)...');
   await knex.raw(`
     TRUNCATE TABLE 
@@ -30,39 +17,9 @@ export async function seed(knex: Knex): Promise<void> {
     RESTART IDENTITY CASCADE;
   `);
 
-  // 2. Users
-  console.log('Generating Users...');
-  const usersToInsert = Array.from({ length: 150 }).map(() => ({
-    phone_number: faker.phone.number({ style: 'international' }) + faker.string.uuid().slice(0, 5),
-    display_name: faker.person.fullName(),
-    username: faker.internet.username() + faker.string.uuid().slice(0, 5),
-    profile_photo_url: faker.image.avatar(),
-    city: faker.location.city(),
-    identity_tier: faker.helpers.arrayElement([1, 2]),
-    reliability_score: faker.number.float({ min: 3.5, max: 5.0, fractionDigits: 1 }),
-  }));
-  const users = await knex('users').insert(usersToInsert).returning('*');
+  const users = await generateUsers(knex, 150);
+  const clubs = await generateClubs(knex, 20, users);
 
-  // 3. Clubs
-  console.log('Generating Clubs...');
-  const clubCategories = ['SPORTS', 'INDOOR', 'OUTDOOR', 'SOCIAL', 'TECH', 'ART', 'MUSIC'];
-  const clubsToInsert = Array.from({ length: 20 }).map(() => {
-    const name = faker.company.name() + ' Club ' + faker.string.uuid().slice(0, 5);
-    return {
-      name,
-      slug: faker.helpers.slugify(name).toLowerCase(),
-      description: faker.lorem.paragraph(),
-      category: faker.helpers.arrayElement(clubCategories),
-      city: faker.location.city(),
-      cover_image_url: faker.image.urlLoremFlickr({ category: 'sports', width: 800, height: 400 }),
-      logo_url: faker.image.avatar(),
-      owner_id: faker.helpers.arrayElement(users).id,
-      is_private: faker.datatype.boolean(),
-    };
-  });
-  const clubs = await knex('clubs').insert(clubsToInsert).returning('*');
-
-  // Club Memberships & Chat
   console.log('Generating Club Memberships and Chats...');
   const clubMembers = [];
   const chatMembers = [];
@@ -89,57 +46,8 @@ export async function seed(knex: Knex): Promise<void> {
   }
   await knex('club_members').insert(clubMembers).onConflict(['club_id', 'user_id']).ignore();
 
-  // 4. Activities
-  console.log('Generating Activities (dynamic timeline)...');
-  const activitiesToInsert = [];
-  const totalActivities = 150;
+  const activities = await generateActivitiesAndParticipations(knex, 150, users, clubs);
 
-  for (let i = 0; i < totalActivities; i++) {
-    // 10% past, 90% future (30% <7 days, 50% 7-30 days, 10% 30-60 days)
-    const random = Math.random();
-    let startTime: Date;
-    let status: string;
-    
-    if (random < 0.10) {
-      startTime = generatePastDate(1, 30);
-      status = faker.helpers.arrayElement(['COMPLETED', 'CANCELLED']);
-    } else if (random < 0.40) {
-      startTime = generateFutureDate(0, 7);
-      status = 'PUBLISHED';
-    } else if (random < 0.90) {
-      startTime = generateFutureDate(8, 30);
-      status = 'PUBLISHED';
-    } else {
-      startTime = generateFutureDate(31, 60);
-      status = 'PUBLISHED';
-    }
-
-    const host = faker.helpers.arrayElement(users);
-    const category = faker.helpers.arrayElement(['SPORTS', 'INDOOR', 'OUTDOOR', 'SOCIAL', 'PARTY', 'ENTERTAINMENT', 'TRAVEL', 'LIFESTYLE']);
-    
-    activitiesToInsert.push({
-      host_id: host.id,
-      club_id: faker.datatype.boolean() ? faker.helpers.arrayElement(clubs).id : null,
-      title: faker.lorem.words(3) + ' ' + faker.string.uuid().slice(0, 4),
-      description: faker.lorem.paragraph(),
-      category,
-      sub_category: category === 'SPORTS' ? faker.helpers.arrayElement(['FOOTBALL', 'CRICKET', 'TENNIS', 'BASKETBALL']) : null,
-      venue_name: faker.company.name(),
-      venue_locality: faker.location.city(),
-      location_point: knex.raw('ST_SetSRID(ST_MakePoint(?, ?), 4326)', [faker.location.longitude(), faker.location.latitude()]),
-      start_time: startTime,
-      end_time: new Date(startTime.getTime() + faker.number.int({ min: 1, max: 4 }) * 60 * 60 * 1000),
-      max_participants: faker.number.int({ min: 4, max: 20 }),
-      approved_count: 0,
-      status,
-      min_reliability_score: faker.helpers.arrayElement([0, 3.0, 4.0, 4.5]),
-      require_identity_tier: faker.helpers.arrayElement([0, 1, 2]),
-      is_urgent: status === 'PUBLISHED' && startTime.getTime() - Date.now() < 24 * 60 * 60 * 1000,
-    });
-  }
-  const activities = await knex('activities').insert(activitiesToInsert).returning('*');
-
-  // 5. Participations, Attendance, Reviews
   console.log('Generating Participations, Attendance & Reviews...');
   const participationsToInsert = [];
   const attendanceToInsert = [];
@@ -151,11 +59,6 @@ export async function seed(knex: Knex): Promise<void> {
     const activity = activities[i];
     const room = activityRooms[i];
     chatMembers.push({ room_id: room.id, user_id: activity.host_id, role: 'OWNER' });
-
-    // Host identity requirement safety
-    if (activity.require_identity_tier > 0) {
-       await knex('users').where({ id: activity.host_id }).update({ identity_tier: 2 });
-    }
 
     const participantsCount = faker.number.int({ min: 1, max: activity.max_participants + 5 });
     const selectedUsers = faker.helpers.arrayElements(users, participantsCount);
@@ -209,11 +112,9 @@ export async function seed(knex: Knex): Promise<void> {
         }
       }
     }
-    
     await knex('activities').where({ id: activity.id }).update({ approved_count: approvedCount });
   }
 
-  // Chunk inserts for bulk data
   const chunkSize = 1000;
   for (let i = 0; i < participationsToInsert.length; i += chunkSize) {
     await knex('activity_participants').insert(participationsToInsert.slice(i, i + chunkSize)).onConflict(['activity_id', 'user_id']).ignore();
@@ -232,45 +133,7 @@ export async function seed(knex: Knex): Promise<void> {
     }
   }
 
-  // 6. Communications (Messages, Feeds)
-  console.log('Generating Chat Messages & Feeds...');
-  const chatMessagesToInsert = [];
-  const feedPostsToInsert = [];
-  
-  const allRooms = [...chatRooms, ...activityRooms];
-  for (const room of allRooms) {
-    const members = chatMembers.filter(m => m.room_id === room.id);
-    if (members.length === 0) continue;
-
-    const messageCount = faker.number.int({ min: 0, max: 5 });
-    for (let j = 0; j < messageCount; j++) {
-      const author = faker.helpers.arrayElement(members);
-      chatMessagesToInsert.push({
-        room_id: room.id,
-        user_id: author.user_id,
-        content: faker.lorem.sentence(),
-        created_at: generatePastDate(0, 3)
-      });
-    }
-  }
-
-  for (let i = 0; i < chatMessagesToInsert.length; i += chunkSize) {
-    await knex('chat_messages').insert(chatMessagesToInsert.slice(i, i + chunkSize));
-  }
-
-  for (const club of clubs) {
-    const postsCount = faker.number.int({ min: 2, max: 10 });
-    for (let i = 0; i < postsCount; i++) {
-      feedPostsToInsert.push({
-        club_id: club.id,
-        author_id: club.owner_id,
-        content: faker.lorem.sentences(2),
-        is_announcement: faker.datatype.boolean(),
-        created_at: generatePastDate(0, 10)
-      });
-    }
-  }
-  await knex('club_feed_posts').insert(feedPostsToInsert);
+  await generateCommunications(knex, clubs, chatRooms, activityRooms, chatMembers);
 
   console.log('Seed Generation Complete! 🚀');
 }

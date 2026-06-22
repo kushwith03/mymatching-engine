@@ -35,6 +35,10 @@ export const create = async (data: CreateActivityDTO): Promise<Activity> => {
     throw new Error('USER_NOT_FOUND');
   }
 
+  if (user.identity_tier < 2) {
+    throw new Error('You must be verified (Tier 2) to host activities');
+  }
+
   // Map legacy categories to SPORTS for older clients
   if (data.category === 'INDOOR' || data.category === 'OUTDOOR') {
     data.category = 'SPORTS';

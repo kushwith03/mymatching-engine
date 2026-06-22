@@ -126,7 +126,7 @@ export const googleCallback = async (req: Request, res: Response, next: NextFunc
     if (internalAccessToken) {
       const decodedUserId = verifyTokenQuietly(internalAccessToken, config.jwt.accessSecret);
       if (decodedUserId) {
-        const userExists = await userService.findById(decodedUserId);
+        const userExists = await userService.exists(decodedUserId);
         if (userExists) {
           currentUserId = decodedUserId;
         } else {
