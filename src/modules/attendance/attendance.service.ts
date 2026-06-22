@@ -82,20 +82,21 @@ export const checkInGPS = async (
 };
 
 export const hostConfirm = async (
-  id: string,
+  activityId: string,
+  targetUserId: string,
   actorId: string,
   reason?: string,
 ): Promise<Attendance> => {
-  const record = await db('attendance').where({ id }).first();
+  const record = await db('attendance').where({ activity_id: activityId, user_id: targetUserId }).first();
   if (!record) throw new Error('Attendance record not found');
 
-  const activity = await activityService.findById(record.activity_id);
+  const activity = await activityService.findById(activityId);
   if (!activity || activity.host_id !== actorId) {
     throw new Error('Only the host can confirm attendance');
   }
 
   const [updated] = await db('attendance')
-    .where({ id })
+    .where({ id: record.id })
     .update({
       status: AttendanceStatus.HOST_CONFIRMED,
       check_in_method: record.check_in_method || CheckInMethod.HOST_OVERRIDE,

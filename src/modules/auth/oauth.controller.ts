@@ -5,6 +5,7 @@ import { config } from '../../config/index.js';
 import * as googleOAuthService from './google.oauth.service.js';
 import * as identityService from './identity.service.js';
 import * as authService from './auth.service.js';
+import * as userService from '../user/user.service.js';
 import logger from '../../utils/logger.js';
 import { verifyTokenQuietly } from '../../utils/jwt.js';
 import db from '../../database/knex.js';
@@ -123,7 +124,15 @@ export const googleCallback = async (req: Request, res: Response, next: NextFunc
     let currentUserId: string | undefined;
     const internalAccessToken = req.cookies.access_token;
     if (internalAccessToken) {
-      currentUserId = verifyTokenQuietly(internalAccessToken, config.jwt.accessSecret);
+      const decodedUserId = verifyTokenQuietly(internalAccessToken, config.jwt.accessSecret);
+      if (decodedUserId) {
+        const userExists = await userService.findById(decodedUserId);
+        if (userExists) {
+          currentUserId = decodedUserId;
+        } else {
+          logger.warn(`JWT contains non-existent user ID: ${decodedUserId}. Ignoring token.`);
+        }
+      }
     }
 
     // 4. Resolve Identity (Enforces all collision and trust policies)
