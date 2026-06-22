@@ -68,11 +68,14 @@ export async function seed(knex: Knex): Promise<void> {
       if (user.id === activity.host_id) continue;
       
       let pStatus = 'PENDING';
-      if (approvedCount < activity.max_participants) {
-        pStatus = faker.helpers.arrayElement(['APPROVED', 'APPROVED', 'APPROVED', 'REJECTED']);
-        if (activity.status === 'COMPLETED' || activity.status === 'CANCELLED') pStatus = 'APPROVED';
-      } else {
+      if (approvedCount >= activity.max_participants) {
         pStatus = 'WAITLISTED';
+      } else {
+        pStatus = faker.helpers.arrayElement(['APPROVED', 'APPROVED', 'APPROVED', 'REJECTED']);
+        // Ensure completed/cancelled activities have confirmed participants without exceeding max
+        if (activity.status === 'COMPLETED' || activity.status === 'CANCELLED') {
+          pStatus = 'APPROVED';
+        }
       }
 
       if (pStatus === 'APPROVED') approvedCount++;
@@ -129,7 +132,7 @@ export async function seed(knex: Knex): Promise<void> {
   }
   if (reviewsToInsert.length > 0) {
     for (let i = 0; i < reviewsToInsert.length; i += chunkSize) {
-      await knex('reviews').insert(reviewsToInsert.slice(i, i + chunkSize));
+      await knex('reviews').insert(reviewsToInsert.slice(i, i + chunkSize)).onConflict(['activity_id', 'reviewer_id', 'reviewee_id', 'review_type']).ignore();
     }
   }
 
