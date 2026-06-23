@@ -1,8 +1,8 @@
 import type { Knex } from 'knex';
 import { faker } from '@faker-js/faker';
-import { generateUsers, generateClubs, generatePastDate } from './seed_helpers';
-import { generateActivitiesAndParticipations } from './seed_activities_helpers';
-import { generateCommunications } from './seed_communications_helpers';
+import { generateUsers, generateClubs, generatePastDate } from './seed_helpers.js';
+import { generateActivitiesAndParticipations } from './seed_activities_helpers.js';
+import { generateCommunications } from './seed_communications_helpers.js';
 
 export async function seed(knex: Knex): Promise<void> {
   console.log('Starting dynamic seed generation...');
@@ -23,7 +23,7 @@ export async function seed(knex: Knex): Promise<void> {
   console.log('Generating Club Memberships and Chats...');
   const clubMembers = [];
   const chatMembers = [];
-  const chatRoomsToInsert = clubs.map(club => ({ type: 'CLUB', reference_id: club.id }));
+  const chatRoomsToInsert = clubs.map((club: any) => ({ type: 'CLUB', reference_id: club.id }));
   const chatRooms = await knex('chat_rooms').insert(chatRoomsToInsert).returning('*');
 
   for (let i = 0; i < clubs.length; i++) {
@@ -35,7 +35,7 @@ export async function seed(knex: Knex): Promise<void> {
 
     const memberCount = faker.number.int({ min: 10, max: 30 });
     const selectedUsers = faker.helpers.arrayElements(users, memberCount);
-    for (const user of selectedUsers) {
+    for (const user of selectedUsers as any[]) {
       if (user.id === club.owner_id) continue;
       const status = club.is_private ? faker.helpers.arrayElement(['PENDING', 'APPROVED', 'APPROVED']) : 'APPROVED';
       clubMembers.push({ club_id: club.id, user_id: user.id, role: 'MEMBER', status });
@@ -52,7 +52,7 @@ export async function seed(knex: Knex): Promise<void> {
   const participationsToInsert = [];
   const attendanceToInsert = [];
   const reviewsToInsert = [];
-  const activityChatRooms = activities.map(a => ({ type: 'ACTIVITY', reference_id: a.id }));
+  const activityChatRooms = activities.map((a: any) => ({ type: 'ACTIVITY', reference_id: a.id }));
   const activityRooms = await knex('chat_rooms').insert(activityChatRooms).returning('*');
 
   for (let i = 0; i < activities.length; i++) {
@@ -64,7 +64,7 @@ export async function seed(knex: Knex): Promise<void> {
     const selectedUsers = faker.helpers.arrayElements(users, participantsCount);
     let approvedCount = 0;
     
-    for (const user of selectedUsers) {
+    for (const user of selectedUsers as any[]) {
       if (user.id === activity.host_id) continue;
       
       let pStatus = 'PENDING';

@@ -1,6 +1,6 @@
 import type { Knex } from 'knex';
 import { faker } from '@faker-js/faker';
-import { generateFutureDate, generatePastDate } from './seed_helpers';
+import { generateFutureDate, generatePastDate } from './seed_helpers.js';
 
 export const generateActivitiesAndParticipations = async (knex: Knex, totalActivities: number, users: any[], clubs: any[]) => {
   console.log('Generating Activities (dynamic timeline)...');

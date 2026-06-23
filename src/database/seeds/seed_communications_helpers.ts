@@ -1,6 +1,6 @@
 import type { Knex } from 'knex';
 import { faker } from '@faker-js/faker';
-import { generatePastDate } from './seed_helpers';
+import { generatePastDate } from './seed_helpers.js';
 
 export const generateCommunications = async (
   knex: Knex,
