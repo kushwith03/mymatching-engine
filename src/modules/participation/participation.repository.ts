@@ -47,6 +47,10 @@ export const update = async (
 export const listByActivity = async (activityId: string) => {
   return await db('activity_participants')
     .join('users', 'activity_participants.user_id', '=', 'users.id')
+    .leftJoin('attendance', function() {
+      this.on('activity_participants.activity_id', '=', 'attendance.activity_id')
+          .andOn('activity_participants.user_id', '=', 'attendance.user_id');
+    })
     .select(
       'activity_participants.*',
       'users.display_name',
@@ -54,8 +58,9 @@ export const listByActivity = async (activityId: string) => {
       'users.profile_photo_url',
       'users.reliability_score',
       'users.completed_activities_count',
+      'attendance.status as attendance_status'
     )
-    .where({ activity_id: activityId })
+    .where({ 'activity_participants.activity_id': activityId })
     .orderBy('activity_participants.created_at', 'asc')
     .limit(200);
 };

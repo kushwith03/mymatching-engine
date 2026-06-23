@@ -97,40 +97,75 @@ export const processActivityOutcomes = async (activityId: string) => {
       }
     }
 
-    // Process Host bonus (Idempotency check: Skip if host already got bonus)
+    // Process Host bonus (Idempotency check: Skip if host already processed)
     const hostOutcome = await trx('attendance_outcomes')
       .where({
         activity_id: activityId,
         user_id: activity.host_id,
-        outcome: AttendanceOutcome.ATTENDED,
       })
       .first();
 
     if (!hostOutcome) {
-      await trustService.logTrustEvent({
-        user_id: activity.host_id,
-        event_type: TrustEventType.HOSTED_ACTIVITY_COMPLETED,
-        points_delta: TRUST_CONFIG.POINTS[TrustEventType.HOSTED_ACTIVITY_COMPLETED],
-        reason: `Successfully hosted: ${activity.title}`,
-        metadata: { activity_id: activityId },
-        trx,
-      });
+      const hostAttendance = await trx('attendance')
+        .where({ activity_id: activityId, user_id: activity.host_id })
+        .first();
 
-      await trx('users').where({ id: activity.host_id }).increment('completed_activities_count', 1);
+      const hostIsPresent =
+        hostAttendance &&
+        (hostAttendance.status === 'CHECKED_IN' || hostAttendance.status === 'HOST_CONFIRMED');
 
-      // Record dummy outcome for host to prevent re-processing
-      await trx('attendance_outcomes').insert({
-        activity_id: activityId,
-        user_id: activity.host_id,
-        outcome: AttendanceOutcome.ATTENDED,
-      });
+      if (hostIsPresent) {
+        await trustService.logTrustEvent({
+          user_id: activity.host_id,
+          event_type: TrustEventType.HOSTED_ACTIVITY_COMPLETED,
+          points_delta: TRUST_CONFIG.POINTS[TrustEventType.HOSTED_ACTIVITY_COMPLETED],
+          reason: `Successfully hosted: ${activity.title}`,
+          metadata: { activity_id: activityId },
+          trx,
+        });
 
-      // Gamification for host
-      try {
-        await gamificationService.recordActivityAttendance(activity.host_id);
-        await gamificationService.awardXP(activity.host_id, 'HOST_ACTIVITY');
-      } catch (e) {
-        console.error('Failed to update gamification for host:', e);
+        await trx('users').where({ id: activity.host_id }).increment('completed_activities_count', 1);
+
+        // Record dummy outcome for host to prevent re-processing
+        await trx('attendance_outcomes').insert({
+          activity_id: activityId,
+          user_id: activity.host_id,
+          outcome: AttendanceOutcome.ATTENDED,
+        });
+
+        // Gamification for host
+        try {
+          await gamificationService.recordActivityAttendance(activity.host_id);
+          await gamificationService.awardXP(activity.host_id, 'HOST_ACTIVITY');
+        } catch (e) {
+          console.error('Failed to update gamification for host:', e);
+        }
+      } else {
+        // Host didn't show up! Apply penalties.
+        await restrictionService.createRestriction({
+          user_id: activity.host_id,
+          type: RestrictionType.NO_SHOW_BAN,
+          durationHours: TRUST_CONFIG.NO_SHOW_BAN_DURATION_HOURS,
+          reason: `Host no-show for activity: ${activity.title}`,
+          trx,
+        });
+
+        await trx('users').where({ id: activity.host_id }).increment('no_show_count', 1);
+
+        await trx('attendance_outcomes').insert({
+          activity_id: activityId,
+          user_id: activity.host_id,
+          outcome: AttendanceOutcome.NO_SHOW,
+        });
+
+        await trustService.logTrustEvent({
+          user_id: activity.host_id,
+          event_type: TrustEventType.NO_SHOW,
+          points_delta: TRUST_CONFIG.POINTS[TrustEventType.NO_SHOW],
+          reason: `Outcome: NO_SHOW for hosted activity: ${activity.title}`,
+          metadata: { activity_id: activityId },
+          trx,
+        });
       }
     }
   });
