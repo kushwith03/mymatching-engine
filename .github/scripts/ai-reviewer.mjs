@@ -23,8 +23,8 @@ async function run() {
     const diffChunks = rawDiff.split('diff --git ');
     const filteredChunks = diffChunks.filter(chunk => {
       if (!chunk.trim()) return false;
-      const firstLine = chunk.split('\\n')[0];
-      const isUnwanted = /package-lock\\.json|pnpm-lock\\.yaml|yarn\\.lock|\\.svg|\\.map|dist\\/|build\\//.test(firstLine);
+      const firstLine = chunk.split('\n')[0];
+      const isUnwanted = /package-lock\.json|pnpm-lock\.yaml|yarn\.lock|\.svg|\.map|dist\/|build\//.test(firstLine);
       return !isUnwanted;
     });
     diff = filteredChunks.length > 0 ? 'diff --git ' + filteredChunks.join('diff --git ') : '';
