@@ -83,15 +83,15 @@ export const listActivityAttendance = async (
 
 export const hostConfirm = async (req: AuthRequest, res: Response, next: NextFunction) => {
   try {
-    const { userId, reason } = req.body;
+    const { participationId, reason } = req.body;
     
-    if (!userId) {
-      return res.status(StatusCodes.BAD_REQUEST).json({ error: 'userId is required' });
+    if (!participationId) {
+      return res.status(StatusCodes.BAD_REQUEST).json({ error: 'participationId is required' });
     }
 
     const record = await attendanceService.hostConfirm(
       req.params.id as string,
-      userId,
+      participationId,
       req.user!.id,
       reason,
     );

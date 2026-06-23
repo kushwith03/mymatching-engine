@@ -83,11 +83,14 @@ export const checkInGPS = async (
 
 export const hostConfirm = async (
   activityId: string,
-  targetUserId: string,
+  participationId: string,
   actorId: string,
   reason?: string,
 ): Promise<Attendance> => {
-  const record = await db('attendance').where({ activity_id: activityId, user_id: targetUserId }).first();
+  const participation = await db('participations').where({ id: participationId, activity_id: activityId }).first();
+  if (!participation) throw new Error('Participation record not found');
+
+  const record = await db('attendance').where({ activity_id: activityId, user_id: participation.user_id }).first();
   if (!record) throw new Error('Attendance record not found');
 
   const activity = await activityService.findById(activityId);
