@@ -39,26 +39,13 @@ async function run() {
     console.warn('Warning: Could not find .agents/skills/code-review/SKILL.md. Continuing without custom rules.');
   }
 
-  // 3. Read Graphify Architectural Context
-  let graphContext = '';
-  try {
-    graphContext = fs.readFileSync('graphify-out/graph.json', 'utf-8');
-  } catch (error) {
-    console.warn('Warning: Could not find graphify-out/graph.json. Continuing without architecture context.');
-  }
-
-  // 4. Prepare the Prompt
+  // 3. Prepare the Prompt
   const prompt = `
 You are an expert Senior Staff Engineer performing a strict code review.
 Please analyze the following GitHub Pull Request diff.
 
 ### Custom Project Rules:
 ${skillRules}
-
-### Architectural Graph Context (graphify):
-\`\`\`json
-${graphContext}
-\`\`\`
 
 ### PR Diff:
 \`\`\`diff

@@ -32,9 +32,6 @@ jobs:
         with:
           node-version: '20'
 
-      - name: Generate PR Architectural Graph (On-the-fly)
-        run: npx -y graphify update .
-
       - name: Run AI Code Review Script
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
