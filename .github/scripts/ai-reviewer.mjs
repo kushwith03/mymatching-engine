@@ -118,8 +118,8 @@ Generate your review based ONLY on the rules and diff provided. Format the outpu
     } catch (fallbackError) {
       console.error('Fallback model (gemini-2.5-pro) also failed:', fallbackError.message);
       const fallbackOutput = `<!-- gemini-review-comment -->
-### 🚨 Gemini Reviewer encountered a critical API Error
-Skipping automatic review for this PR.
+### 🚨 Gemini Reviewer encountered an error
+Skipping review for this commit.
 
 <details>
 <summary>View Error Details</summary>
