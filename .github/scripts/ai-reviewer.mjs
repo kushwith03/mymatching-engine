@@ -117,7 +117,22 @@ Generate your review based ONLY on the rules and diff provided. Format the outpu
       output = await callGemini('gemini-2.5-pro', 2);
     } catch (fallbackError) {
       console.error('Fallback model (gemini-2.5-pro) also failed:', fallbackError.message);
-      process.exit(1);
+      const fallbackOutput = `<!-- gemini-review-comment -->
+### 🚨 Gemini Reviewer encountered an error
+Skipping review for this commit.
+
+<details>
+<summary>View Error Details</summary>
+
+\`\`\`text
+${fallbackError.message}
+\`\`\`
+</details>
+`;
+      fs.writeFileSync('review_output.md', fallbackOutput);
+      console.log('Saved fallback error comment to review_output.md. Bypassing CI failure so the PR is not blocked by a bot outage.');
+      
+      process.exit(0);
     }
   }
 
