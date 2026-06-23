@@ -44,9 +44,8 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          COMMENT_ID=$(gh api repos/${{ github.repository }}/issues/${{ github.event.issue.number }}/comments --jq '.[] | select(.user.login=="github-actions[bot]" and (.body | contains("<!-- gemini-review-comment -->"))) | .id' | head -n 1)
-          if [ -n "$COMMENT_ID" ]; then
-            gh api --method PATCH -H "Accept: application/vnd.github+json" /repos/${{ github.repository }}/issues/comments/$COMMENT_ID -F body=@review_output.md
-          else
-            gh pr comment ${{ github.event.issue.number }} --body-file review_output.md
-          fi
+          COMMENT_IDS=$(gh api repos/${{ github.repository }}/issues/${{ github.event.issue.number }}/comments --jq '.[] | select(.user.login=="github-actions[bot]" and (.body | contains("<!-- gemini-review-comment -->"))) | .id')
+          for id in $COMMENT_IDS; do
+            gh api --method DELETE -H "Accept: application/vnd.github+json" /repos/${{ github.repository }}/issues/comments/$id
+          done
+          gh pr comment ${{ github.event.issue.number }} --body-file review_output.md
