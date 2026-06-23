@@ -1,3 +1,17 @@
+// Suppress BullMQ's annoying eviction policy warnings in development
+if (process.env.NODE_ENV !== 'production') {
+  const originalWarn = console.warn;
+  console.warn = (...args: any[]) => {
+    if (typeof args[0] === 'string' && args[0].includes('Eviction policy is')) return;
+    originalWarn(...args);
+  };
+  const originalLog = console.log;
+  console.log = (...args: any[]) => {
+    if (typeof args[0] === 'string' && args[0].includes('Eviction policy is')) return;
+    originalLog(...args);
+  };
+}
+
 import app from './app.js';
 import { config, validateConfig } from './config/index.js';
 import logger from './utils/logger.js';
