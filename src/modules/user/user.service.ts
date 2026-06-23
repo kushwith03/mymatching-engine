@@ -66,6 +66,12 @@ export const findById = async (id: string, trx?: any): Promise<User | null> => {
   return user || null;
 };
 
+export const exists = async (id: string, trx?: any): Promise<boolean> => {
+  const connection = trx || db;
+  const user = await connection('users').where({ id }).whereNull('deleted_at').select('id').first();
+  return !!user;
+};
+
 export const create = async (
   phoneNumber?: string | null,
   primaryEmail?: string | null,
