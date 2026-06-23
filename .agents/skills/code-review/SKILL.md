@@ -42,6 +42,10 @@ Use this category for small, developer-friendly suggestions that don't block the
 ### ✅ Approvals & Good Patterns
 Highlight exactly one thing the developer did well to keep morale high. One sentence maximum.
 
+## 🤖 AI Auto-Fix Prompt Generation
+If you found ANY P0 or P1 issues in your review, you MUST generate a section immediately before the Final CI/CD Output named `## 🤖 AI Auto-Fix Prompt`.
+Inside this section, provide a single, highly-specific copy-paste prompt enclosed in a triple backtick markdown code block. This prompt is for the developer to feed to their own local AI coding agent (like Cursor, Copilot, or Antigravity) to automatically fix the problems you found. The prompt must include the exact file paths and clear, actionable instructions on how to resolve the specific P0 and P1 violations you identified.
+
 ---
 
 ## Final CI/CD Output
