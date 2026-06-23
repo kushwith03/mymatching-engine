@@ -26,11 +26,13 @@ jobs:
 
       - name: Checkout PR branch code
         uses: actions/checkout@v4
+        with:
+          ref: refs/pull/${{ github.event.issue.number }}/head
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '24'
 
       - name: Run AI Code Review Script
         env:
@@ -42,4 +44,8 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
+          COMMENT_IDS=$(gh api repos/${{ github.repository }}/issues/${{ github.event.issue.number }}/comments --jq '.[] | select(.user.login=="github-actions[bot]" and (.body | contains("<!-- gemini-review-comment -->"))) | .id')
+          for id in $COMMENT_IDS; do
+            gh api --method DELETE -H "Accept: application/vnd.github+json" /repos/${{ github.repository }}/issues/comments/$id
+          done
           gh pr comment ${{ github.event.issue.number }} --body-file review_output.md
