@@ -132,8 +132,6 @@ ${fallbackError.message}
       fs.writeFileSync('review_output.md', fallbackOutput);
       console.log('Saved fallback error comment to review_output.md. Bypassing CI failure so the PR is not blocked by a bot outage.');
       
-      const dummyJson = `\`\`\`json\n{"P0_COUNT": 0, "P1_COUNT": 0, "P2_COUNT": 0, "APPROVED": true, "SUMMARY": "Skipped due to API error"}\n\`\`\``;
-      fs.appendFileSync('review_output.md', '\n' + dummyJson);
       process.exit(0);
     }
   }
