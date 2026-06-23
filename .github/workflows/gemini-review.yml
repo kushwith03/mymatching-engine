@@ -26,6 +26,8 @@ jobs:
 
       - name: Checkout PR branch code
         uses: actions/checkout@v4
+        with:
+          ref: refs/pull/${{ github.event.issue.number }}/head
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
@@ -42,4 +44,9 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh pr comment ${{ github.event.issue.number }} --body-file review_output.md
+          COMMENT_ID=$(gh api repos/${{ github.repository }}/issues/${{ github.event.issue.number }}/comments --jq '.[] | select(.user.login=="github-actions[bot]" and (.body | contains("<!-- gemini-review-comment -->"))) | .id' | head -n 1)
+          if [ -n "$COMMENT_ID" ]; then
+            gh api --method PATCH -H "Accept: application/vnd.github+json" /repos/${{ github.repository }}/issues/comments/$COMMENT_ID -F body=@review_output.md
+          else
+            gh pr comment ${{ github.event.issue.number }} --body-file review_output.md
+          fi

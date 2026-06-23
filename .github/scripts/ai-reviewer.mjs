@@ -19,7 +19,15 @@ async function run() {
   // 1. Fetch the Diff
   let diff = '';
   try {
-    diff = execSync(`gh pr diff ${prNumber}`, { encoding: 'utf-8' });
+    const rawDiff = execSync(`gh pr diff ${prNumber}`, { encoding: 'utf-8' });
+    const diffChunks = rawDiff.split('diff --git ');
+    const filteredChunks = diffChunks.filter(chunk => {
+      if (!chunk.trim()) return false;
+      const firstLine = chunk.split('\\n')[0];
+      const isUnwanted = /package-lock\\.json|pnpm-lock\\.yaml|yarn\\.lock|\\.svg|\\.map|dist\\/|build\\//.test(firstLine);
+      return !isUnwanted;
+    });
+    diff = filteredChunks.length > 0 ? 'diff --git ' + filteredChunks.join('diff --git ') : '';
   } catch (error) {
     console.error('Failed to fetch PR diff:', error.message);
     process.exit(1);
@@ -112,6 +120,8 @@ Generate your review based ONLY on the rules and diff provided. Format the outpu
       process.exit(1);
     }
   }
+
+  output = `<!-- gemini-review-comment -->\n${output}`;
 
   fs.writeFileSync('review_output.md', output);
   console.log('Review generated successfully and saved to review_output.md.');
