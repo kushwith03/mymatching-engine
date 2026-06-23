@@ -55,68 +55,86 @@ ${diff}
 Generate your review based ONLY on the rules and diff provided. Format the output in Markdown.
 `;
 
-  // 5. Call Gemini REST API directly
-  console.log('Sending diff and context to Gemini API...');
+  // 4. Call Gemini REST API with Retry and Fallback
+  console.log('Sending diff to Gemini API...');
   
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`;
-  
-  try {
-    const response = await fetch(url, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        contents: [{
-          parts: [{ text: prompt }]
-        }],
-        generationConfig: {
-          temperature: 0.1
-        }
-      })
-    });
-
-    if (!response.ok) {
-      const errText = await response.text();
-      console.error('Gemini API Error:', response.status, errText);
-      process.exit(1);
-    }
-
-    const data = await response.json();
-    const output = data.candidates?.[0]?.content?.parts?.[0]?.text;
+  async function callGemini(model, maxRetries = 3) {
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
+    let delay = 2000;
     
-    if (!output) {
-      console.error('Unexpected API response format:', JSON.stringify(data));
+    for (let i = 0; i < maxRetries; i++) {
+      try {
+        const response = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: prompt }] }],
+            generationConfig: { temperature: 0.1 }
+          })
+        });
+
+        if (response.ok) {
+          const data = await response.json();
+          const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
+          if (text) return text;
+          throw new Error('Unexpected API response format');
+        }
+
+        const errText = await response.text();
+        if (response.status === 503 || response.status === 429 || response.status >= 500) {
+          console.warn(`[Attempt ${i + 1}/${maxRetries}] ${model} returned ${response.status}. Retrying in ${delay}ms...`);
+          if (i < maxRetries - 1) {
+            await new Promise(r => setTimeout(r, delay));
+            delay *= 2; // Exponential backoff
+            continue;
+          }
+        }
+        throw new Error(`API Error ${response.status}: ${errText}`);
+      } catch (error) {
+        if (i === maxRetries - 1) throw error;
+        console.warn(`[Attempt ${i + 1}/${maxRetries}] Network error: ${error.message}. Retrying in ${delay}ms...`);
+        await new Promise(r => setTimeout(r, delay));
+        delay *= 2;
+      }
+    }
+  }
+
+  let output = null;
+  try {
+    output = await callGemini('gemini-2.5-flash');
+  } catch (error) {
+    console.error('Primary model (gemini-2.5-flash) failed after retries:', error.message);
+    console.log('Attempting fallback to gemini-2.5-pro...');
+    try {
+      output = await callGemini('gemini-2.5-pro', 2);
+    } catch (fallbackError) {
+      console.error('Fallback model (gemini-2.5-pro) also failed:', fallbackError.message);
       process.exit(1);
     }
+  }
 
-    fs.writeFileSync('review_output.md', output);
-    console.log('Review generated successfully and saved to review_output.md.');
+  fs.writeFileSync('review_output.md', output);
+  console.log('Review generated successfully and saved to review_output.md.');
 
-    // 6. Parse JSON block to enforce CI/CD gating
-    const jsonMatch = output.match(/\`\`\`json\n([\s\S]*?)\n\`\`\`/);
-    if (jsonMatch && jsonMatch[1]) {
-      try {
-        const reviewData = JSON.parse(jsonMatch[1]);
-        console.log('\n--- Parsed CI/CD Output ---');
-        console.log(JSON.stringify(reviewData, null, 2));
-        
-        if (reviewData.P0_COUNT > 0 || reviewData.APPROVED === false) {
-          console.error(`\n🚨 PR REJECTED: Found ${reviewData.P0_COUNT} P0 violations! You must fix them before merging.`);
-          process.exit(1);
-        } else {
-          console.log('\n✅ PR APPROVED: No P0 violations detected.');
-        }
-      } catch (e) {
-        console.warn('\nWarning: Could not parse the JSON block from the review output.', e);
+  // 5. Parse JSON block to enforce CI/CD gating
+  const jsonMatch = output.match(/\`\`\`json\n([\s\S]*?)\n\`\`\`/);
+  if (jsonMatch && jsonMatch[1]) {
+    try {
+      const reviewData = JSON.parse(jsonMatch[1]);
+      console.log('\n--- Parsed CI/CD Output ---');
+      console.log(JSON.stringify(reviewData, null, 2));
+      
+      if (reviewData.P0_COUNT > 0 || reviewData.APPROVED === false) {
+        console.error(`\n🚨 PR REJECTED: Found ${reviewData.P0_COUNT} P0 violations! You must fix them before merging.`);
+        process.exit(1);
+      } else {
+        console.log('\n✅ PR APPROVED: No P0 violations detected.');
       }
-    } else {
-      console.warn('\nWarning: No structured JSON output block found in the AI review.');
+    } catch (e) {
+      console.warn('\nWarning: Could not parse the JSON block from the review output.', e);
     }
-
-  } catch (error) {
-    console.error('Failed to generate review:', error.message);
-    process.exit(1);
+  } else {
+    console.warn('\nWarning: No structured JSON output block found in the AI review.');
   }
 }
 
