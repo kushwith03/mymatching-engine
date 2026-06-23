@@ -39,13 +39,26 @@ async function run() {
     console.warn('Warning: Could not find .agents/skills/code-review/SKILL.md. Continuing without custom rules.');
   }
 
-  // 3. Prepare the Prompt
+  // 3. Read Graphify Architectural Context
+  let graphContext = '';
+  try {
+    graphContext = fs.readFileSync('graphify-out/graph.json', 'utf-8');
+  } catch (error) {
+    console.warn('Warning: Could not find graphify-out/graph.json. Continuing without architecture context.');
+  }
+
+  // 4. Prepare the Prompt
   const prompt = `
 You are an expert Senior Staff Engineer performing a strict code review.
 Please analyze the following GitHub Pull Request diff.
 
 ### Custom Project Rules:
 ${skillRules}
+
+### Architectural Graph Context (graphify):
+\`\`\`json
+${graphContext}
+\`\`\`
 
 ### PR Diff:
 \`\`\`diff
@@ -55,8 +68,8 @@ ${diff}
 Generate your review based ONLY on the rules and diff provided. Format the output in Markdown.
 `;
 
-  // 4. Call Gemini REST API directly
-  console.log('Sending diff to Gemini API...');
+  // 5. Call Gemini REST API directly
+  console.log('Sending diff and context to Gemini API...');
   
   const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`;
   
@@ -71,7 +84,7 @@ Generate your review based ONLY on the rules and diff provided. Format the outpu
           parts: [{ text: prompt }]
         }],
         generationConfig: {
-          temperature: 0.2
+          temperature: 0.1
         }
       })
     });
@@ -92,6 +105,28 @@ Generate your review based ONLY on the rules and diff provided. Format the outpu
 
     fs.writeFileSync('review_output.md', output);
     console.log('Review generated successfully and saved to review_output.md.');
+
+    // 6. Parse JSON block to enforce CI/CD gating
+    const jsonMatch = output.match(/\`\`\`json\n([\s\S]*?)\n\`\`\`/);
+    if (jsonMatch && jsonMatch[1]) {
+      try {
+        const reviewData = JSON.parse(jsonMatch[1]);
+        console.log('\n--- Parsed CI/CD Output ---');
+        console.log(JSON.stringify(reviewData, null, 2));
+        
+        if (reviewData.P0_COUNT > 0 || reviewData.APPROVED === false) {
+          console.error(`\n🚨 PR REJECTED: Found ${reviewData.P0_COUNT} P0 violations! You must fix them before merging.`);
+          process.exit(1);
+        } else {
+          console.log('\n✅ PR APPROVED: No P0 violations detected.');
+        }
+      } catch (e) {
+        console.warn('\nWarning: Could not parse the JSON block from the review output.', e);
+      }
+    } else {
+      console.warn('\nWarning: No structured JSON output block found in the AI review.');
+    }
+
   } catch (error) {
     console.error('Failed to generate review:', error.message);
     process.exit(1);
