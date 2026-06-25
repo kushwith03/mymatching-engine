@@ -1,4 +1,4 @@
-export const getWelcomeEmailTemplate = (displayName: string): string => `
+export const getWelcomeEmailTemplate = (displayName: string, frontendUrl: string): string => `
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -89,7 +89,7 @@ export const getWelcomeEmailTemplate = (displayName: string): string => `
         Your account is set up, and you're ready to start exploring activities and meeting verified, reliable people in your area.
       </p>
       <div class="btn-container">
-        <a href="https://mymatching.app" class="btn">Explore Activities Now</a>
+        <a href="${frontendUrl}" class="btn">Explore Activities Now</a>
       </div>
       <p>
         If you have any questions or need help getting started, just reply to this email. We're always here to help.
