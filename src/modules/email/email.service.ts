@@ -16,7 +16,7 @@ const transporter = nodemailer.createTransport({
 export const sendWelcomeEmail = async (toEmail: string, displayName: string): Promise<void> => {
   const fromEmail = config.email.fromEmail || 'MyMatching <noreply@mymatching.app>';
   
-  const htmlTemplate = getWelcomeEmailTemplate(displayName);
+  const htmlTemplate = getWelcomeEmailTemplate(displayName, config.frontendUrl);
 
   try {
     const info = await transporter.sendMail({
