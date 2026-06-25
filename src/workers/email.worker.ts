@@ -1,13 +1,10 @@
 import { Worker, Job } from 'bullmq';
-import { Redis } from 'ioredis';
-import { config } from '../config/index.js';
 import logger from '../utils/logger.js';
 import { sendWelcomeEmail } from '../modules/email/email.service.js';
 import { WelcomeEmailJobData } from './email.queue.js';
+import { createBullConnection } from '../database/bullmq-redis.js';
 
-const connection = new Redis(config.redis.url, {
-  maxRetriesPerRequest: null,
-});
+import { config } from '../config/index.js';
 
 export const emailWorker = new Worker<WelcomeEmailJobData>(
   'email-queue',
@@ -19,12 +16,12 @@ export const emailWorker = new Worker<WelcomeEmailJobData>(
     }
   },
   { 
-    connection: connection as any,
+    connection: createBullConnection('EmailWorker'),
     concurrency: 5, // Send up to 5 emails concurrently
   }
 );
 emailWorker.on('error', (err: any) => {
-  if (err.code === 'ECONNREFUSED') return;
+  if (err.code === 'ECONNREFUSED' && config.nodeEnv !== 'production') return;
   logger.error('Email worker error:', err);
 });
 

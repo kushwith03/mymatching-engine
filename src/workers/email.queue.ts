@@ -1,18 +1,10 @@
 import { Queue } from 'bullmq';
-import { config } from '../config/index.js';
-import { Redis } from 'ioredis';
+import { createBullConnection } from '../database/bullmq-redis.js';
 import logger from '../utils/logger.js';
 
-const connection = new Redis(config.redis.url, {
-  maxRetriesPerRequest: null,
+export const emailQueue = new Queue('email-queue', { 
+  connection: createBullConnection('EmailQueue') 
 });
-
-connection.on('error', (err: any) => {
-  if (err.code === 'ECONNREFUSED') return;
-  logger.error('Email Queue Redis Connection Error:', err);
-});
-
-export const emailQueue = new Queue('email-queue', { connection: connection as any });
 
 export interface WelcomeEmailJobData {
   email: string;
