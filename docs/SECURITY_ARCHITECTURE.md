@@ -31,7 +31,7 @@ Authorization is multi-layered, moving from basic REST permissions to deep Trust
 
 ## 5. Rate Limiting
 - Backed by Redis, global endpoints are limited to prevent scraping.
-- Sensitive endpoints (OTP requests, login, join requests) have extremely strict rate limits (e.g., 3 OTP requests per 15 minutes).
+- Sensitive endpoints (Firebase Auth verification, login, join requests) have extremely strict rate limits (e.g., 3 verification attempts per 15 minutes).
 - Socket.io chat messages are rate-limited to 5 messages per 10 seconds per user to prevent spam, hooking into the Trust Engine to dock points for violations (`CHAT_SPAM`).
 
 ## 6. Moderation
