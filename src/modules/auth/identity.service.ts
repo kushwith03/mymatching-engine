@@ -103,7 +103,7 @@ export const resolveGoogleIdentity = async (
         );
         throw new IdentityError(
           StatusCodes.CONFLICT,
-          'An account with this email already exists. Please log in with your phone number and link your Google account from your Profile Settings.',
+          'An account with this email already exists. Please log in with your email and password, and link your Google account from your Profile Settings.',
         );
       }
     }
