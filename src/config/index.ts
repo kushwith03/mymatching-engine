@@ -42,6 +42,11 @@ export const config = {
   sentry: {
     dsn: process.env.SENTRY_DSN || '',
   },
+  email: {
+    brevoSmtpLogin: process.env.BREVO_SMTP_LOGIN || '',
+    brevoSmtpKey: process.env.BREVO_SMTP_KEY || '',
+    fromEmail: process.env.EMAIL_FROM || 'MyMatching <noreply@mymatching.app>',
+  }
 };
 
 export const validateConfig = () => {
@@ -53,6 +58,8 @@ export const validateConfig = () => {
     { key: 'GOOGLE_CLIENT_ID', value: config.google.clientId },
     { key: 'GOOGLE_CLIENT_SECRET', value: config.google.clientSecret },
     { key: 'LOCATION_BLUR_SECRET', value: config.security.locationBlurSecret },
+    { key: 'BREVO_SMTP_LOGIN', value: config.email.brevoSmtpLogin },
+    { key: 'BREVO_SMTP_KEY', value: config.email.brevoSmtpKey },
   ];
 
   const missing = required.filter(

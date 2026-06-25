@@ -2,6 +2,7 @@ import { StatusCodes } from 'http-status-codes';
 import db from '../../database/knex.js';
 import * as userService from '../user/user.service.js';
 import * as trustTierService from '../trust/trust.tier.service.js';
+import { queueWelcomeEmail } from '../../workers/email.queue.js';
 import * as restrictionService from '../trust/trust.restriction.service.js';
 import logger from '../../utils/logger.js';
 
@@ -91,8 +92,15 @@ export const resolveGoogleIdentity = async (
       );
       await userService.linkIdentity(newUser.id, 'GOOGLE', profile.id, profile.email, trx);
       await trustTierService.recalculateIdentityTier(newUser.id, trx);
+      
+      // Queue the welcome email asynchronously
+      if (profile.email) {
+        await queueWelcomeEmail(profile.email, profile.name || 'User');
+      }
+
       return newUser;
     });
+
   }
 };
 

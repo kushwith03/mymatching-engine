@@ -18,6 +18,7 @@ import logger from './utils/logger.js';
 import { connectPostgres } from './database/postgres.js';
 import { connectRedis, redisClient } from './database/redis.js';
 import { startTrustWorker } from './workers/trust.worker.js';
+import { startEmailWorker } from './workers/email.worker.js';
 
 import { createServer } from 'http';
 import { Server } from 'socket.io';
@@ -46,6 +47,7 @@ const startServer = async () => {
     }
 
     startTrustWorker();
+    startEmailWorker();
     logger.info('Workers initialized');
 
     httpServer.listen(config.port, () => {
