@@ -12,16 +12,16 @@ This document provides a comprehensive overview of the core REST API endpoints e
 
 ## 1. Authentication (`/v1/auth`)
 
-### `POST /v1/auth/login`
-Requests a phone-based OTP for login or registration.
+### `POST /v1/auth/google`
+Authenticates a user via Google OAuth and issues HttpOnly JWT cookies.
 - **Auth Required:** No
-- **Request Body:** `{ "phone": "+1234567890" }`
-- **Response:** `{ "message": "OTP sent." }`
+- **Request Body:** `{ "token": "..." }`
+- **Response:** `{ "message": "Login successful." }`
 
-### `POST /v1/auth/verify`
-Verifies the OTP and issues HttpOnly JWT cookies.
-- **Auth Required:** No
-- **Request Body:** `{ "phone": "+1234567890", "otp": "123456" }`
+### `POST /v1/auth/firebase-login`
+Verifies a Firebase ID token (from Firebase Phone Auth) to link a phone number and establish Trust Tier 1.
+- **Auth Required:** Yes
+- **Request Body:** `{ "idToken": "..." }`
 - **Response:** `{ "user": { "id": "...", "trustScore": 500 } }`
 
 ---
