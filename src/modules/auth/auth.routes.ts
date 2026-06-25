@@ -27,6 +27,10 @@ const upload = multer({
 router.post('/register', authController.registerEmail);
 router.post('/login/email', authController.loginEmail);
 
+// Note: optionalAuth is used so we can link to an existing user if a token is present,
+// or create a new user/login if no token is present.
+router.post('/firebase-login', optionalAuth, authController.firebaseLogin);
+
 router.post('/request-otp', authMiddleware, otpRequestLimiter, authController.requestOTP);
 router.post('/link-phone', authMiddleware, otpVerifyLimiter, authController.linkPhone);
 router.post('/refresh', authController.refresh);

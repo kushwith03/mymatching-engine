@@ -3,9 +3,50 @@ import { StatusCodes } from 'http-status-codes';
 import db from '../../database/knex.js';
 import * as authService from './auth.service.js';
 import * as userService from '../user/user.service.js';
+import * as identityService from './identity.service.js';
+import * as firebaseService from './firebase.service.js';
 import { AuthRequest } from '../../middleware/auth.js';
 import { logSecurityEvent, SecurityEvent } from '../../utils/security.logger.js';
 import { setAuthCookies, clearAuthCookies, COOKIE_OPTIONS } from './auth.utils.js';
+
+export const firebaseLogin = async (req: AuthRequest, res: Response, next: NextFunction) => {
+  try {
+    const { idToken } = req.body;
+    if (!idToken) {
+      return res.status(StatusCodes.BAD_REQUEST).json({ error: 'idToken is required' });
+    }
+
+    const decodedToken = await firebaseService.verifyIdToken(idToken);
+    
+    if (!decodedToken.phone_number) {
+      return res.status(StatusCodes.BAD_REQUEST).json({ error: 'Firebase token does not contain a phone number' });
+    }
+
+    const user = await identityService.resolveFirebaseIdentity({
+      uid: decodedToken.uid,
+      phone_number: decodedToken.phone_number,
+    }, req.user?.id);
+
+    const { accessToken, refreshToken } = authService.generateTokens(user.id);
+    await authService.storeRefreshToken(user.id, refreshToken);
+
+    logSecurityEvent({
+      event: SecurityEvent.LOGIN_SUCCESS,
+      userId: user.id,
+      ip: req.ip,
+      provider: 'FIREBASE',
+      reason: req.user ? 'Phone Linked' : 'Phone Login'
+    });
+    
+    setAuthCookies(res, accessToken, refreshToken);
+    res.status(StatusCodes.OK).json({ user });
+  } catch (error: any) {
+    if (error instanceof identityService.IdentityError) {
+      return res.status(error.statusCode).json({ error: error.message });
+    }
+    next(error);
+  }
+};
 
 export const requestOTP = async (req: Request, res: Response, next: NextFunction) => {
   try {
