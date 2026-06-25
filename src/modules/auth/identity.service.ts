@@ -1,6 +1,5 @@
 import { StatusCodes } from 'http-status-codes';
 import db from '../../database/knex.js';
-import { findUserByEmail, generateToken, createUser, updateLastLogin } from './auth.service.js';
 import * as userService from '../user/user.service.js';
 import * as trustTierService from '../trust/trust.tier.service.js';
 import { queueWelcomeEmail } from '../../workers/email.queue.js';

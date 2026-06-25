@@ -8,6 +8,7 @@ import * as trustService from '../trust/trust.service.js';
 import { TrustEventType } from '../trust/trust.types.js';
 
 import { hashPassword, verifyPassword } from './password.service.js';
+import { queueWelcomeEmail } from '../../workers/email.queue.js';
 
 export const registerWithEmail = async (
   email: string, 
@@ -62,6 +63,9 @@ export const registerWithEmail = async (
         .onConflict(['user_id', 'policy_id', 'policy_version'])
         .ignore();
     }
+
+    // Queue the welcome email in the background so it doesn't block the request
+    await queueWelcomeEmail(email, displayName);
 
     return await userService.findById(newUser.id, trx);
   });
