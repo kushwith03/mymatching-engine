@@ -19,26 +19,54 @@ export const requestOTP = async (req: Request, res: Response, next: NextFunction
   }
 };
 
-export const verifyOTP = async (req: AuthRequest, res: Response, next: NextFunction) => {
+export const linkPhone = async (req: AuthRequest, res: Response, next: NextFunction) => {
   try {
     const { phone, code } = req.body;
-    if (!(await authService.verifyOTP(phone, code))) {
-      logSecurityEvent({
-        event: SecurityEvent.OTP_VERIFICATION_FAILURE,
-        ip: req.ip,
-        phone,
-        reason: 'Invalid OTP',
-      });
-      return res.status(StatusCodes.UNAUTHORIZED).json({ error: 'Invalid or expired OTP' });
+    if (!req.user) {
+      return res.status(StatusCodes.UNAUTHORIZED).json({ error: 'Must be logged in to link phone' });
     }
 
-    const user = await authService.resolveOTPUser(
-      phone,
-      req.user?.id,
+    const user = await authService.linkPhoneToAccount(req.user.id, phone, code);
+    if (!user) {
+      return res.status(StatusCodes.INTERNAL_SERVER_ERROR).json({ error: 'Failed to retrieve updated user' });
+    }
+    
+    logSecurityEvent({
+      event: SecurityEvent.LOGIN_SUCCESS,
+      userId: user.id,
+      ip: req.ip,
+      provider: 'OTP',
+      reason: 'Phone Linked'
+    });
+    
+    res.status(StatusCodes.OK).json({ user });
+  } catch (error: any) {
+    if (error.message === 'PHONE_COLLISION') {
+      return res.status(StatusCodes.CONFLICT).json({ error: 'Phone number already associated with another account.' });
+    }
+    if (error.message === 'INVALID_OTP') {
+      return res.status(StatusCodes.UNAUTHORIZED).json({ error: 'Invalid or expired OTP' });
+    }
+    next(error);
+  }
+};
+
+export const registerEmail = async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const { email, password, displayName, username, interests } = req.body;
+    const user = await authService.registerWithEmail(
+      email, 
+      password, 
+      displayName,
+      username,
+      interests,
       req.ip,
-      req.headers['user-agent'],
+      req.headers['user-agent']
     );
-    if (!user) throw new Error('Failed to resolve user');
+    
+    if (!user) {
+      return res.status(StatusCodes.INTERNAL_SERVER_ERROR).json({ error: 'Failed to create user' });
+    }
 
     const { accessToken, refreshToken } = authService.generateTokens(user.id);
     await authService.storeRefreshToken(user.id, refreshToken);
@@ -47,21 +75,41 @@ export const verifyOTP = async (req: AuthRequest, res: Response, next: NextFunct
       event: SecurityEvent.LOGIN_SUCCESS,
       userId: user.id,
       ip: req.ip,
-      provider: 'OTP',
+      provider: 'EMAIL',
+      reason: 'Registration'
+    });
+    setAuthCookies(res, accessToken, refreshToken);
+    res.status(StatusCodes.CREATED).json({ user });
+  } catch (error: any) {
+    if (error.message === 'EMAIL_EXISTS') {
+      return res.status(StatusCodes.CONFLICT).json({ error: 'Email already registered.' });
+    }
+    if (error.message === 'USERNAME_TAKEN') {
+      return res.status(StatusCodes.CONFLICT).json({ error: 'Username is already taken.' });
+    }
+    next(error);
+  }
+};
+
+export const loginEmail = async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const { email, password } = req.body;
+    const user = await authService.loginWithEmail(email, password);
+    
+    const { accessToken, refreshToken } = authService.generateTokens(user.id);
+    await authService.storeRefreshToken(user.id, refreshToken);
+
+    logSecurityEvent({
+      event: SecurityEvent.LOGIN_SUCCESS,
+      userId: user.id,
+      ip: req.ip,
+      provider: 'EMAIL'
     });
     setAuthCookies(res, accessToken, refreshToken);
     res.status(StatusCodes.OK).json({ user });
   } catch (error: any) {
-    if (error.message === 'PHONE_COLLISION') {
-      logSecurityEvent({
-        event: SecurityEvent.LOGIN_FAILURE,
-        ip: req.ip,
-        phone: req.body.phone,
-        reason: 'Collision',
-      });
-      return res
-        .status(StatusCodes.CONFLICT)
-        .json({ error: 'Phone number already associated with another account.' });
+    if (error.message === 'INVALID_CREDENTIALS') {
+      return res.status(StatusCodes.UNAUTHORIZED).json({ error: 'Invalid email or password' });
     }
     next(error);
   }

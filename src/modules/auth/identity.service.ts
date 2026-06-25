@@ -112,10 +112,11 @@ export const resolveGoogleIdentity = async (
     return await db.transaction(async (trx) => {
       logger.info(`Provisioning new Tier 0 user via Google OAuth: ${profile.id}`);
       const newUser = await userService.create(
-        null,
-        profile.email,
-        profile.name,
-        profile.picture,
+        {
+          primaryEmail: profile.email,
+          displayName: profile.name,
+          profilePhotoUrl: profile.picture,
+        },
         trx,
       );
       await userService.linkIdentity(newUser.id, 'GOOGLE', profile.id, profile.email, trx);

@@ -37,6 +37,9 @@ const config: { [key: string]: Knex.Config } = {
       tableName: 'knex_migrations',
       migrationSource: new CustomMigrationSource(path.join(__dirname, 'migrations')),
     },
+    seeds: {
+      directory: path.join(__dirname, 'seeds')
+    }
   },
 
   production: {
@@ -47,6 +50,9 @@ const config: { [key: string]: Knex.Config } = {
       tableName: 'knex_migrations',
       migrationSource: new CustomMigrationSource(path.join(__dirname, 'migrations')),
     },
+    seeds: {
+      directory: path.join(__dirname, 'seeds')
+    }
   },
 
   test: {
@@ -57,6 +63,9 @@ const config: { [key: string]: Knex.Config } = {
       tableName: 'knex_migrations',
       migrationSource: new CustomMigrationSource(path.join(__dirname, 'migrations')),
     },
+    seeds: {
+      directory: path.join(__dirname, 'seeds')
+    }
   },
 };
 

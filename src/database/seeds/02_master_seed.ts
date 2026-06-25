@@ -1,8 +1,8 @@
 import type { Knex } from 'knex';
 import { faker } from '@faker-js/faker';
-import { generateUsers, generateClubs, generatePastDate } from './seed_helpers.js';
-import { generateActivitiesAndParticipations } from './seed_activities_helpers.js';
-import { generateCommunications } from './seed_communications_helpers.js';
+import { generateUsers, generateClubs, generatePastDate } from '../utils/seed_helpers.js';
+import { generateActivitiesAndParticipations } from '../utils/seed_activities_helpers.js';
+import { generateCommunications } from '../utils/seed_communications_helpers.js';
 
 export async function seed(knex: Knex): Promise<void> {
   console.log('Starting dynamic seed generation...');
@@ -132,7 +132,7 @@ export async function seed(knex: Knex): Promise<void> {
   }
   if (reviewsToInsert.length > 0) {
     for (let i = 0; i < reviewsToInsert.length; i += chunkSize) {
-      await knex('reviews').insert(reviewsToInsert.slice(i, i + chunkSize)).onConflict(['activity_id', 'reviewer_id', 'reviewee_id', 'review_type']).ignore();
+      await knex('reviews').insert(reviewsToInsert.slice(i, i + chunkSize));
     }
   }
 
