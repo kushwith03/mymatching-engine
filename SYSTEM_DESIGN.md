@@ -38,7 +38,7 @@ The backend is split into two logical Node.js/TypeScript processes to decouple s
 
 ### 7. External Services
 * **Google Maps API:** For Place Autocomplete and Map Rendering.
-* **SMS Gateway:** Twilio or AWS SNS for OTP delivery.
+* **Phone Verification:** Firebase Phone Auth handles Trust Tier 1 verification.
 
 ## Scalability Path
 * **Phase 1 (MVP):** Single PostgreSQL RDS instance. Auto-scaling ECS tasks for `mymatching-api`. 1-2 ECS tasks for `mymatching-worker`.

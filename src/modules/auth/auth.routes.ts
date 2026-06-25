@@ -27,6 +27,9 @@ const upload = multer({
 router.post('/register', authController.registerEmail);
 router.post('/login/email', authController.loginEmail);
 
+// Note: Firebase Phone Auth is exclusively for Tier 1 Verification (linking), not initial login.
+router.post('/firebase-login', authMiddleware, authController.firebaseLogin);
+
 router.post('/request-otp', authMiddleware, otpRequestLimiter, authController.requestOTP);
 router.post('/link-phone', authMiddleware, otpVerifyLimiter, authController.linkPhone);
 router.post('/refresh', authController.refresh);

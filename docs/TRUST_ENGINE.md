@@ -62,7 +62,7 @@ If a user's score drops below **300**, the system implements severe restrictions
 
 ## 5. Identity Verification
 While the Reliability Score measures *behavior*, the Identity Tier measures *verifiability*.
-- **Tier 1:** Phone OTP verified.
+- **Tier 1:** Firebase Phone Auth verified.
 - **Tier 2:** Google Auth / Corporate Email verified.
 - **Tier 3:** Government ID (Stripe Identity) verified.
 
