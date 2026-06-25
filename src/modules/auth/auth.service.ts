@@ -29,11 +29,9 @@ export const registerWithEmail = async (
       primaryEmail: email,
       displayName,
       username,
-      interests
+      interests,
+      passwordHash: hashedPassword
     }, trx);
-    
-    // Update password hash explicitly since create doesn't handle it
-    await trx('users').where({ id: newUser.id }).update({ password_hash: hashedPassword });
 
     await trustTierService.recalculateIdentityTier(newUser.id, trx);
 

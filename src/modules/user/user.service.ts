@@ -79,6 +79,7 @@ export interface CreateUserParams {
   username?: string | null;
   interests?: string[] | null;
   profilePhotoUrl?: string | null;
+  passwordHash?: string | null;
 }
 
 export const create = async (
@@ -91,6 +92,7 @@ export const create = async (
   if (params.displayName) payload.display_name = params.displayName;
   if (params.profilePhotoUrl) payload.profile_photo_url = params.profilePhotoUrl;
   if (params.interests) payload.interests = JSON.stringify(params.interests);
+  if (params.passwordHash) payload.password_hash = params.passwordHash;
 
   if (params.username) {
     const isAvailable = await isUsernameAvailable(params.username);
