@@ -12,6 +12,7 @@ jobs:
       contents: read
       pull-requests: write
       issues: write
+      statuses: write
 
     steps:
       - name: Add eyes reaction to comment
@@ -50,3 +51,21 @@ jobs:
             gh api --method DELETE -H "Accept: application/vnd.github+json" /repos/${{ github.repository }}/issues/comments/$id
           done
           gh pr comment ${{ github.event.issue.number }} --body-file review_output.md
+
+      - name: Update Commit Status
+        if: always()
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          SHA=$(git rev-parse HEAD)
+          STATE="success"
+          if [ "${{ job.status }}" != "success" ]; then
+            STATE="failure"
+          fi
+          gh api \
+            --method POST \
+            -H "Accept: application/vnd.github+json" \
+            /repos/${{ github.repository }}/statuses/$SHA \
+            -f state=$STATE \
+            -f context='ai_code_review' \
+            -f description="Gemini Code Review finished with status: $STATE"

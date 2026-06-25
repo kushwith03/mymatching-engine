@@ -35,8 +35,8 @@ export const create = async (data: CreateActivityDTO): Promise<Activity> => {
     throw new Error('USER_NOT_FOUND');
   }
 
-  if (user.identity_tier < 2) {
-    throw new Error('You must be verified (Tier 2) to host activities');
+  if (user.identity_tier < 1) {
+    throw new Error('You must verify your phone number (Tier 1) to host activities');
   }
 
   // Map legacy categories to SPORTS for older clients
@@ -186,7 +186,7 @@ export const toggleUrgency = async (
 const broadcastUrgencyNotification = async (activity: Activity) => {
   const nearbyUsers = await db('users')
     .join('demand_signals', 'users.id', '=', 'demand_signals.user_id')
-    .where('users.identity_tier', '>=', 1)
+    .where('users.identity_tier', '>=', 0)
     .where('users.reliability_score', '>=', 4.5)
     .whereNot('users.id', activity.host_id)
     .whereRaw(
@@ -213,7 +213,7 @@ const broadcastUrgencyNotification = async (activity: Activity) => {
 const broadcastNewActivityNotification = async (activity: Activity) => {
   const nearbyUsers = await db('users')
     .join('demand_signals', 'users.id', '=', 'demand_signals.user_id')
-    .where('users.identity_tier', '>=', 1)
+    .where('users.identity_tier', '>=', 0)
     .whereNot('users.id', activity.host_id)
     .whereRaw(
       `ST_DWithin(demand_signals.location, (SELECT location_point FROM activities WHERE id = ?), demand_signals.radius_km * 1000)`,
