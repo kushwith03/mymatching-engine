@@ -7,7 +7,7 @@ import logger from '../../utils/logger.js';
 if (!getApps().length) {
   try {
     initializeApp({
-      projectId: process.env.VITE_FIREBASE_PROJECT_ID || 'my-matching-otp',
+      projectId: process.env.FIREBASE_PROJECT_ID || 'my-matching-otp',
     });
     logger.info('Firebase Admin SDK initialized successfully.');
   } catch (error) {
