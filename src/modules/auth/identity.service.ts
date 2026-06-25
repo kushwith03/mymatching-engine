@@ -91,8 +91,18 @@ export const resolveGoogleIdentity = async (
       );
       await userService.linkIdentity(newUser.id, 'GOOGLE', profile.id, profile.email, trx);
       await trustTierService.recalculateIdentityTier(newUser.id, trx);
+      
+      // Queue the welcome email in the background
+      if (profile.email) {
+        // Run outside of transaction since it's just adding to queue and we don't want to pass trx
+        // Actually, we can just call it asynchronously.
+        const { queueWelcomeEmail } = await import('../../workers/email.queue.js');
+        await queueWelcomeEmail(profile.email, profile.name || 'User');
+      }
+
       return newUser;
     });
+
   }
 };
 
