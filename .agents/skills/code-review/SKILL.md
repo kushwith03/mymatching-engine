@@ -46,7 +46,7 @@ Highlight exactly one thing the developer did well to keep morale high. One sent
 
 ## 🤖 AI Auto-Fix Prompt Generation
 If you found ANY P0 or P1 issues in your review, you MUST generate a section immediately before the Final CI/CD Output named `## 🤖 AI Auto-Fix Prompt`.
-Inside this section, provide a single, highly-specific copy-paste prompt. **CRITICAL: Format this prompt as naturally wrapping text (like a blockquote `>`) or a multi-line markdown code block.** Do NOT generate a single, horizontally-scrolling line. The developer must be able to read the entire prompt at a glance.
+Inside this section, provide a single, highly-specific copy-paste prompt. **CRITICAL: Do NOT use markdown code blocks (```) to format this prompt, because code blocks do not wrap in GitHub and will cause horizontal scrolling.** Instead, format the prompt as a blockquote (using `>`) or standard paragraph text. This ensures it wraps naturally to fit the available screen width.
 The prompt must include the exact file paths and clear, actionable instructions on how to resolve the specific P0 and P1 violations you identified.
 
 ---
@@ -60,7 +60,7 @@ At the very end of your review, you MUST output the following exact JSON block e
   "P1_COUNT": 0,
   "P2_COUNT": 0,
   "APPROVED": true,
-  "SUMMARY": "A one sentence summary of the review."
+  "SUMMARY": "A one sentence summary of the review (max 80 characters to prevent horizontal scrolling)."
 }
 ```
 If `P0_COUNT` is greater than 0, `APPROVED` must be `false`.
