@@ -6,8 +6,12 @@ import logger from '../../utils/logger.js';
 // Since we only need to verify ID tokens, initializeApp() is sufficient.
 if (!getApps().length) {
   try {
+    if (!process.env.FIREBASE_PROJECT_ID) {
+      throw new Error('FIREBASE_PROJECT_ID environment variable is missing.');
+    }
+    
     initializeApp({
-      projectId: process.env.FIREBASE_PROJECT_ID || 'my-matching-otp',
+      projectId: process.env.FIREBASE_PROJECT_ID,
     });
     logger.info('Firebase Admin SDK initialized successfully.');
   } catch (error) {
