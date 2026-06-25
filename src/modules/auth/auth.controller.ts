@@ -35,7 +35,7 @@ export const firebaseLogin = async (req: AuthRequest, res: Response, next: NextF
       userId: user.id,
       ip: req.ip,
       provider: 'FIREBASE',
-      reason: req.user ? 'Phone Linked' : 'Phone Login'
+      reason: 'Phone Linked'
     });
     
     setAuthCookies(res, accessToken, refreshToken);

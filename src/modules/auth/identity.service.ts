@@ -110,65 +110,38 @@ export const resolveFirebaseIdentity = async (
 
   const existingIdentity = await userService.findIdentity('FIREBASE', profile.uid);
 
-  if (currentUserId) {
-    // --- SCENARIO: LINKING TO AUTHENTICATED ACCOUNT ---
-    await ensureNotRestricted(currentUserId);
+  if (!currentUserId) {
+    throw new IdentityError(StatusCodes.UNAUTHORIZED, 'Phone authentication is only allowed for Tier 1 verification of existing accounts.');
+  }
 
-    if (existingIdentity && existingIdentity.user_id !== currentUserId) {
-      throw new IdentityError(
-        StatusCodes.CONFLICT,
-        'This phone number is already linked to another MyMatching profile.',
-      );
-    }
+  // --- SCENARIO: LINKING TO AUTHENTICATED ACCOUNT ---
+  await ensureNotRestricted(currentUserId);
 
-    const phoneOwner = await userService.findByPhoneNumber(localPhoneNumber);
-    if (phoneOwner && phoneOwner.id !== currentUserId) {
-      throw new IdentityError(StatusCodes.CONFLICT, 'An account with this phone number already exists.');
-    }
+  if (existingIdentity && existingIdentity.user_id !== currentUserId) {
+    throw new IdentityError(
+      StatusCodes.CONFLICT,
+      'This phone number is already linked to another MyMatching profile.',
+    );
+  }
 
-    if (!existingIdentity) {
-      await db.transaction(async (trx) => {
-        // Remove any old OTP identities if present
-        await trx('user_identities').where({ user_id: currentUserId, provider: 'OTP' }).del();
-        await userService.linkIdentity(currentUserId, 'FIREBASE', profile.uid, profile.phone_number, trx);
-        await userService.update(currentUserId, { phone_number: localPhoneNumber }, trx);
-        await trustTierService.recalculateIdentityTier(currentUserId, trx);
-      });
-    }
+  const phoneOwner = await userService.findByPhoneNumber(localPhoneNumber);
+  if (phoneOwner && phoneOwner.id !== currentUserId) {
+    throw new IdentityError(StatusCodes.CONFLICT, 'An account with this phone number already exists.');
+  }
 
-    const user = await userService.findById(currentUserId);
-    if (!user) throw new IdentityError(StatusCodes.NOT_FOUND, 'User find failed after linking');
-    return user;
-  } else {
-    // --- SCENARIO: LOGIN / SIGNUP MODE ---
-    if (existingIdentity) {
-      await ensureNotRestricted(existingIdentity.user_id);
-      const user = await userService.findById(existingIdentity.user_id);
-      if (!user) throw new IdentityError(StatusCodes.INTERNAL_SERVER_ERROR, 'Identity desync: User record missing.');
-      return user;
-    }
-
-    const phoneOwner = await userService.findByPhoneNumber(localPhoneNumber);
-    if (phoneOwner) {
-      throw new IdentityError(
-        StatusCodes.CONFLICT,
-        'An account with this phone number already exists. Please log in with your email or Google, and link your phone number from your Profile Settings.',
-      );
-    }
-
-    return await db.transaction(async (trx) => {
-      logger.info(`Provisioning new user via Firebase Phone Auth: ${profile.uid}`);
-      const newUser = await userService.create(
-        {
-          phoneNumber: localPhoneNumber,
-        },
-        trx,
-      );
-      await userService.linkIdentity(newUser.id, 'FIREBASE', profile.uid, profile.phone_number, trx);
-      await trustTierService.recalculateIdentityTier(newUser.id, trx);
-      return newUser;
+  if (!existingIdentity) {
+    await db.transaction(async (trx) => {
+      // Remove any old OTP identities if present
+      await trx('user_identities').where({ user_id: currentUserId, provider: 'OTP' }).del();
+      await userService.linkIdentity(currentUserId, 'FIREBASE', profile.uid, profile.phone_number, trx);
+      await userService.update(currentUserId, { phone_number: localPhoneNumber }, trx);
+      await trustTierService.recalculateIdentityTier(currentUserId, trx);
     });
   }
+
+  const user = await userService.findById(currentUserId);
+  if (!user) throw new IdentityError(StatusCodes.NOT_FOUND, 'User find failed after linking');
+  return user;
 };
 
 const ensureNotRestricted = async (userId: string) => {
