@@ -31,7 +31,7 @@ export const generateUsers = async (knex: Knex, count: number) => {
 
 export const generateClubs = async (knex: Knex, count: number, users: any[]) => {
   console.log('Generating Clubs...');
-  const clubCategories = ['SPORTS', 'INDOOR', 'OUTDOOR', 'SOCIAL', 'TECH', 'ART', 'MUSIC'];
+  const clubCategories = ['SPORTS', 'SOCIAL', 'PARTY', 'ENTERTAINMENT', 'TRAVEL', 'LIFESTYLE', 'INDOOR', 'OUTDOOR'];
   const clubsToInsert = Array.from({ length: count }).map(() => {
     const name = faker.company.name() + ' Club ' + faker.string.uuid().slice(0, 5);
     return {

@@ -14,7 +14,6 @@ export const getAuthorizationUrl = (state: string) => {
     access_type: 'offline',
     scope: ['openid', 'email', 'profile'],
     state,
-    prompt: 'consent',
   });
 };
 

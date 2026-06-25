@@ -72,22 +72,34 @@ export const exists = async (id: string, trx?: any): Promise<boolean> => {
   return !!user;
 };
 
+export interface CreateUserParams {
+  phoneNumber?: string | null;
+  primaryEmail?: string | null;
+  displayName?: string | null;
+  username?: string | null;
+  interests?: string[] | null;
+  profilePhotoUrl?: string | null;
+}
+
 export const create = async (
-  phoneNumber?: string | null,
-  primaryEmail?: string | null,
-  displayName?: string | null,
-  profilePhotoUrl?: string | null,
+  params: CreateUserParams,
   trx?: any,
 ): Promise<User> => {
   const payload: any = {};
-  if (phoneNumber) payload.phone_number = phoneNumber;
-  if (primaryEmail) payload.primary_email = primaryEmail;
-  if (displayName) payload.display_name = displayName;
-  if (profilePhotoUrl) payload.profile_photo_url = profilePhotoUrl;
+  if (params.phoneNumber) payload.phone_number = params.phoneNumber;
+  if (params.primaryEmail) payload.primary_email = params.primaryEmail;
+  if (params.displayName) payload.display_name = params.displayName;
+  if (params.profilePhotoUrl) payload.profile_photo_url = params.profilePhotoUrl;
+  if (params.interests) payload.interests = JSON.stringify(params.interests);
 
-  // If we have a display name, try to generate a unique username
-  if (displayName) {
-    payload.username = await generateUniqueUsername(displayName, trx);
+  if (params.username) {
+    const isAvailable = await isUsernameAvailable(params.username);
+    if (!isAvailable) {
+      throw new Error('USERNAME_TAKEN');
+    }
+    payload.username = params.username;
+  } else if (params.displayName) {
+    payload.username = await generateUniqueUsername(params.displayName, trx);
   }
 
   const connection = trx || db;
