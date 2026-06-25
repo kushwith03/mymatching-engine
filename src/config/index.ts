@@ -58,6 +58,8 @@ export const validateConfig = () => {
     { key: 'GOOGLE_CLIENT_ID', value: config.google.clientId },
     { key: 'GOOGLE_CLIENT_SECRET', value: config.google.clientSecret },
     { key: 'LOCATION_BLUR_SECRET', value: config.security.locationBlurSecret },
+    { key: 'BREVO_SMTP_LOGIN', value: config.email.brevoSmtpLogin },
+    { key: 'BREVO_SMTP_KEY', value: config.email.brevoSmtpKey },
   ];
 
   const missing = required.filter(
