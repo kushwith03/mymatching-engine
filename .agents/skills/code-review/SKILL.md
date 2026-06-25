@@ -31,7 +31,7 @@ Use this category ONLY for fatal flaws, severe security risks, or code that will
 
 ### ⚠️ P1: Architectural Warnings (Strongly Recommended)
 Use this category for significant architectural deviations or maintainability issues. These will NOT block the merge, allowing developers to move fast during early-stage development.
-* **Trust Engine & Security:** Remind developers to use Phone OTP, HttpOnly cookies, and blurred location coordinates if they forget.
+* **Trust Engine & Security:** Authentication must only use Email/Password or Google OAuth (no Phone OTP for initial login). HttpOnly cookies must be used, and remind developers to blur location coordinates if they forget.
 * **Performance & Scalability:** Suggest using BullMQ for heavy tasks, Redis for rate-limiting, or `ST_DWithin` for spatial queries instead of blocking the main thread.
 * **State & Logic:** Suggest moving business logic out of Controllers/Components, and remind them to use React Query for server state instead of Zustand.
 * **Collaboration Integrity:** Warn against "drive-by" refactors unrelated to the PR's core goal.

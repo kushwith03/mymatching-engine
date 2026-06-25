@@ -7,53 +7,41 @@ import * as trustTierService from '../trust/trust.tier.service.js';
 import * as trustService from '../trust/trust.service.js';
 import { TrustEventType } from '../trust/trust.types.js';
 
-export const resolveOTPUser = async (
-  phone: string,
-  currentUserId?: string,
-  ip?: string,
-  userAgent?: string,
+import { hashPassword, verifyPassword } from './password.service.js';
+
+export const registerWithEmail = async (
+  email: string, 
+  password: string, 
+  displayName: string,
+  username: string,
+  interests: string[] | null,
+  ip?: string, 
+  userAgent?: string
 ) => {
   return await db.transaction(async (trx) => {
-    const existingIdentity = await userService.findIdentity('OTP', phone, trx);
-    const phoneOwner = await userService.findByPhoneNumber(phone, trx);
-
-    let resolvedUser;
-    if (currentUserId) {
-      if (phoneOwner && phoneOwner.id !== currentUserId) {
-        throw new Error('PHONE_COLLISION');
-      }
-
-      // Safely handle phone changes by removing old OTP records for this user
-      await trx('user_identities').where({ user_id: currentUserId, provider: 'OTP' }).del();
-
-      await userService.linkIdentity(currentUserId, 'OTP', phone, null, trx);
-
-      await userService.update(currentUserId, { phone_number: phone }, trx);
-      await trustTierService.recalculateIdentityTier(currentUserId, trx);
-      resolvedUser = await userService.findById(currentUserId, trx);
-    } else {
-      if (phoneOwner) {
-        if (!existingIdentity) {
-          await userService.linkIdentity(phoneOwner.id, 'OTP', phone, null, trx);
-        }
-        await trustTierService.recalculateIdentityTier(phoneOwner.id, trx);
-        resolvedUser = await userService.findById(phoneOwner.id, trx);
-      } else {
-        const newUser = await userService.create(phone, null, null, null, trx);
-        await userService.linkIdentity(newUser.id, 'OTP', phone, null, trx);
-        await trustTierService.recalculateIdentityTier(newUser.id, trx);
-
-        await trustService.logTrustEvent({
-          user_id: newUser.id,
-          event_type: TrustEventType.ACCOUNT_CREATED,
-          points_delta: 0,
-          reason: 'Welcome to MyMatching',
-          trx,
-        });
-
-        resolvedUser = newUser;
-      }
+    const existingUser = await userService.findByPrimaryEmail(email, trx);
+    if (existingUser) {
+      throw new Error('EMAIL_EXISTS');
     }
+
+    const hashedPassword = await hashPassword(password);
+    const newUser = await userService.create({
+      primaryEmail: email,
+      displayName,
+      username,
+      interests,
+      passwordHash: hashedPassword
+    }, trx);
+
+    await trustTierService.recalculateIdentityTier(newUser.id, trx);
+
+    await trustService.logTrustEvent({
+      user_id: newUser.id,
+      event_type: TrustEventType.ACCOUNT_CREATED,
+      points_delta: 0,
+      reason: 'Welcome to MyMatching',
+      trx,
+    });
 
     const activeRequiredPolicies = await trx('policies').where({
       is_active: true,
@@ -62,7 +50,7 @@ export const resolveOTPUser = async (
 
     if (activeRequiredPolicies.length > 0) {
       const agreements = activeRequiredPolicies.map((policy) => ({
-        user_id: (resolvedUser as any).id,
+        user_id: newUser.id,
         policy_id: policy.id,
         policy_version: policy.version,
         ip_address: ip,
@@ -75,7 +63,44 @@ export const resolveOTPUser = async (
         .ignore();
     }
 
-    return resolvedUser;
+    return await userService.findById(newUser.id, trx);
+  });
+};
+
+export const loginWithEmail = async (email: string, password: string) => {
+  const user = await db('users').where({ primary_email: email }).first();
+  if (!user || !user.password_hash) {
+    throw new Error('INVALID_CREDENTIALS');
+  }
+
+  const isValid = await verifyPassword(password, user.password_hash);
+  if (!isValid) {
+    throw new Error('INVALID_CREDENTIALS');
+  }
+
+  return user;
+};
+
+export const linkPhoneToAccount = async (userId: string, phone: string, code: string) => {
+  return await db.transaction(async (trx) => {
+    const isValidOTP = await verifyOTP(phone, code);
+    if (!isValidOTP) {
+      throw new Error('INVALID_OTP');
+    }
+
+    const phoneOwner = await userService.findByPhoneNumber(phone, trx);
+    if (phoneOwner && phoneOwner.id !== userId) {
+      throw new Error('PHONE_COLLISION');
+    }
+
+    // Clear old OTP links if any exist for this user
+    await trx('user_identities').where({ user_id: userId, provider: 'OTP' }).del();
+    
+    await userService.linkIdentity(userId, 'OTP', phone, null, trx);
+    await userService.update(userId, { phone_number: phone }, trx);
+    await trustTierService.recalculateIdentityTier(userId, trx);
+    
+    return await userService.findById(userId, trx);
   });
 };
 

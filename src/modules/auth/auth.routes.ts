@@ -24,8 +24,11 @@ const upload = multer({
   }
 });
 
-router.post('/request-otp', otpRequestLimiter, authController.requestOTP);
-router.post('/verify-otp', otpVerifyLimiter, optionalAuth, authController.verifyOTP);
+router.post('/register', authController.registerEmail);
+router.post('/login/email', authController.loginEmail);
+
+router.post('/request-otp', authMiddleware, otpRequestLimiter, authController.requestOTP);
+router.post('/link-phone', authMiddleware, otpVerifyLimiter, authController.linkPhone);
 router.post('/refresh', authController.refresh);
 router.post('/logout', authController.logout);
 router.get('/me', authMiddleware, authController.getMe);
