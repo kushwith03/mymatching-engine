@@ -6,8 +6,8 @@ import { getWelcomeEmailTemplate } from './templates/welcome.template.js';
 // Initialize Nodemailer transporter with Brevo SMTP settings
 const transporter = nodemailer.createTransport({
   host: 'smtp-relay.brevo.com',
-  port: 587,
-  secure: false,
+  port: 465, // Use 465 instead of 587 to bypass cloud provider port blocks
+  secure: true,
   auth: {
     user: config.email.brevoSmtpLogin,
     pass: config.email.brevoSmtpKey,
