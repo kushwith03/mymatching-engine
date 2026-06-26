@@ -2,6 +2,11 @@
 
 This is the backend repository for the MyMatching application.
 
+## Prerequisites
+Before running the application, you must set up your environment variables:
+1. Copy `.env.example` to `.env`.
+2. Fill in all required credentials, including **Google OAuth** and **Brevo SMTP** (for password reset emails).
+
 ## How to run locally
 
 ### Using Docker (Recommended)

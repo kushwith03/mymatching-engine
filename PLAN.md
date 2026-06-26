@@ -8,7 +8,8 @@
 ## Milestone 1: The Core Loop (Sprints 1-2)
 * Project setup (`mymatching-api` + TS, Linting, Docker).
 * Database modeling and migrations (including `deleted_at`).
-* Auth flow (Google OAuth/Email Login with HttpOnly Cookies). Firebase Phone Auth for Tier 1 Verification.
+* Auth flow: Gamified Sequential Funnel (Google -> Firebase Phone Auth -> Aadhaar) with HttpOnly Cookies.
+* Auth Recovery: Secure opaque token generation and Brevo SMTP email delivery for password resets.
 * Basic User Profile CRUD + "New User" RS logic.
 * Activity Creation engine & PostGIS geospatial search (Cursor paginated).
 * Join Request/Approval workflow & Waitlist queue assignment.
