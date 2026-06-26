@@ -226,7 +226,7 @@ export const getEmailLayout = ({ title, content }: EmailLayoutOptions): string =
             <table role="presentation" width="100%" border="0" cellspacing="0" cellpadding="0">
               <tr>
                 <td class="header" style="text-align: center;">
-                  <img src="https://mymatching-app.vercel.app/logo.png" alt="Logo" style="width: 32px; height: 32px; vertical-align: middle; margin-right: 12px; display: inline-block;">
+                  <img src="${process.env.FRONTEND_URL || 'https://mymatching-app.vercel.app'}/logo.png" alt="Logo" style="width: 32px; height: 32px; vertical-align: middle; margin-right: 12px; display: inline-block;">
                   <h1 class="header-logo" style="display: inline-block; vertical-align: middle; margin: 0;">MyMatching</h1>
                 </td>
               </tr>
