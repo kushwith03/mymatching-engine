@@ -104,7 +104,7 @@ export const update = async (
     );
 
     // 2. Notify all approved participants
-    const participants = await db('participations')
+    const participants = await db('activity_participants')
       .where({ activity_id: id, status: 'APPROVED' })
       .select('user_id');
 

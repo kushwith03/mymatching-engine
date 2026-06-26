@@ -1,5 +1,6 @@
 
 import { redisClient } from '../database/redis.js';
+import { closeTrustWorker } from '../workers/trust.worker.js';
 import {
   sendFriendRequest,
   acceptFriendRequest,
@@ -52,6 +53,7 @@ describe('Friend Service', () => {
     await db.destroy();
     try {
       await redisClient.disconnect();
+      await closeTrustWorker();
     } catch {}
   });
 

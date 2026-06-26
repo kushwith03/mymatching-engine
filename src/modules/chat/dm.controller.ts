@@ -1,6 +1,7 @@
 import { Response } from 'express';
 import { AuthRequest } from '../../middleware/auth.js';
 import * as dmService from './dm.service.js';
+import * as userService from '../user/user.service.js';
 import * as messageRepository from '../activity/message.repository.js';
 
 export const getOrCreateDm = async (req: AuthRequest, res: Response) => {
@@ -57,12 +58,19 @@ export const postDmMessage = async (req: AuthRequest, res: Response) => {
     const { content } = req.body;
     const db = (await import('../../database/knex.js')).default;
 
-    // ensure user is part of the room
+    // ensure user is part of the room and room is active
     const member = await db('chat_members')
-      .where({ room_id: roomId, user_id: currentUserId })
+      .join('chat_rooms', 'chat_members.room_id', 'chat_rooms.id')
+      .where({ 'chat_members.room_id': roomId, 'chat_members.user_id': currentUserId })
+      .select('chat_members.*', 'chat_rooms.status as room_status')
       .first();
+      
     if (!member) {
       return res.status(403).json({ error: 'Not a member of this chat room' });
+    }
+    
+    if (member.room_status === 'ARCHIVED') {
+      return res.status(403).json({ error: 'This chat room is archived and read-only' });
     }
 
     const message = await messageRepository.create({
@@ -73,7 +81,17 @@ export const postDmMessage = async (req: AuthRequest, res: Response) => {
 
     // Broadcast using Socket.io
     const { io } = await import('../../server.js');
-    io.to(`room_${roomId}`).emit('new_message', message);
+    
+    // Attach user details for the real-time payload
+    const senderUser = await userService.getUserBasicProfileCached(currentUserId);
+    const socketPayload = {
+      ...message,
+      display_name: senderUser?.display_name,
+      username: senderUser?.username,
+      profile_photo_url: senderUser?.profile_photo_url
+    };
+    
+    io.to(`room_${roomId}`).emit('new_message', socketPayload);
 
     res.status(201).json(message);
   } catch (error: any) {

@@ -8,7 +8,7 @@
   },
   "scripts": {
     "dev": "tsx watch src/server.ts",
-    "test": "node --experimental-vm-modules node_modules/jest/bin/jest.js --forceExit",
+    "test": "node --experimental-vm-modules node_modules/jest/bin/jest.js --forceExit --runInBand",
     "build": "tsc",
     "start": "node dist/server.js",
     "start:prod": "npx knex migrate:latest --knexfile dist/database/knexfile.js && node dist/server.js",
@@ -68,6 +68,7 @@
   "devDependencies": {
     "@faker-js/faker": "^10.5.0",
     "@types/bcrypt": "^6.0.0",
+    "@types/cookie": "^0.6.0",
     "@types/cookie-parser": "^1.4.10",
     "@types/cors": "^2.8.19",
     "@types/express": "^5.0.6",

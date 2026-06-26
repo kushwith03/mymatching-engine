@@ -24,6 +24,7 @@ import { startNotificationWorker } from './workers/notification.worker.js';
 import { createServer } from 'http';
 import { Server } from 'socket.io';
 import { createAdapter } from '@socket.io/redis-adapter';
+import { setupSocketHandlers } from './modules/chat/chat.socket.js';
 
 const httpServer = createServer(app);
 
@@ -46,6 +47,9 @@ const startServer = async () => {
       const subClient = pubClient.duplicate();
       io.adapter(createAdapter(pubClient, subClient));
     }
+
+    // Initialize Socket Handlers
+    setupSocketHandlers(io);
 
     startTrustWorker();
     startEmailWorker();

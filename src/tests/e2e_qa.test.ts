@@ -3,6 +3,7 @@ import app from '../app.js';
 import db from '../database/knex.js';
 import { generateTokens } from '../modules/auth/auth.service.js';
 import { redisClient } from '../database/redis.js';
+import { closeTrustWorker } from '../workers/trust.worker.js';
 import { jest } from '@jest/globals';
 
 jest.setTimeout(60000);
@@ -45,6 +46,7 @@ describe('E2E QA Validation', () => {
     await db.destroy();
     try {
       await redisClient.disconnect();
+      await closeTrustWorker();
     } catch {}
   });
 

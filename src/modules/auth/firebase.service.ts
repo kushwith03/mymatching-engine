@@ -7,7 +7,11 @@ import logger from '../../utils/logger.js';
 if (!getApps().length) {
   try {
     if (!process.env.FIREBASE_PROJECT_ID) {
-      throw new Error('FIREBASE_PROJECT_ID environment variable is missing.');
+      if (process.env.NODE_ENV === 'test') {
+        process.env.FIREBASE_PROJECT_ID = 'demo-test-project';
+      } else {
+        throw new Error('FIREBASE_PROJECT_ID environment variable is missing.');
+      }
     }
     
     initializeApp({

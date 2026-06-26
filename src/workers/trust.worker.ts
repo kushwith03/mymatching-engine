@@ -96,7 +96,7 @@ export const startTrustWorker = () => {
           }
 
           // 3. Fetch Recipients (Approved Participants + Host)
-          const participants = await db('participations')
+          const participants = await db('activity_participants')
             .where({ activity_id: activityId, status: 'APPROVED' })
             .select('user_id');
 
@@ -204,4 +204,11 @@ export const startTrustWorker = () => {
     logger.warn('Trust Worker: Failed to initialize worker logic.');
     return null;
   }
+};
+
+export const closeTrustWorker = async () => {
+  try {
+    await trustQueue.close();
+    connection.disconnect();
+  } catch (err) {}
 };
