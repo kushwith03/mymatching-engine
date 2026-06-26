@@ -14,7 +14,7 @@ export class ActivityStateMachine {
     trx?: any,
   ): Promise<Activity | null> {
     const connection = trx || db;
-    const activity = await activityRepository.findById(id);
+    const activity = await activityRepository.findById(id, false, connection);
     if (!activity) return null;
 
     if (hostId && activity.host_id !== hostId) {
@@ -26,7 +26,7 @@ export class ActivityStateMachine {
       throw new Error(`Invalid status transition from ${activity.status} to ${newStatus}`);
     }
 
-    const updated = await activityRepository.update(id, { status: newStatus }, hostId);
+    const updated = await activityRepository.update(id, { status: newStatus }, hostId, connection);
     if (!updated) return null;
 
     if (newStatus === 'COMPLETED') {

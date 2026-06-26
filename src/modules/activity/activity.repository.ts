@@ -15,8 +15,9 @@ export const create = async (data: any): Promise<Activity> => {
   return activity;
 };
 
-export const findById = async (id: string, blurLocation = false): Promise<Activity | null> => {
-  const query = db('activities').leftJoin('users', 'activities.host_id', 'users.id');
+export const findById = async (id: string, blurLocation = false, trx?: any): Promise<Activity | null> => {
+  const connection = trx || db;
+  const query = connection('activities').leftJoin('users', 'activities.host_id', 'users.id');
 
   if (blurLocation) {
     const blurSecret = config.security.locationBlurSecret;
@@ -79,8 +80,10 @@ export const update = async (
   id: string,
   data: Partial<Activity>,
   hostId?: string,
+  trx?: any,
 ): Promise<Activity | null> => {
-  const query = db('activities').where({ id });
+  const connection = trx || db;
+  const query = connection('activities').where({ id });
 
   if (hostId) {
     query.andWhere({ host_id: hostId });
@@ -90,8 +93,9 @@ export const update = async (
   return activity || null;
 };
 
-export const softDelete = async (id: string, hostId?: string): Promise<number> => {
-  const query = db('activities').where({ id });
+export const softDelete = async (id: string, hostId?: string, trx?: any): Promise<number> => {
+  const connection = trx || db;
+  const query = connection('activities').where({ id });
   if (hostId) query.andWhere({ host_id: hostId });
 
   return await query.update({ deleted_at: new Date() });
