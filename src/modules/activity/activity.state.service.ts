@@ -32,10 +32,19 @@ export class ActivityStateMachine {
     if (newStatus === 'COMPLETED') {
       try {
         await trustQueue.add('process-activity-outcomes', { activityId: id });
+        // Archive the chat room
+        await connection('chat_rooms')
+          .where({ type: 'ACTIVITY', reference_id: id })
+          .update({ status: 'ARCHIVED', updated_at: connection.fn.now() });
       } catch (e) {
         console.warn('Queue Error: Could not trigger trust processing (Redis down)');
       }
     } else if (newStatus === 'CANCELLED') {
+      // Archive the chat room
+      await connection('chat_rooms')
+        .where({ type: 'ACTIVITY', reference_id: id })
+        .update({ status: 'ARCHIVED', updated_at: connection.fn.now() });
+        
       const participants = await connection('activity_participants')
         .where({ activity_id: id, status: 'APPROVED' })
         .select('user_id');

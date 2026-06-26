@@ -25,6 +25,11 @@ export const getOrCreateRoom = async (
   const room = await db('chat_rooms').where({ type, reference_id: referenceId }).first();
 
   if (room) {
+    if (room.status === 'ARCHIVED') {
+      await db('chat_rooms')
+        .where({ id: room.id })
+        .update({ status: 'ACTIVE', updated_at: db.fn.now() });
+    }
     return room.id;
   }
 

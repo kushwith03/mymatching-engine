@@ -64,6 +64,20 @@ export const postMessage = async (
     reply_to_id: replyToId,
   });
 
+  // Broadcast using Socket.io
+  const { io } = await import('../../server.js');
+  
+  // Attach user details for the real-time payload so the frontend can render it immediately
+  const senderUser = await db('users').where({ id: userId }).select('display_name', 'username', 'profile_photo_url').first();
+  const socketPayload = {
+    ...message,
+    display_name: senderUser?.display_name,
+    username: senderUser?.username,
+    profile_photo_url: senderUser?.profile_photo_url
+  };
+  
+  io.to(`room_${room}`).emit('new_message', socketPayload);
+
   // Notifications
   const sender = await db('users').where({ id: userId }).first();
   if (isHost) {
