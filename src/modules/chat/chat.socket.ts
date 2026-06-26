@@ -3,6 +3,7 @@ import jwt from 'jsonwebtoken';
 import { config } from '../../config/index.js';
 import logger from '../../utils/logger.js';
 import db from '../../database/knex.js';
+import * as cookie from 'cookie';
 
 // Define the custom socket type extending standard Socket
 export interface AuthenticatedSocket extends Socket {
@@ -18,13 +19,8 @@ export const setupSocketHandlers = (io: Server) => {
         return next(new Error('Authentication error: No cookies found'));
       }
 
-      // Parse the access_token from the cookie string
-      const cookies = Object.fromEntries(
-        cookieHeader.split('; ').map((c) => {
-          const [key, ...v] = c.split('=');
-          return [key, decodeURIComponent(v.join('='))];
-        }),
-      );
+      // Parse the access_token from the cookie string using the secure cookie library
+      const cookies = cookie.parse(cookieHeader);
 
       const token = cookies['access_token'];
       if (!token) {

@@ -205,3 +205,10 @@ export const startTrustWorker = () => {
     return null;
   }
 };
+
+export const closeTrustWorker = async () => {
+  try {
+    await trustQueue.close();
+    connection.disconnect();
+  } catch (err) {}
+};
