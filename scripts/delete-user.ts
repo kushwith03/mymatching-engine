@@ -12,8 +12,8 @@ async function run() {
     }
     console.log(`Found user: ${user.primary_email} (ID: ${user.id}). Deleting...`);
     
-    // Hard delete the user (CASCADE will handle related records based on schema)
-    const deletedCount = await db('users').where({ id: user.id }).del();
+    // Soft delete the user (adhering to data retention policy)
+    const deletedCount = await db('users').where({ id: user.id }).update({ deleted_at: new Date() });
     
     if (deletedCount > 0) {
       console.log('User deleted successfully!');

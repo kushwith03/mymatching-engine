@@ -8,7 +8,11 @@ export async function up(knex: Knex): Promise<void> {
 }
 
 export async function down(knex: Knex): Promise<void> {
-  // If we revert, any string data like userA_userB will fail to cast back to UUID.
-  // We can try to cast, but we might lose data.
+  // Safe down migration: clear invalid UUIDs instead of deleting rows
+  await knex.raw(`
+    UPDATE chat_rooms 
+    SET reference_id = NULL 
+    WHERE reference_id !~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+  `);
   await knex.raw('ALTER TABLE chat_rooms ALTER COLUMN reference_id TYPE uuid USING reference_id::uuid');
 }

@@ -18,6 +18,19 @@ const buildFullMessageQuery = () => {
     );
 };
 
+export const getRoomByReference = async (
+  type: 'ACTIVITY' | 'GROUP' | 'CLUB' | 'DM' | 'VETTING',
+  referenceId: string,
+) => {
+  return await db('chat_rooms').where({ type, reference_id: referenceId }).first();
+};
+
+export const reactivateRoom = async (roomId: string): Promise<void> => {
+  await db('chat_rooms')
+    .where({ id: roomId })
+    .update({ status: 'ACTIVE', updated_at: db.fn.now() });
+};
+
 export const getOrCreateRoom = async (
   type: 'ACTIVITY' | 'GROUP' | 'CLUB' | 'DM' | 'VETTING',
   referenceId: string,
@@ -25,11 +38,6 @@ export const getOrCreateRoom = async (
   const room = await db('chat_rooms').where({ type, reference_id: referenceId }).first();
 
   if (room) {
-    if (room.status === 'ARCHIVED' && room.type === 'DM') {
-      await db('chat_rooms')
-        .where({ id: room.id })
-        .update({ status: 'ACTIVE', updated_at: db.fn.now() });
-    }
     return room.id;
   }
 
