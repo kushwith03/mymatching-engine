@@ -2,6 +2,7 @@ import nodemailer from 'nodemailer';
 import { config } from '../../config/index.js';
 import logger from '../../utils/logger.js';
 import { getWelcomeEmailTemplate } from './templates/welcome.template.js';
+import { getPasswordResetEmailTemplate } from './templates/reset-password.template.js';
 
 // Initialize Nodemailer transporter with Brevo SMTP settings
 const transporter = nodemailer.createTransport({
@@ -32,3 +33,21 @@ export const sendWelcomeEmail = async (toEmail: string, displayName: string): Pr
   }
 };
 
+export const sendPasswordResetEmail = async (toEmail: string, resetUrl: string): Promise<void> => {
+  const fromEmail = config.email.fromEmail || 'MyMatching <noreply@mymatching.app>';
+  
+  const htmlTemplate = getPasswordResetEmailTemplate(resetUrl);
+
+  try {
+    const info = await transporter.sendMail({
+      from: fromEmail,
+      to: toEmail,
+      subject: 'Reset Your MyMatching Password 🔐',
+      html: htmlTemplate,
+    });
+    logger.info(`Password reset email sent to ${toEmail}: ${info.messageId}`);
+  } catch (error) {
+    logger.error('Failed to send password reset email', { error, toEmail });
+    throw error;
+  }
+};
