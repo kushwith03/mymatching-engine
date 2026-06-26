@@ -29,6 +29,9 @@ services:
       - PORT=4000
       - DB_URL=postgres://postgres:postgres@postgres:5432/mymatching
       - REDIS_URL=redis://redis:6379
+      - BREVO_SMTP_LOGIN=${BREVO_SMTP_LOGIN:-}
+      - BREVO_SMTP_KEY=${BREVO_SMTP_KEY:-}
+      - EMAIL_FROM=${EMAIL_FROM:-}
     ports:
       - "4000:4000"
     depends_on:
