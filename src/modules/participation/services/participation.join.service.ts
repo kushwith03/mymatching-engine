@@ -28,7 +28,7 @@ export const createJoinRequest = async (data: JoinRequestDTO): Promise<Participa
 
   const restrictions = await restrictionService.getActiveRestrictions(data.user_id);
   if (restrictions.length > 0) {
-    throw new Error(`Account Restricted: \${restrictions[0].reason}`);
+    throw new Error(`Account Restricted: ${restrictions[0].reason}`);
   }
 
   return await db.transaction(async (trx) => {
@@ -37,27 +37,27 @@ export const createJoinRequest = async (data: JoinRequestDTO): Promise<Participa
     if (activity.host_id === data.user_id) throw new Error('Hosts cannot join own activities');
 
     if (['CANCELLED', 'COMPLETED'].includes(activity.status)) {
-      throw new Error(`Cannot join \${activity.status.toLowerCase()} activity`);
+      throw new Error(`Cannot join ${activity.status.toLowerCase()} activity`);
     }
 
     // --- ENFORCE HOST REQUIREMENTS ---
     const userScore = parseFloat(user.reliability_score || '5.0');
     if (activity.min_reliability_score > 0 && userScore < activity.min_reliability_score) {
       throw new Error(
-        `Minimum Reliability Score of \${activity.min_reliability_score} is required.`,
+        `Minimum Reliability Score of ${activity.min_reliability_score} is required.`,
       );
     }
 
     if (activity.min_trust_score !== null && activity.min_trust_score !== undefined) {
       const userTrustScore = (userScore / 5) * 100;
       if (userTrustScore < activity.min_trust_score) {
-        throw new Error(`Minimum Trust Score of \${activity.min_trust_score} is required.`);
+        throw new Error(`Minimum Trust Score of ${activity.min_trust_score} is required.`);
       }
     }
 
     if (activity.require_identity_tier > 0 && user.identity_tier < activity.require_identity_tier) {
       const tierLabel = activity.require_identity_tier === 2 ? 'Government ID' : 'Phone';
-      throw new Error(`\${tierLabel} verification is required for this activity.`);
+      throw new Error(`${tierLabel} verification is required for this activity.`);
     }
     // ---------------------------------
 
@@ -112,7 +112,7 @@ export const createJoinRequest = async (data: JoinRequestDTO): Promise<Participa
         activity_id: activity.id,
         type: NotificationType.JOIN_REQUEST,
         title: 'New Join Request',
-        body: `\${participant.display_name || 'A user'} wants to join "\${activity.title}".`,
+        body: `${participant.display_name || 'A user'} wants to join "${activity.title}".`,
         metadata: { participation_id: participation.id },
       },
       trx,

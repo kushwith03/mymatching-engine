@@ -9,7 +9,7 @@ export const getWelcomeEmailTemplate = (displayName: string, frontendUrl: string
     </div>
 
     <div class="content-body">
-      <h2 class="greeting">Welcome aboard, \${displayName}!&nbsp;👋</h2>
+      <h2 class="greeting">Welcome aboard, ${displayName}!&nbsp;👋</h2>
       
       <p class="paragraph">
         We are absolutely thrilled to have you join MyMatching. You've just unlocked access to a community built entirely on <strong>real-world trust</strong> and genuine connections.
@@ -21,13 +21,13 @@ export const getWelcomeEmailTemplate = (displayName: string, frontendUrl: string
 
       <div class="btn-container">
         <!--[if mso]>
-        <v:roundrect xmlns:v="urn:schemas-microsoft-com:vml" xmlns:w="urn:schemas-microsoft-com:office:word" href="\${frontendUrl}" style="height:54px;v-text-anchor:middle;width:520px;" arcsize="16%" stroke="f" fillcolor="#064e3b">
+        <v:roundrect xmlns:v="urn:schemas-microsoft-com:vml" xmlns:w="urn:schemas-microsoft-com:office:word" href="${frontendUrl}" style="height:54px;v-text-anchor:middle;width:520px;" arcsize="16%" stroke="f" fillcolor="#064e3b">
           <w:anchorlock/>
           <center style="color:#ffffff;font-family:sans-serif;font-size:16px;font-weight:bold;">Explore Activities Now</center>
         </v:roundrect>
         <![endif]-->
         <!--[if !mso]><!-->
-        <a href="\${frontendUrl}" class="btn">Explore Activities Now</a>
+        <a href="${frontendUrl}" class="btn">Explore Activities Now</a>
         <!--<![endif]-->
       </div>
 
