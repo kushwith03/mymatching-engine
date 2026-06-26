@@ -1,4 +1,4 @@
-export const getPasswordResetEmailTemplate = (resetUrl: string): string => {
+export const getPasswordResetEmailTemplate = (resetUrl: string, frontendUrl: string): string => {
   return `
 <!DOCTYPE html>
 <html>
@@ -7,7 +7,8 @@ export const getPasswordResetEmailTemplate = (resetUrl: string): string => {
     body { font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; background-color: #f4f5f7; margin: 0; padding: 0; }
     .container { max-width: 600px; margin: 40px auto; background-color: #ffffff; border-radius: 8px; overflow: hidden; box-shadow: 0 4px 12px rgba(0,0,0,0.05); }
     .header { background-color: #064E3B; padding: 30px; text-align: center; }
-    .header h1 { color: #ffffff; margin: 0; font-size: 24px; letter-spacing: 1px; }
+    .header h1 { color: #ffffff; margin: 0; font-size: 24px; letter-spacing: 1px; display: inline-block; vertical-align: middle; }
+    .header img { width: 32px; height: 32px; vertical-align: middle; margin-right: 12px; display: inline-block; }
     .content { padding: 40px 30px; text-align: left; color: #333333; line-height: 1.6; }
     .content h2 { color: #064E3B; margin-top: 0; }
     .button-container { text-align: center; margin: 30px 0; }
@@ -18,6 +19,7 @@ export const getPasswordResetEmailTemplate = (resetUrl: string): string => {
 <body>
   <div class="container">
     <div class="header">
+      <img src="\${frontendUrl}/favicon.svg" alt="Logo">
       <h1>MyMatching</h1>
     </div>
     <div class="content">
