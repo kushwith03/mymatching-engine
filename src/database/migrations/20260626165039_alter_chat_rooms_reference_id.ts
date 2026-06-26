@@ -1,18 +1,16 @@
 import type { Knex } from 'knex';
 
 export async function up(knex: Knex): Promise<void> {
-  // Alter reference_id from uuid to string (varchar)
+  // Keep reference_id as UUID, add reference_string for non-UUID references like DMs
   await knex.schema.alterTable('chat_rooms', (table) => {
-    table.string('reference_id', 255).alter();
+    table.string('reference_string', 255).nullable();
+    table.index(['type', 'reference_string']);
   });
 }
 
 export async function down(knex: Knex): Promise<void> {
-  // Safe down migration: clear invalid UUIDs instead of deleting rows
-  await knex.raw(`
-    UPDATE chat_rooms 
-    SET reference_id = NULL 
-    WHERE reference_id !~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
-  `);
-  await knex.raw('ALTER TABLE chat_rooms ALTER COLUMN reference_id TYPE uuid USING reference_id::uuid');
+  await knex.schema.alterTable('chat_rooms', (table) => {
+    table.dropIndex(['type', 'reference_string']);
+    table.dropColumn('reference_string');
+  });
 }

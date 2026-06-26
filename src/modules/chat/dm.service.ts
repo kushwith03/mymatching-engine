@@ -51,7 +51,7 @@ export const listDms = async (userId: string) => {
     .join('chat_rooms', 'chat_members.room_id', 'chat_rooms.id')
     .where('chat_members.user_id', userId)
     .whereIn('chat_rooms.type', ['DM', 'VETTING'])
-    .select('chat_rooms.id', 'chat_rooms.reference_id', 'chat_rooms.type');
+    .select('chat_rooms.id', 'chat_rooms.reference_id', 'chat_rooms.reference_string', 'chat_rooms.type');
 
   const dmThreads = [];
 
