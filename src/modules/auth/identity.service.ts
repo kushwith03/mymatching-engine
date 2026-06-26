@@ -100,15 +100,12 @@ export const resolveGoogleIdentity = async (
         await queueWelcomeEmail(profile.email, profile.name || 'User');
       }
 
-      await notificationService.createNotification(
-        {
-          recipient_id: newUser.id,
-          type: NotificationType.SYSTEM_ALERT,
-          title: 'Welcome to MyMatching! 🎉',
-          body: 'Your journey begins here. Build your Trust Score and start matching!',
-        },
-        trx,
-      );
+      await notificationService.queueNotification({
+        recipient_id: newUser.id,
+        type: NotificationType.SYSTEM_ALERT,
+        title: 'Welcome to MyMatching! 🎉',
+        body: 'Your journey begins here. Build your Trust Score and start matching!',
+      });
 
       return newUser;
     });
@@ -157,15 +154,12 @@ export const resolveFirebaseIdentity = async (
       await userService.update(currentUserId, { phone_number: localPhoneNumber }, trx);
       await trustTierService.recalculateIdentityTier(currentUserId, trx);
 
-      await notificationService.createNotification(
-        {
-          recipient_id: currentUserId,
-          type: NotificationType.IDENTITY_VERIFIED,
-          title: 'Mobile Verified',
-          body: 'Your mobile number has been verified. You can now host and join activities!',
-        },
-        trx,
-      );
+      await notificationService.queueNotification({
+        recipient_id: currentUserId,
+        type: NotificationType.IDENTITY_VERIFIED,
+        title: 'Mobile Verified',
+        body: 'Your mobile number has been verified. You can now host and join activities!',
+      });
     });
   }
 

@@ -71,15 +71,12 @@ export const registerWithEmail = async (
     // Queue the welcome email in the background so it doesn't block the request
     await queueWelcomeEmail(email, displayName);
 
-    await notificationService.createNotification(
-      {
-        recipient_id: newUser.id,
-        type: NotificationType.SYSTEM_ALERT,
-        title: 'Welcome to MyMatching! 🎉',
-        body: 'Your journey begins here. Build your Trust Score and start matching!',
-      },
-      trx,
-    );
+    await notificationService.queueNotification({
+      recipient_id: newUser.id,
+      type: NotificationType.SYSTEM_ALERT,
+      title: 'Welcome to MyMatching! 🎉',
+      body: 'Your journey begins here. Build your Trust Score and start matching!',
+    });
 
     return await userService.findById(newUser.id, trx);
   });
@@ -118,15 +115,12 @@ export const linkPhoneToAccount = async (userId: string, phone: string, code: st
     await userService.update(userId, { phone_number: phone }, trx);
     await trustTierService.recalculateIdentityTier(userId, trx);
     
-    await notificationService.createNotification(
-      {
-        recipient_id: userId,
-        type: NotificationType.IDENTITY_VERIFIED,
-        title: 'Mobile Verified',
-        body: 'Your mobile number has been verified. You can now host and join activities!',
-      },
-      trx,
-    );
+    await notificationService.queueNotification({
+      recipient_id: userId,
+      type: NotificationType.IDENTITY_VERIFIED,
+      title: 'Mobile Verified',
+      body: 'Your mobile number has been verified. You can now host and join activities!',
+    });
     
     return await userService.findById(userId, trx);
   });
