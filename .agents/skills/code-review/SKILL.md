@@ -31,7 +31,7 @@ Use this category ONLY for fatal flaws, severe security risks, or code that will
 
 ### ⚠️ P1: Architectural Warnings (Strongly Recommended)
 Use this category for significant architectural deviations or maintainability issues. These will NOT block the merge, allowing developers to move fast during early-stage development.
-* **Trust Engine & Security:** Authentication must only use Email/Password or Google OAuth (no Phone OTP for initial login). HttpOnly cookies must be used, and remind developers to blur location coordinates if they forget.
+* **Trust Engine & Security:** Authentication must only use Email/Password or Google OAuth. Password Resets must use secure tokens. Identity Verification MUST follow strict Sequential Unlocking (Google -> Phone -> Gov ID). HttpOnly cookies must be used, and remind developers to blur location coordinates if they forget.
 * **Performance & Scalability:** Suggest using BullMQ for heavy tasks, Redis for rate-limiting, or `ST_DWithin` for spatial queries instead of blocking the main thread.
 * **State & Logic:** Suggest moving business logic out of Controllers/Components, and remind them to use React Query for server state instead of Zustand.
 * **Collaboration Integrity:** Warn against "drive-by" refactors unrelated to the PR's core goal.
@@ -46,8 +46,8 @@ Highlight exactly one thing the developer did well to keep morale high. One sent
 
 ## 🤖 AI Auto-Fix Prompt Generation
 If you found ANY P0 or P1 issues in your review, you MUST generate a section immediately before the Final CI/CD Output named `## 🤖 AI Auto-Fix Prompt`.
-Inside this section, provide a single, highly-specific copy-paste prompt. **CRITICAL: Do NOT use markdown code blocks (```) to format this prompt, because code blocks do not wrap in GitHub and will cause horizontal scrolling.** Instead, format the prompt as a blockquote (using `>`) or standard paragraph text. This ensures it wraps naturally to fit the available screen width.
-The prompt must include the exact file paths and clear, actionable instructions on how to resolve the specific P0 and P1 violations you identified.
+Inside this section, provide a single copy-paste prompt for the user to give to an AI coding assistant. **CRITICAL: Do NOT use markdown code blocks (```) to format this prompt, because code blocks do not wrap in GitHub and will cause horizontal scrolling.** Instead, format the prompt as a blockquote (using `>`) or standard paragraph text.
+**Important Philosophy:** The generated prompt should NOT dictate the exact code solution. Instead, it must list the exact file paths, state which architectural rules were violated, and ask the AI assistant to "please investigate these files, evaluate the rule violations, and implement the correct fix if needed." This forces the fixing agent to use its own reasoning and codebase context rather than blindly copying potentially flawed code.
 
 ---
 
