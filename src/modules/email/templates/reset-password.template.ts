@@ -19,6 +19,7 @@ export const getPasswordResetEmailTemplate = (resetUrl: string, frontendUrl: str
 <body>
   <div class="container">
     <div class="header">
+      <img src="https://mymatching-app.vercel.app/logo.png" alt="Logo">
       <h1>MyMatching</h1>
     </div>
     <div class="content">
