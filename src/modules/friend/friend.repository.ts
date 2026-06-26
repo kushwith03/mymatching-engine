@@ -42,7 +42,16 @@ export const updateFriendshipStatus = async (
 
 export const deleteFriendship = async (userA: string, userB: string): Promise<void> => {
   const [user_id_1, user_id_2] = getOrderedPair(userA, userB);
-  await db('friendships').where({ user_id_1, user_id_2 }).del();
+  
+  await db.transaction(async (trx) => {
+    await trx('friendships').where({ user_id_1, user_id_2 }).del();
+    
+    // Archive any DM chat rooms between these two users
+    const referenceId = `${user_id_1}_${user_id_2}`;
+    await trx('chat_rooms')
+      .where({ type: 'DM', reference_string: referenceId })
+      .update({ status: 'ARCHIVED', updated_at: trx.fn.now() });
+  });
 };
 
 export const getUserFriends = async (

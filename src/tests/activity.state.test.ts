@@ -1,6 +1,7 @@
 import { ActivityStateMachine } from '../modules/activity/activity.state.service.js';
 import db from '../database/knex.js';
 import { redisClient } from '../database/redis.js';
+import { closeTrustWorker } from '../workers/trust.worker.js';
 
 describe('ActivityStateMachine', () => {
   let hostId: string;
@@ -27,6 +28,7 @@ describe('ActivityStateMachine', () => {
     await db.destroy();
     try {
       await redisClient.disconnect();
+      await closeTrustWorker();
     } catch {}
   });
 

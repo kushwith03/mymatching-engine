@@ -1,4 +1,5 @@
 import db from '../../database/knex.js';
+import { redisClient } from '../../database/redis.js';
 
 export interface User {
   id: string;
@@ -64,6 +65,28 @@ export const findById = async (id: string, trx?: any): Promise<User | null> => {
   const connection = trx || db;
   const user = await connection('users').where({ id }).whereNull('deleted_at').first();
   return user || null;
+};
+
+/**
+ * Cached fetch for high-traffic real-time paths (e.g. messaging)
+ */
+export const getUserBasicProfileCached = async (id: string) => {
+  const cacheKey = `user_basic:${id}`;
+  if (redisClient.isOpen) {
+    const cached = await redisClient.get(cacheKey);
+    if (cached) return JSON.parse(cached);
+  }
+
+  const user = await db('users')
+    .where({ id })
+    .select('display_name', 'username', 'profile_photo_url')
+    .first();
+
+  if (user && redisClient.isOpen) {
+    await redisClient.setEx(cacheKey, 3600, JSON.stringify(user)); // Cache for 1 hour
+  }
+
+  return user;
 };
 
 export const exists = async (id: string, trx?: any): Promise<boolean> => {

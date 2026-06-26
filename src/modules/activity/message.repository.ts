@@ -18,18 +18,44 @@ const buildFullMessageQuery = () => {
     );
 };
 
+export const getRoomByReference = async (
+  type: 'ACTIVITY' | 'GROUP' | 'CLUB' | 'DM' | 'VETTING',
+  referenceId: string,
+) => {
+  const isUUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(referenceId);
+  if (isUUID) {
+    return await db('chat_rooms').where({ type, reference_id: referenceId }).first();
+  } else {
+    return await db('chat_rooms').where({ type, reference_string: referenceId }).first();
+  }
+};
+
+export const reactivateRoom = async (roomId: string): Promise<void> => {
+  await db('chat_rooms')
+    .where({ id: roomId })
+    .update({ status: 'ACTIVE', updated_at: db.fn.now() });
+};
+
 export const getOrCreateRoom = async (
   type: 'ACTIVITY' | 'GROUP' | 'CLUB' | 'DM' | 'VETTING',
   referenceId: string,
 ): Promise<string> => {
-  const room = await db('chat_rooms').where({ type, reference_id: referenceId }).first();
+  const room = await getRoomByReference(type, referenceId);
 
   if (room) {
     return room.id;
   }
 
+  const isUUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(referenceId);
+  const insertData: any = { type };
+  if (isUUID) {
+    insertData.reference_id = referenceId;
+  } else {
+    insertData.reference_string = referenceId;
+  }
+
   const [newRoom] = await db('chat_rooms')
-    .insert({ type, reference_id: referenceId })
+    .insert(insertData)
     .returning('*');
   return newRoom.id;
 };

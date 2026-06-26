@@ -2,6 +2,7 @@ import db from '../../database/knex.js';
 import * as messageRepository from './message.repository.js';
 import * as activityService from './activity.service.js';
 import * as participationService from '../participation/participation.service.js';
+import * as userService from '../user/user.service.js';
 import * as notificationService from '../notification/notification.service.js';
 import { NotificationType } from '../notification/notification.types.js';
 import { ActivityMessage } from './message.types.js';
@@ -64,8 +65,21 @@ export const postMessage = async (
     reply_to_id: replyToId,
   });
 
+  // Broadcast using Socket.io
+  const { io } = await import('../../server.js');
+  
+  // Attach user details for the real-time payload so the frontend can render it immediately
+  const senderUser = await userService.getUserBasicProfileCached(userId);
+  const socketPayload = {
+    ...message,
+    display_name: senderUser?.display_name,
+    username: senderUser?.username,
+    profile_photo_url: senderUser?.profile_photo_url
+  };
+  
+  io.to(`room_${room}`).emit('new_message', socketPayload);
+
   // Notifications
-  const sender = await db('users').where({ id: userId }).first();
   if (isHost) {
     // Notify all approved participants
     const participants = await participationService.listByActivity(activityId);
@@ -78,7 +92,7 @@ export const postMessage = async (
         activity_id: activityId,
         type: NotificationType.COORDINATION_UPDATE,
         title: 'Activity Update',
-        body: `Host ${sender.display_name} posted a new instruction for "${activity.title}".`,
+        body: `Host ${senderUser?.display_name || 'A user'} posted a new instruction for "${activity.title}".`,
       });
     }
   } else {
@@ -89,7 +103,7 @@ export const postMessage = async (
       activity_id: activityId,
       type: NotificationType.COORDINATION_UPDATE,
       title: 'Message from Participant',
-      body: `${sender.display_name} posted a message in "${activity.title}".`,
+      body: `${senderUser?.display_name || 'A user'} posted a message in "${activity.title}".`,
     });
   }
 

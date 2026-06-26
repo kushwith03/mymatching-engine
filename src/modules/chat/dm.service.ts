@@ -1,13 +1,37 @@
 import db from '../../database/knex.js';
 import * as messageRepository from '../activity/message.repository.js';
+import * as friendRepository from '../friend/friend.repository.js';
 import { ActivityMessage } from '../activity/message.types.js';
 
+export class DmError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'DmError';
+  }
+}
+
 export const getOrCreateDmRoom = async (user1Id: string, user2Id: string): Promise<string> => {
+  // Ensure users are friends before allowing DM room creation
+  const friendship = await friendRepository.getFriendship(user1Id, user2Id);
+  if (!friendship || friendship.status !== 'ACCEPTED') {
+    throw new DmError('You can only send 1:1 messages to approved friends.');
+  }
+
   // Sort IDs to ensure consistency
   const sortedIds = [user1Id, user2Id].sort();
   const referenceId = `${sortedIds[0]}_${sortedIds[1]}`;
 
-  const roomId = await messageRepository.getOrCreateRoom('DM', referenceId);
+  let roomId: string;
+  const existingRoom = await messageRepository.getRoomByReference('DM', referenceId);
+  
+  if (existingRoom) {
+    roomId = existingRoom.id;
+    if (existingRoom.status === 'ARCHIVED') {
+      await messageRepository.reactivateRoom(roomId);
+    }
+  } else {
+    roomId = await messageRepository.getOrCreateRoom('DM', referenceId);
+  }
 
   // Ensure members exist
   await db('chat_members')
@@ -27,7 +51,7 @@ export const listDms = async (userId: string) => {
     .join('chat_rooms', 'chat_members.room_id', 'chat_rooms.id')
     .where('chat_members.user_id', userId)
     .whereIn('chat_rooms.type', ['DM', 'VETTING'])
-    .select('chat_rooms.id', 'chat_rooms.reference_id', 'chat_rooms.type');
+    .select('chat_rooms.id', 'chat_rooms.reference_id', 'chat_rooms.reference_string', 'chat_rooms.type');
 
   const dmThreads = [];
 
