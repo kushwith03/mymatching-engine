@@ -1,6 +1,7 @@
 import * as notificationRepository from './notification.repository.js';
 import { CreateNotificationDTO, Notification, NotificationType } from './notification.types.js';
 import db from '../../database/knex.js';
+import { notificationQueue } from '../../workers/notification.queue.js';
 
 export const createNotification = async (
   data: CreateNotificationDTO,
@@ -46,4 +47,14 @@ export const markAsRead = async (id: string, userId: string): Promise<void> => {
 
 export const markAllAsRead = async (userId: string): Promise<void> => {
   await notificationRepository.markAllAsRead(userId);
+};
+
+export const queueNotification = async (payload: CreateNotificationDTO) => {
+  await notificationQueue.add('dispatch-notification', { payload }, {
+    attempts: 3,
+    backoff: {
+      type: 'exponential',
+      delay: 1000,
+    }
+  });
 };

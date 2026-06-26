@@ -11,6 +11,8 @@ import { TrustEventType } from '../trust/trust.types.js';
 import { hashPassword, verifyPassword } from './password.service.js';
 import { queueWelcomeEmail } from '../../workers/email.queue.js';
 import { sendPasswordResetEmail } from '../email/email.service.js';
+import * as notificationService from '../notification/notification.service.js';
+import { NotificationType } from '../notification/notification.types.js';
 
 export const registerWithEmail = async (
   email: string, 
@@ -69,6 +71,13 @@ export const registerWithEmail = async (
     // Queue the welcome email in the background so it doesn't block the request
     await queueWelcomeEmail(email, displayName);
 
+    await notificationService.queueNotification({
+      recipient_id: newUser.id,
+      type: NotificationType.SYSTEM_ALERT,
+      title: 'Welcome to MyMatching! 🎉',
+      body: 'Your journey begins here. Build your Trust Score and start matching!',
+    });
+
     return await userService.findById(newUser.id, trx);
   });
 };
@@ -105,6 +114,13 @@ export const linkPhoneToAccount = async (userId: string, phone: string, code: st
     await userService.linkIdentity(userId, 'OTP', phone, null, trx);
     await userService.update(userId, { phone_number: phone }, trx);
     await trustTierService.recalculateIdentityTier(userId, trx);
+    
+    await notificationService.queueNotification({
+      recipient_id: userId,
+      type: NotificationType.IDENTITY_VERIFIED,
+      title: 'Mobile Verified',
+      body: 'Your mobile number has been verified. You can now host and join activities!',
+    });
     
     return await userService.findById(userId, trx);
   });
