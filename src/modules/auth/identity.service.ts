@@ -4,6 +4,8 @@ import * as userService from '../user/user.service.js';
 import * as trustTierService from '../trust/trust.tier.service.js';
 import { queueWelcomeEmail } from '../../workers/email.queue.js';
 import * as restrictionService from '../trust/trust.restriction.service.js';
+import * as notificationService from '../notification/notification.service.js';
+import { NotificationType } from '../notification/notification.types.js';
 import logger from '../../utils/logger.js';
 
 export class IdentityError extends Error {
@@ -98,6 +100,13 @@ export const resolveGoogleIdentity = async (
         await queueWelcomeEmail(profile.email, profile.name || 'User');
       }
 
+      await notificationService.queueNotification({
+        recipient_id: newUser.id,
+        type: NotificationType.SYSTEM_ALERT,
+        title: 'Welcome to MyMatching! 🎉',
+        body: 'Your journey begins here. Build your Trust Score and start matching!',
+      });
+
       return newUser;
     });
 
@@ -144,6 +153,13 @@ export const resolveFirebaseIdentity = async (
       await userService.linkIdentity(currentUserId, 'FIREBASE', profile.uid, profile.phone_number, trx);
       await userService.update(currentUserId, { phone_number: localPhoneNumber }, trx);
       await trustTierService.recalculateIdentityTier(currentUserId, trx);
+
+      await notificationService.queueNotification({
+        recipient_id: currentUserId,
+        type: NotificationType.IDENTITY_VERIFIED,
+        title: 'Mobile Verified',
+        body: 'Your mobile number has been verified. You can now host and join activities!',
+      });
     });
   }
 
