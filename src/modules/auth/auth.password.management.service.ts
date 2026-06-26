@@ -21,7 +21,7 @@ export const generatePasswordResetToken = async (email: string) => {
     expires_at: expiresAt,
   });
 
-  const resetUrl = `\${config.frontendUrl}/reset-password?token=\${token}`;
+  const resetUrl = `${config.frontendUrl}/reset-password?token=${token}`;
   await sendPasswordResetEmail(email, resetUrl);
 };
 

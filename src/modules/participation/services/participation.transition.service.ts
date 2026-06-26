@@ -87,7 +87,7 @@ export const transitionStatus = async (
           activity_id: activity.id,
           type: NotificationType.JOIN_APPROVED,
           title: 'Request Approved!',
-          body: `You've been approved for "\${activity.title}". See you there!`,
+          body: `You've been approved for "${activity.title}". See you there!`,
         },
         trx,
       );
@@ -109,7 +109,7 @@ export const transitionStatus = async (
           activity_id: activity.id,
           type: NotificationType.JOIN_REJECTED,
           title: 'Request Declined',
-          body: `Your request to join "\${activity.title}" was not accepted this time.`,
+          body: `Your request to join "${activity.title}" was not accepted this time.`,
         },
         trx,
       );
@@ -175,8 +175,8 @@ export const transitionStatus = async (
           title: p.status === 'PROMOTION_PENDING' ? 'Waitlist Offer Expired' : 'Request Expired',
           body:
             p.status === 'PROMOTION_PENDING'
-              ? `Your 15-minute window to accept the waitlist promotion for "\${activity.title}" has expired.`
-              : `Your request to join "\${activity.title}" has expired as the host did not respond in time.`,
+              ? `Your 15-minute window to accept the waitlist promotion for "${activity.title}" has expired.`
+              : `Your request to join "${activity.title}" has expired as the host did not respond in time.`,
         },
         trx,
       );
