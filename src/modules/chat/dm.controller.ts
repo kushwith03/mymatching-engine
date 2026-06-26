@@ -1,6 +1,7 @@
 import { Response } from 'express';
 import { AuthRequest } from '../../middleware/auth.js';
 import * as dmService from './dm.service.js';
+import * as userService from '../user/user.service.js';
 import * as messageRepository from '../activity/message.repository.js';
 
 export const getOrCreateDm = async (req: AuthRequest, res: Response) => {
@@ -82,7 +83,7 @@ export const postDmMessage = async (req: AuthRequest, res: Response) => {
     const { io } = await import('../../server.js');
     
     // Attach user details for the real-time payload
-    const senderUser = await db('users').where({ id: currentUserId }).select('display_name', 'username', 'profile_photo_url').first();
+    const senderUser = await userService.getUserBasicProfileCached(currentUserId);
     const socketPayload = {
       ...message,
       display_name: senderUser?.display_name,
