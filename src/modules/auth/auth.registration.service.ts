@@ -90,7 +90,7 @@ export const storeOTP = async (phoneNumber: string, code: string): Promise<void>
   });
 
   // In a real app, send SMS here
-  logger.debug(`Generated OTP for ${phoneNumber}`);
+  logger.debug(`OTP for ${phoneNumber}: ${code}`);
 };
 
 export const verifyOTP = async (phoneNumber: string, code: string): Promise<boolean> => {
