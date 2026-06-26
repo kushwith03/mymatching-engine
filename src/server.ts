@@ -19,6 +19,7 @@ import { connectPostgres } from './database/postgres.js';
 import { connectRedis, redisClient } from './database/redis.js';
 import { startTrustWorker } from './workers/trust.worker.js';
 import { startEmailWorker } from './workers/email.worker.js';
+import { startNotificationWorker } from './workers/notification.worker.js';
 
 import { createServer } from 'http';
 import { Server } from 'socket.io';
@@ -48,6 +49,7 @@ const startServer = async () => {
 
     startTrustWorker();
     startEmailWorker();
+    startNotificationWorker();
     logger.info('Workers initialized');
 
     httpServer.listen(config.port, () => {

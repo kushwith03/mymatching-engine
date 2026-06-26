@@ -1,7 +1,7 @@
 import * as notificationRepository from './notification.repository.js';
 import { CreateNotificationDTO, Notification, NotificationType } from './notification.types.js';
 import db from '../../database/knex.js';
-import { trustQueue } from '../../workers/trust.worker.js';
+import { notificationQueue } from '../../workers/notification.queue.js';
 
 export const createNotification = async (
   data: CreateNotificationDTO,
@@ -50,7 +50,7 @@ export const markAllAsRead = async (userId: string): Promise<void> => {
 };
 
 export const queueNotification = async (payload: CreateNotificationDTO) => {
-  await trustQueue.add('dispatch-notification', { payload }, {
+  await notificationQueue.add('dispatch-notification', { payload }, {
     attempts: 3,
     backoff: {
       type: 'exponential',
