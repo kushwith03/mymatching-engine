@@ -252,7 +252,13 @@ export const getMe = async (req: any, res: Response, next: NextFunction) => {
         };
       }
     }
-    res.status(StatusCodes.OK).json({ user: { ...user, verification_details } });
+    
+    const googleIdentity = await db('user_identities')
+      .where({ user_id: user.id, provider: 'GOOGLE' })
+      .first();
+    const has_google_linked = !!googleIdentity;
+
+    res.status(StatusCodes.OK).json({ user: { ...user, has_google_linked, verification_details } });
   } catch (error) {
     next(error);
   }
