@@ -49,7 +49,7 @@ export const deleteFriendship = async (userA: string, userB: string): Promise<vo
     // Archive any DM chat rooms between these two users
     const referenceId = `${user_id_1}_${user_id_2}`;
     await trx('chat_rooms')
-      .where({ type: 'DM', reference_id: referenceId })
+      .where({ type: 'DM', reference_string: referenceId })
       .update({ status: 'ARCHIVED', updated_at: trx.fn.now() });
   });
 };
