@@ -58,55 +58,46 @@ export const getUserFriends = async (
   userId: string,
   status: FriendshipStatus = 'ACCEPTED',
 ): Promise<FriendProfile[]> => {
-  // Query friends where user is either user_id_1 or user_id_2 and join with users table
-  const friends = await db('friendships as f')
-    .join('users as u', function () {
-      this.on('u.id', '=', 'f.user_id_1')
-        .andOn('u.id', '!=', db.raw('?', [userId]))
-        .orOn('u.id', '=', 'f.user_id_2')
-        .andOn('u.id', '!=', db.raw('?', [userId]));
-    })
-    .where(function () {
-      this.where('f.user_id_1', userId).orWhere('f.user_id_2', userId);
-    })
-    .andWhere('f.status', status)
-    .select(
-      'u.id as user_id',
-      'u.display_name',
-      'u.username',
-      'u.profile_photo_url',
-      'u.reliability_score',
-      'u.identity_tier',
-      'f.status',
-      'f.created_at',
-    )
-    .orderBy('f.created_at', 'desc');
-
-  return friends;
+  const query = `
+    SELECT 
+      u.id as user_id, 
+      u.display_name, 
+      u.username, 
+      u.profile_photo_url, 
+      u.reliability_score, 
+      u.identity_tier, 
+      f.status, 
+      f.created_at
+    FROM friendships f
+    JOIN users u ON u.id = CASE WHEN f.user_id_1 = ? THEN f.user_id_2 ELSE f.user_id_1 END
+    WHERE (f.user_id_1 = ? OR f.user_id_2 = ?)
+      AND f.status = ?
+    ORDER BY f.created_at DESC
+  `;
+  const result = await db.raw(query, [userId, userId, userId, status]);
+  return result.rows || result;
 };
 
 export const getFriendRequests = async (userId: string): Promise<FriendProfile[]> => {
-  // Requests received: user is involved, status is PENDING, but action_user_id is NOT the user
-  const requests = await db('friendships as f')
-    .join('users as u', 'u.id', 'f.action_user_id')
-    .where(function () {
-      this.where('f.user_id_1', userId).orWhere('f.user_id_2', userId);
-    })
-    .andWhere('f.status', 'PENDING')
-    .andWhere('f.action_user_id', '!=', userId)
-    .select(
-      'u.id as user_id',
-      'u.display_name',
-      'u.username',
-      'u.profile_photo_url',
-      'u.reliability_score',
-      'u.identity_tier',
-      'f.status',
-      'f.created_at',
-    )
-    .orderBy('f.created_at', 'desc');
-
-  return requests;
+  const query = `
+    SELECT 
+      u.id as user_id, 
+      u.display_name, 
+      u.username, 
+      u.profile_photo_url, 
+      u.reliability_score, 
+      u.identity_tier, 
+      f.status, 
+      f.created_at
+    FROM friendships f
+    JOIN users u ON u.id = f.action_user_id
+    WHERE (f.user_id_1 = ? OR f.user_id_2 = ?)
+      AND f.status = 'PENDING'
+      AND f.action_user_id != ?
+    ORDER BY f.created_at DESC
+  `;
+  const result = await db.raw(query, [userId, userId, userId]);
+  return result.rows || result;
 };
 
 export const getMutualFriends = async (userA: string, userB: string): Promise<FriendProfile[]> => {

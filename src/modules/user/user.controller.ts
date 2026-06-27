@@ -74,6 +74,20 @@ export const checkUsername = async (req: AuthRequest, res: Response, next: NextF
   }
 };
 
+export const searchUsers = async (req: AuthRequest, res: Response, next: NextFunction) => {
+  try {
+    const { q } = req.query;
+    if (!q || typeof q !== 'string' || q.length < 2) {
+      return res.status(StatusCodes.OK).json({ users: [] }); // return empty if query too short
+    }
+
+    const users = await userService.searchUsers(req.user!.id, q, 50);
+    res.status(StatusCodes.OK).json({ users });
+  } catch (error) {
+    next(error);
+  }
+};
+
 export const updateMe = async (req: AuthRequest, res: Response, next: NextFunction) => {
   try {
     const userId = req.user!.id;
