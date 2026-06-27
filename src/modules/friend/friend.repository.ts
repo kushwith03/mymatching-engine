@@ -58,15 +58,11 @@ export const getUserFriends = async (
   userId: string,
   status: FriendshipStatus = 'ACCEPTED',
 ): Promise<FriendProfile[]> => {
-  // Query friends where user is either user_id_1 or user_id_2 and join with users table
-  const friends = await db('friendships as f')
-    .join('users as u', function () {
-      this.on('u.id', '=', 'f.user_id_1')
-        .andOn('u.id', '!=', db.raw('?', [userId]))
-        .orOn('u.id', '=', 'f.user_id_2')
-        .andOn('u.id', '!=', db.raw('?', [userId]));
+  return db('friendships as f')
+    .join('users as u', function() {
+      this.on('u.id', '=', db.raw('CASE WHEN f.user_id_1 = ? THEN f.user_id_2 ELSE f.user_id_1 END', [userId]));
     })
-    .where(function () {
+    .where(function() {
       this.where('f.user_id_1', userId).orWhere('f.user_id_2', userId);
     })
     .andWhere('f.status', status)
@@ -78,18 +74,15 @@ export const getUserFriends = async (
       'u.reliability_score',
       'u.identity_tier',
       'f.status',
-      'f.created_at',
+      'f.created_at'
     )
     .orderBy('f.created_at', 'desc');
-
-  return friends;
 };
 
 export const getFriendRequests = async (userId: string): Promise<FriendProfile[]> => {
-  // Requests received: user is involved, status is PENDING, but action_user_id is NOT the user
-  const requests = await db('friendships as f')
+  return db('friendships as f')
     .join('users as u', 'u.id', 'f.action_user_id')
-    .where(function () {
+    .where(function() {
       this.where('f.user_id_1', userId).orWhere('f.user_id_2', userId);
     })
     .andWhere('f.status', 'PENDING')
@@ -102,11 +95,9 @@ export const getFriendRequests = async (userId: string): Promise<FriendProfile[]
       'u.reliability_score',
       'u.identity_tier',
       'f.status',
-      'f.created_at',
+      'f.created_at'
     )
     .orderBy('f.created_at', 'desc');
-
-  return requests;
 };
 
 export const getMutualFriends = async (userA: string, userB: string): Promise<FriendProfile[]> => {

@@ -7,8 +7,8 @@ import { postMessageSchema } from './activity.validation.js';
 
 export const listMessages = async (req: AuthRequest, res: Response, next: NextFunction) => {
   try {
-    const messages = await messageService.listMessages(req.params.id as string, req.user!.id);
-    res.status(StatusCodes.OK).json({ messages });
+    const { messages, roomId } = await messageService.listMessages(req.params.id as string, req.user!.id);
+    res.status(StatusCodes.OK).json({ messages, roomId });
   } catch (error) {
     next(error);
   }

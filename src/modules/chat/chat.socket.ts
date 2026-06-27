@@ -47,9 +47,8 @@ export const setupSocketHandlers = (io: Server) => {
         const userId = socket.user.id;
 
         // Security Check: Ensure the user is allowed in this room
-        // Rooms can be either DMs or Activities
         const room = await db('chat_rooms').where({ id: roomId }).first();
-        
+
         if (!room) {
           socket.emit('error', 'Room not found');
           return;

@@ -43,3 +43,33 @@ export const isBlocked = async (userId: string, targetUserId: string): Promise<b
     .first();
   return !!block;
 };
+
+export const searchGlobalUsers = async (
+  currentUserId: string,
+  searchQuery: string,
+  limit: number = 20
+) => {
+  const likeQuery = `%${searchQuery}%`;
+  return db('users as u')
+    .leftJoin('friendships as f', function() {
+      this.on('f.user_id_1', '=', 'u.id').andOn('f.user_id_2', '=', db.raw('?', [currentUserId]))
+        .orOn('f.user_id_2', '=', 'u.id').andOn('f.user_id_1', '=', db.raw('?', [currentUserId]));
+    })
+    .where('u.id', '!=', currentUserId)
+    .andWhere(function() {
+      this.whereILike('u.username', likeQuery).orWhereILike('u.display_name', likeQuery);
+    })
+    .whereNull('u.deleted_at')
+    .select(
+      'u.id as user_id',
+      'u.display_name',
+      'u.username',
+      'u.profile_photo_url',
+      'u.reliability_score',
+      'u.identity_tier',
+      'f.status as friendship_status',
+      'f.action_user_id as friendship_action_user_id'
+    )
+    .orderByRaw('u.reliability_score DESC NULLS LAST')
+    .limit(limit);
+};

@@ -8,12 +8,13 @@ const router = Router();
 router.use(authMiddleware);
 
 router.get('/', friendController.getFriends);
-router.get('/requests', friendController.getFriendRequests);
-router.get('/mutual/:targetUserId', friendController.getMutualFriends);
-router.get('/status/:targetUserId', friendController.getFriendshipStatus);
+router.get('/requests', friendController.getFriendRequests); // pending requests
 
-router.post('/request/:targetUserId', friendController.sendFriendRequest);
-router.post('/accept/:requesterUserId', friendController.acceptFriendRequest);
-router.delete('/:friendUserId', friendController.removeFriend);
+// User-specific friend actions
+router.get('/:targetUserId/mutual', friendController.getMutualFriends);
+router.get('/:targetUserId/status', friendController.getFriendshipStatus);
+router.post('/:targetUserId/request', friendController.sendFriendRequest);
+router.post('/:targetUserId/accept', friendController.acceptFriendRequest);
+router.delete('/:targetUserId', friendController.removeFriend);
 
 export default router;
