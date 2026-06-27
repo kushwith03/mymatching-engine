@@ -53,9 +53,9 @@ export const searchGlobalUsers = async (
   return db('users as u')
     .leftJoin('friendships as f', function() {
       this.on(function() {
-        this.on('f.user_id_1', '=', 'u.id').andOnVal('f.user_id_2', '=', currentUserId);
+        this.on('f.user_id_1', '=', 'u.id').andOn('f.user_id_2', '=', db.raw('?', [currentUserId]));
       }).orOn(function() {
-        this.on('f.user_id_2', '=', 'u.id').andOnVal('f.user_id_1', '=', currentUserId);
+        this.on('f.user_id_2', '=', 'u.id').andOn('f.user_id_1', '=', db.raw('?', [currentUserId]));
       });
     })
     .where('u.id', '!=', currentUserId)
