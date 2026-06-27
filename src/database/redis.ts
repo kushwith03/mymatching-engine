@@ -5,6 +5,8 @@ import logger from '../utils/logger.js';
 export const redisClient = createClient({
   url: config.redis.url,
   socket: {
+    connectTimeout: 10000,
+    keepAlive: 10000,
     reconnectStrategy: (retries) => {
       // Exponential backoff: 50ms, 100ms, 200ms... capped at 3000ms
       const delay = Math.min(retries * 50, 3000);
