@@ -83,8 +83,8 @@ export const setupSocketHandlers = (io: Server) => {
           }
         }
 
-        socket.join(`room_${room.id}`);
-        logger.debug(`User ${userId} joined room_${room.id}`);
+        socket.join(`room_${roomId}`);
+        logger.debug(`User ${userId} joined room_${roomId}`);
       } catch (err) {
         logger.error(`Error joining room:`, err);
         socket.emit('error', 'Internal server error while joining room');

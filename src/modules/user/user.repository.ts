@@ -49,25 +49,30 @@ export const searchGlobalUsers = async (
   searchQuery: string,
   limit: number = 20
 ) => {
-  const query = `
-    SELECT 
-      u.id as user_id, 
-      u.display_name, 
-      u.username, 
-      u.profile_photo_url, 
-      u.reliability_score, 
-      u.identity_tier, 
-      f.status as friendship_status,
-      f.action_user_id as friendship_action_user_id
-    FROM users u
-    LEFT JOIN friendships f ON (f.user_id_1 = u.id AND f.user_id_2 = ?) OR (f.user_id_2 = u.id AND f.user_id_1 = ?)
-    WHERE u.id != ?
-      AND (u.username ILIKE ? OR u.display_name ILIKE ?)
-      AND u.deleted_at IS NULL
-    ORDER BY u.reliability_score DESC NULLS LAST
-    LIMIT ?
-  `;
   const likeQuery = `%${searchQuery}%`;
-  const result = await db.raw(query, [currentUserId, currentUserId, currentUserId, likeQuery, likeQuery, limit]);
-  return result.rows || result;
+  return db('users as u')
+    .leftJoin('friendships as f', function() {
+      this.on(function() {
+        this.on('f.user_id_1', '=', 'u.id').andOnVal('f.user_id_2', '=', currentUserId);
+      }).orOn(function() {
+        this.on('f.user_id_2', '=', 'u.id').andOnVal('f.user_id_1', '=', currentUserId);
+      });
+    })
+    .where('u.id', '!=', currentUserId)
+    .andWhere(function() {
+      this.whereILike('u.username', likeQuery).orWhereILike('u.display_name', likeQuery);
+    })
+    .whereNull('u.deleted_at')
+    .select(
+      'u.id as user_id',
+      'u.display_name',
+      'u.username',
+      'u.profile_photo_url',
+      'u.reliability_score',
+      'u.identity_tier',
+      'f.status as friendship_status',
+      'f.action_user_id as friendship_action_user_id'
+    )
+    .orderByRaw('u.reliability_score DESC NULLS LAST')
+    .limit(limit);
 };
