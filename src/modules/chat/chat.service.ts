@@ -10,8 +10,20 @@ export interface UnifiedChat {
   is_dm: boolean;
   title: string;
   category: string;
-  other_user?: any;
-  latest_message: any | null;
+  other_user?: {
+    id?: string;
+    username?: string;
+    display_name?: string;
+    profile_photo_url?: string | null;
+    [key: string]: unknown;
+  };
+  latest_message: {
+    id?: string;
+    content?: string;
+    created_at?: string | Date;
+    user_id?: string;
+    [key: string]: unknown;
+  } | null;
   start_time: string;
   host_id?: string;
   current_user_id?: string;
