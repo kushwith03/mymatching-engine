@@ -31,11 +31,9 @@ export interface UnifiedChat {
 }
 
 export const getUnifiedInbox = async (userId: string): Promise<UnifiedChat[]> => {
-  // Fetch DMs (already sorted by latest_message in listDms)
-  const dms = await listDms(userId);
-
-  // Fetch Activities
-  const [hosting, upcoming] = await Promise.all([
+  // Fetch Activities and DMs in parallel
+  const [dms, hosting, upcoming] = await Promise.all([
+    listDms(userId),
     scheduleService.getMyHosting(userId, 50),
     scheduleService.getMyUpcoming(userId, 50),
   ]);

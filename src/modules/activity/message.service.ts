@@ -67,44 +67,50 @@ export const postMessage = async (
     reply_to_id: replyToId,
   });
 
-  // Attach user details for the real-time payload so the frontend can render it immediately
-  const senderUser = await userService.getUserBasicProfileCached(userId);
-  const socketPayload = {
-    ...message,
-    display_name: senderUser?.display_name,
-    username: senderUser?.username,
-    profile_photo_url: senderUser?.profile_photo_url
-  };
-  
-  io.to(`room_${room}`).emit('new_message', socketPayload);
+  // Run real-time events and notifications in the background to prevent API latency
+  (async () => {
+    try {
+      const senderUser = await userService.getUserBasicProfileCached(userId);
+      const socketPayload = {
+        ...message,
+        display_name: senderUser?.display_name,
+        username: senderUser?.username,
+        profile_photo_url: senderUser?.profile_photo_url
+      };
+      
+      io.to(`room_${room}`).emit('new_message', socketPayload);
 
-  // Notifications
-  if (isHost) {
-    // Notify all approved participants
-    const participants = await participationService.listByActivity(activityId);
-    const approvedParticipants = participants.filter((p) => p.status === 'APPROVED');
+      // Notifications
+      if (isHost) {
+        // Notify all approved participants
+        const participants = await participationService.listByActivity(activityId);
+        const approvedParticipants = participants.filter((p) => p.status === 'APPROVED');
 
-    for (const p of approvedParticipants) {
-      await notificationService.createNotification({
-        recipient_id: p.user_id,
-        actor_id: userId,
-        activity_id: activityId,
-        type: NotificationType.COORDINATION_UPDATE,
-        title: 'Activity Update',
-        body: `Host ${senderUser?.display_name || 'A user'} posted a new instruction for "${activity.title}".`,
-      });
+        for (const p of approvedParticipants) {
+          await notificationService.createNotification({
+            recipient_id: p.user_id,
+            actor_id: userId,
+            activity_id: activityId,
+            type: NotificationType.COORDINATION_UPDATE,
+            title: 'Activity Update',
+            body: `Host ${senderUser?.display_name || 'A user'} posted a new instruction for "${activity.title}".`,
+          });
+        }
+      } else {
+        // Participant post: Notify host only
+        await notificationService.createNotification({
+          recipient_id: activity.host_id,
+          actor_id: userId,
+          activity_id: activityId,
+          type: NotificationType.COORDINATION_UPDATE,
+          title: 'Message from Participant',
+          body: `${senderUser?.display_name || 'A user'} posted a message in "${activity.title}".`,
+        });
+      }
+    } catch (error) {
+      console.error('Background task error (postMessage):', error);
     }
-  } else {
-    // Participant post: Notify host only
-    await notificationService.createNotification({
-      recipient_id: activity.host_id,
-      actor_id: userId,
-      activity_id: activityId,
-      type: NotificationType.COORDINATION_UPDATE,
-      title: 'Message from Participant',
-      body: `${senderUser?.display_name || 'A user'} posted a message in "${activity.title}".`,
-    });
-  }
+  })();
 
   return message;
 };

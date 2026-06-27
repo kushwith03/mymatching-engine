@@ -1,0 +1,34 @@
+import http from 'http';
+import jwt from 'jsonwebtoken';
+
+const token = jwt.sign({ sub: '74b1d327-8518-4898-8724-42cba6fb46aa' }, 'supersecretaccess', { expiresIn: '15m' });
+
+const options = {
+  hostname: 'localhost',
+  port: 4000,
+  path: '/v1/users/search?q=kush',
+  method: 'GET',
+  headers: {
+    'Cookie': `access_token=${token}`
+  }
+};
+
+const req = http.request(options, (res) => {
+  console.log(`STATUS: ${res.statusCode}`);
+  res.setEncoding('utf8');
+  let rawData = '';
+  res.on('data', (chunk) => { rawData += chunk; });
+  res.on('end', () => {
+    try {
+      console.log('BODY:', rawData);
+    } catch (e) {
+      console.error(e.message);
+    }
+  });
+});
+
+req.on('error', (e) => {
+  console.error(`Got error: ${e.message}`);
+});
+
+req.end();

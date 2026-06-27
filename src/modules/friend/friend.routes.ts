@@ -14,7 +14,7 @@ router.get('/requests', friendController.getFriendRequests); // pending requests
 router.get('/:targetUserId/mutual', friendController.getMutualFriends);
 router.get('/:targetUserId/status', friendController.getFriendshipStatus);
 router.post('/:targetUserId/request', friendController.sendFriendRequest);
-router.post('/:requesterUserId/accept', friendController.acceptFriendRequest);
-router.delete('/:friendUserId', friendController.removeFriend);
+router.post('/:targetUserId/accept', friendController.acceptFriendRequest);
+router.delete('/:targetUserId', friendController.removeFriend);
 
 export default router;
