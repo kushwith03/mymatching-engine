@@ -21,9 +21,10 @@ import { startTrustWorker } from './workers/trust.worker.js';
 import { startEmailWorker } from './workers/email.worker.js';
 import { startNotificationWorker } from './workers/notification.worker.js';
 
+import { createServer } from 'http';
 import { createAdapter } from '@socket.io/redis-adapter';
 import { setupSocketHandlers } from './modules/chat/chat.socket.js';
-import { io, httpServer } from './socket.js';
+import { io } from './socket.js';
 
 const startServer = async () => {
   try {
@@ -38,6 +39,10 @@ const startServer = async () => {
       await subClient.connect();
       io.adapter(createAdapter(pubClient, subClient));
     }
+
+    // Create HTTP server and attach socket.io
+    const httpServer = createServer(app);
+    io.attach(httpServer);
 
     // Initialize Socket Handlers
     setupSocketHandlers(io);
