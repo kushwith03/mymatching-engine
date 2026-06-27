@@ -32,19 +32,37 @@ export const getUnifiedInbox = async (userId: string) => {
   const allActivities = [...hosting.activities, ...upcoming.activities];
   const uniqueActivities = Array.from(new Map(allActivities.map((a: any) => [a.id, a])).values());
 
+  const activityIds = uniqueActivities.map((act: any) => act.id);
+
+  let rooms: any[] = [];
+  if (activityIds.length > 0) {
+    rooms = await db('chat_rooms')
+      .where({ type: 'ACTIVITY' })
+      .whereIn('reference_id', activityIds);
+  }
+  
+  const roomMap = new Map(rooms.map(r => [r.reference_id, r]));
+  const roomIds = rooms.map(r => r.id);
+
+  let latestMessagesMap = new Map();
+  if (roomIds.length > 0) {
+    const latestMessages = await db('chat_messages')
+      .whereIn('room_id', roomIds)
+      .distinctOn('room_id')
+      .orderBy('room_id')
+      .orderBy('created_at', 'desc');
+    latestMessagesMap = new Map(latestMessages.map(m => [m.room_id, m]));
+  }
+
   for (const act of uniqueActivities) {
     const actAny = act as any;
-    // Find room for activity
-    const room = await messageRepository.getRoomByReference('ACTIVITY', actAny.id);
+    const room = roomMap.get(actAny.id);
     let latest_message = null;
     let room_id = null;
     
     if (room) {
       room_id = room.id;
-      latest_message = await db('chat_messages')
-        .where({ room_id: room.id })
-        .orderBy('created_at', 'desc')
-        .first();
+      latest_message = latestMessagesMap.get(room.id) || null;
     }
 
     allChats.push({
