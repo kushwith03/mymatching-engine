@@ -90,16 +90,20 @@ export const postDmMessage = async (req: AuthRequest, res: Response) => {
       content,
     });
 
-    // Attach user details for the real-time payload
-    const senderUser = await userService.getUserBasicProfileCached(currentUserId);
-    const socketPayload = {
-      ...message,
-      display_name: senderUser?.display_name,
-      username: senderUser?.username,
-      profile_photo_url: senderUser?.profile_photo_url
-    };
-    
-    io.to(`room_${roomId}`).emit('new_message', socketPayload);
+    // Attach user details for the real-time payload in the background
+    userService.getUserBasicProfileCached(currentUserId)
+      .then(senderUser => {
+        const socketPayload = {
+          ...message,
+          display_name: senderUser?.display_name,
+          username: senderUser?.username,
+          profile_photo_url: senderUser?.profile_photo_url
+        };
+        io.to(`room_${roomId}`).emit('new_message', socketPayload);
+      })
+      .catch(() => {
+        io.to(`room_${roomId}`).emit('new_message', message);
+      });
 
     res.status(201).json(message);
   } catch (error: any) {

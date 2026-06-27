@@ -40,10 +40,10 @@ export const sendFriendRequest = async (req: AuthRequest, res: Response) => {
 
 export const acceptFriendRequest = async (req: AuthRequest, res: Response) => {
   const userId = req.user!.id;
-  const { requesterUserId } = req.params;
+  const { targetUserId } = req.params;
 
   try {
-    const friendship = await friendService.acceptFriendRequest(userId, requesterUserId);
+    const friendship = await friendService.acceptFriendRequest(userId, targetUserId);
     res.status(StatusCodes.OK).json({ success: true, friendship });
   } catch (error: any) {
     if (['NO_PENDING_REQUEST', 'CANNOT_ACCEPT_OWN_REQUEST'].includes(error.message)) {
@@ -56,9 +56,9 @@ export const acceptFriendRequest = async (req: AuthRequest, res: Response) => {
 
 export const removeFriend = async (req: AuthRequest, res: Response) => {
   const userId = req.user!.id;
-  const { friendUserId } = req.params;
+  const { targetUserId } = req.params;
 
-  await friendService.removeFriend(userId, friendUserId);
+  await friendService.removeFriend(userId, targetUserId);
   res.status(StatusCodes.OK).json({ success: true, message: 'Friendship removed' });
 };
 
