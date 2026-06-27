@@ -108,8 +108,8 @@ export const getUnifiedInbox = async (userId: string): Promise<UnifiedChat[]> =>
 
   // Sort unified list by latest message or start time
   return allChats.sort((a, b) => {
-    const timeA = a.latest_message ? new Date(a.latest_message.created_at).getTime() : new Date(a.start_time).getTime();
-    const timeB = b.latest_message ? new Date(b.latest_message.created_at).getTime() : new Date(b.start_time).getTime();
+    const timeA = a.latest_message?.created_at ? new Date(a.latest_message.created_at).getTime() : new Date(a.start_time).getTime();
+    const timeB = b.latest_message?.created_at ? new Date(b.latest_message.created_at).getTime() : new Date(b.start_time).getTime();
     return timeB - timeA;
   });
 };
