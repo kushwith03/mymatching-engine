@@ -28,10 +28,21 @@ class CustomMigrationSource {
   }
 }
 
+const getConnectionConfig = (defaultUrl: string) => {
+  const url = process.env.DB_URL || defaultUrl;
+  if (url.includes('sslmode=require')) {
+    return {
+      connectionString: url,
+      ssl: { rejectUnauthorized: false },
+    };
+  }
+  return url;
+};
+
 const config: { [key: string]: Knex.Config } = {
   development: {
     client: 'postgresql',
-    connection: process.env.DB_URL || 'postgres://postgres:postgres@localhost:5432/mymatching',
+    connection: getConnectionConfig('postgres://postgres:postgres@localhost:5432/mymatching'),
     searchPath: ['public'],
     migrations: {
       tableName: 'knex_migrations',
@@ -44,7 +55,7 @@ const config: { [key: string]: Knex.Config } = {
 
   production: {
     client: 'postgresql',
-    connection: process.env.DB_URL,
+    connection: getConnectionConfig('postgres://postgres:postgres@localhost:5432/mymatching'),
     searchPath: ['public'],
     migrations: {
       tableName: 'knex_migrations',
@@ -57,7 +68,7 @@ const config: { [key: string]: Knex.Config } = {
 
   test: {
     client: 'postgresql',
-    connection: process.env.DB_URL || 'postgres://postgres:password@localhost:5432/mymatching_test',
+    connection: getConnectionConfig('postgres://postgres:password@localhost:5432/mymatching_test'),
     searchPath: ['public'],
     migrations: {
       tableName: 'knex_migrations',
