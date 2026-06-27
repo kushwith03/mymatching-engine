@@ -2,8 +2,23 @@ import db from '../../database/knex.js';
 import * as scheduleService from '../user/user.schedule.service.js';
 import { listDms } from './dm.service.js';
 import * as messageRepository from '../activity/message.repository.js';
+import { Activity } from '../activity/activity.types.js';
 
-export const getUnifiedInbox = async (userId: string) => {
+export interface UnifiedChat {
+  id: string;
+  room_id: string | null;
+  is_dm: boolean;
+  title: string;
+  category: string;
+  other_user?: any;
+  latest_message: any | null;
+  start_time: string;
+  host_id?: string;
+  current_user_id?: string;
+  approved_count?: number;
+}
+
+export const getUnifiedInbox = async (userId: string): Promise<UnifiedChat[]> => {
   // Fetch DMs (already sorted by latest_message in listDms)
   const dms = await listDms(userId);
 
@@ -13,12 +28,13 @@ export const getUnifiedInbox = async (userId: string) => {
     scheduleService.getMyUpcoming(userId, 50),
   ]);
 
-  const allChats: any[] = [];
+  const allChats: UnifiedChat[] = [];
 
   // Add DMs to the unified list
   for (const dm of dms) {
     allChats.push({
       id: dm.room_id,
+      room_id: dm.room_id,
       is_dm: true,
       title: dm.other_user.display_name,
       other_user: dm.other_user,
@@ -30,11 +46,11 @@ export const getUnifiedInbox = async (userId: string) => {
 
   // Combine and deduplicate activities
   const allActivities = [...hosting.activities, ...upcoming.activities];
-  const uniqueActivities = Array.from(new Map(allActivities.map((a: any) => [a.id, a])).values());
+  const uniqueActivities = Array.from(new Map(allActivities.map((a: Activity) => [a.id, a])).values());
 
-  const activityIds = uniqueActivities.map((act: any) => act.id);
+  const activityIds = uniqueActivities.map((act: Activity) => act.id);
 
-  let rooms: any[] = [];
+  let rooms: { id: string; reference_id: string }[] = [];
   if (activityIds.length > 0) {
     rooms = await db('chat_rooms')
       .where({ type: 'ACTIVITY' })
@@ -55,8 +71,7 @@ export const getUnifiedInbox = async (userId: string) => {
   }
 
   for (const act of uniqueActivities) {
-    const actAny = act as any;
-    const room = roomMap.get(actAny.id);
+    const room = roomMap.get(act.id);
     let latest_message = null;
     let room_id = null;
     
@@ -66,16 +81,16 @@ export const getUnifiedInbox = async (userId: string) => {
     }
 
     allChats.push({
-      id: actAny.id,
+      id: act.id,
       room_id: room_id,
       is_dm: false,
-      title: actAny.title,
-      category: actAny.sport_category,
-      host_id: actAny.host_id,
+      title: act.title,
+      category: act.category,
+      host_id: act.host_id,
       current_user_id: userId,
       latest_message: latest_message,
-      start_time: actAny.start_time,
-      approved_count: actAny.approved_count || 0
+      start_time: (act.start_time instanceof Date ? act.start_time.toISOString() : act.start_time) as string,
+      approved_count: act.approved_count || 0
     });
   }
 

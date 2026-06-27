@@ -11,7 +11,7 @@ import { io } from '../../socket.js';
 export const listMessages = async (
   activityId: string,
   userId: string,
-): Promise<ActivityMessage[]> => {
+): Promise<{ messages: ActivityMessage[], roomId: string }> => {
   const activity = await activityService.findById(activityId);
   if (!activity) throw new Error('Activity not found');
 
@@ -27,7 +27,8 @@ export const listMessages = async (
   }
 
   const room = await messageRepository.getOrCreateRoom('ACTIVITY', activityId);
-  return await messageRepository.listByRoom(room);
+  const messages = await messageRepository.listByRoom(room);
+  return { messages, roomId: room };
 };
 
 export const postMessage = async (
