@@ -7,6 +7,7 @@ const router = Router();
 router.use(authMiddleware);
 
 router.get('/', dmController.listDms);
+router.get('/inbox', dmController.getUnifiedInbox);
 router.post('/initiate', dmController.getOrCreateDm);
 router.get('/:roomId/messages', dmController.getDmMessages);
 router.post('/:roomId/messages', dmController.postDmMessage);

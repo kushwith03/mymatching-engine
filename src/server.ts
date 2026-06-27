@@ -22,18 +22,9 @@ import { startEmailWorker } from './workers/email.worker.js';
 import { startNotificationWorker } from './workers/notification.worker.js';
 
 import { createServer } from 'http';
-import { Server } from 'socket.io';
 import { createAdapter } from '@socket.io/redis-adapter';
 import { setupSocketHandlers } from './modules/chat/chat.socket.js';
-
-const httpServer = createServer(app);
-
-export const io = new Server(httpServer, {
-  cors: {
-    origin: config.cors.origins,
-    credentials: true,
-  },
-});
+import { io } from './socket.js';
 
 const startServer = async () => {
   try {
@@ -45,8 +36,13 @@ const startServer = async () => {
     if (redisClient.isOpen) {
       const pubClient = redisClient;
       const subClient = pubClient.duplicate();
+      await subClient.connect();
       io.adapter(createAdapter(pubClient, subClient));
     }
+
+    // Create HTTP server and attach socket.io
+    const httpServer = createServer(app);
+    io.attach(httpServer);
 
     // Initialize Socket Handlers
     setupSocketHandlers(io);
