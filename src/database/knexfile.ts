@@ -31,9 +31,10 @@ class CustomMigrationSource {
 const getConnectionConfig = (defaultUrl: string) => {
   const url = process.env.DB_URL || defaultUrl;
   if (url.includes('sslmode=require')) {
+    const rejectUnauthorized = process.env.DB_SSL_REJECT_UNAUTHORIZED !== 'false';
     return {
       connectionString: url,
-      ssl: { rejectUnauthorized: false },
+      ssl: { rejectUnauthorized },
     };
   }
   return url;
