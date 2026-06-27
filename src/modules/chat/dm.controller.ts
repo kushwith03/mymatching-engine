@@ -1,8 +1,10 @@
-import { Response } from 'express';
+import { Response, NextFunction } from 'express';
 import { AuthRequest } from '../../middleware/auth.js';
 import * as dmService from './dm.service.js';
+import * as chatService from './chat.service.js';
 import * as userService from '../user/user.service.js';
 import * as messageRepository from '../activity/message.repository.js';
+import { io } from '../../socket.js';
 
 export const getOrCreateDm = async (req: AuthRequest, res: Response) => {
   try {
@@ -27,6 +29,15 @@ export const listDms = async (req: AuthRequest, res: Response) => {
     res.json({ data: dms });
   } catch (error: any) {
     res.status(500).json({ error: error.message });
+  }
+};
+
+export const getUnifiedInbox = async (req: AuthRequest, res: Response, next: NextFunction) => {
+  try {
+    const inbox = await chatService.getUnifiedInbox(req.user!.id);
+    res.json({ data: inbox });
+  } catch (error: any) {
+    next(error);
   }
 };
 
@@ -79,9 +90,6 @@ export const postDmMessage = async (req: AuthRequest, res: Response) => {
       content,
     });
 
-    // Broadcast using Socket.io
-    const { io } = await import('../../server.js');
-    
     // Attach user details for the real-time payload
     const senderUser = await userService.getUserBasicProfileCached(currentUserId);
     const socketPayload = {

@@ -6,6 +6,7 @@ import * as userService from '../user/user.service.js';
 import * as notificationService from '../notification/notification.service.js';
 import { NotificationType } from '../notification/notification.types.js';
 import { ActivityMessage } from './message.types.js';
+import { io } from '../../socket.js';
 
 export const listMessages = async (
   activityId: string,
@@ -65,9 +66,6 @@ export const postMessage = async (
     reply_to_id: replyToId,
   });
 
-  // Broadcast using Socket.io
-  const { io } = await import('../../server.js');
-  
   // Attach user details for the real-time payload so the frontend can render it immediately
   const senderUser = await userService.getUserBasicProfileCached(userId);
   const socketPayload = {

@@ -61,6 +61,10 @@ export const findByUsername = async (username: string, trx?: any): Promise<User 
   return user || null;
 };
 
+export const searchUsers = async (currentUserId: string, query: string, limit?: number) => {
+  return userRepository.searchGlobalUsers(currentUserId, query, limit);
+};
+
 export const findById = async (id: string, trx?: any): Promise<User | null> => {
   const connection = trx || db;
   const user = await connection('users').where({ id }).whereNull('deleted_at').first();

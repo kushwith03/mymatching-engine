@@ -48,8 +48,13 @@ export const setupSocketHandlers = (io: Server) => {
 
         // Security Check: Ensure the user is allowed in this room
         // Rooms can be either DMs or Activities
-        const room = await db('chat_rooms').where({ id: roomId }).first();
+        let room = await db('chat_rooms').where({ id: roomId }).first();
         
+        // Fallback: The frontend might pass the activityId instead of the chat_room_id
+        if (!room) {
+          room = await db('chat_rooms').where({ reference_id: roomId }).first();
+        }
+
         if (!room) {
           socket.emit('error', 'Room not found');
           return;
@@ -84,17 +89,22 @@ export const setupSocketHandlers = (io: Server) => {
           }
         }
 
-        socket.join(`room_${roomId}`);
-        logger.debug(`User ${userId} joined room_${roomId}`);
+        socket.join(`room_${room.id}`);
+        logger.debug(`User ${userId} joined room_${room.id}`);
       } catch (err) {
         logger.error(`Error joining room:`, err);
         socket.emit('error', 'Internal server error while joining room');
       }
     });
 
-    socket.on('leave_room', (roomId: string) => {
-      socket.leave(`room_${roomId}`);
-      logger.debug(`User ${socket.user?.id} left room_${roomId}`);
+    socket.on('leave_room', async (roomId: string) => {
+      let room = await db('chat_rooms').where({ id: roomId }).first();
+      if (!room) {
+        room = await db('chat_rooms').where({ reference_id: roomId }).first();
+      }
+      const actualRoomId = room ? room.id : roomId;
+      socket.leave(`room_${actualRoomId}`);
+      logger.debug(`User ${socket.user?.id} left room_${actualRoomId}`);
     });
 
     socket.on('disconnect', () => {
