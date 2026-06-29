@@ -4,8 +4,9 @@ import { AuthRequest } from '../../middleware/auth.js';
 import * as userService from './user.service.js';
 import * as scheduleService from './user.schedule.service.js';
 import { logSecurityEvent, SecurityEvent } from '../../utils/security.logger.js';
+import { enrichUserProfile } from '../auth/auth.utils.js';
 
-import { updateMeSchema, createReportSchema, createBlockSchema } from './user.validation.js';
+import { updateMeSchema, createReportSchema, createBlockSchema, updateUniversalProfileSchema, updateIntentsSchema } from './user.validation.js';
 
 export const getScheduleCounts = async (req: AuthRequest, res: Response, next: NextFunction) => {
   try {
@@ -78,7 +79,9 @@ export const searchUsers = async (req: AuthRequest, res: Response, next: NextFun
   try {
     const { q } = req.query;
     if (!q || typeof q !== 'string' || q.length < 2) {
-      return res.status(StatusCodes.BAD_REQUEST).json({ error: 'Search query must be at least 2 characters long' });
+      return res
+        .status(StatusCodes.BAD_REQUEST)
+        .json({ error: 'Search query must be at least 2 characters long' });
     }
 
     const users = await userService.searchUsers(req.user!.id, q, 50);
@@ -92,7 +95,7 @@ export const updateMe = async (req: AuthRequest, res: Response, next: NextFuncti
   try {
     const userId = req.user!.id;
     const validated = updateMeSchema.parse(req.body);
-    const { display_name, username, interests } = validated;
+    const { display_name, username, interests, bio, gender, city, profile_photo_url, languages } = validated;
 
     const user = await userService.findById(userId);
     if (!user) {
@@ -101,9 +104,12 @@ export const updateMe = async (req: AuthRequest, res: Response, next: NextFuncti
 
     const updates: any = {};
 
-    if (display_name !== undefined) {
-      updates.display_name = display_name;
-    }
+    if (display_name !== undefined) updates.display_name = display_name;
+    if (bio !== undefined) updates.bio = bio;
+    if (gender !== undefined) updates.gender = gender;
+    if (city !== undefined) updates.city = city;
+    if (profile_photo_url !== undefined) updates.profile_photo_url = profile_photo_url;
+    if (languages !== undefined) updates.languages = languages;
 
     if (interests !== undefined) {
       updates.interests = JSON.stringify(interests);
@@ -145,11 +151,13 @@ export const updateMe = async (req: AuthRequest, res: Response, next: NextFuncti
     }
 
     if (Object.keys(updates).length === 0) {
-      return res.status(StatusCodes.OK).json({ user });
+      const enriched = await enrichUserProfile(user);
+      return res.status(StatusCodes.OK).json({ user: enriched });
     }
 
     const updatedUser = await userService.update(userId, updates);
-    res.status(StatusCodes.OK).json({ user: updatedUser });
+    const enriched = await enrichUserProfile(updatedUser);
+    res.status(StatusCodes.OK).json({ user: enriched });
   } catch (error) {
     next(error);
   }
@@ -189,6 +197,36 @@ export const listBlocks = async (req: AuthRequest, res: Response, next: NextFunc
   try {
     const blocks = await userService.listBlockedUsers(req.user!.id);
     res.status(StatusCodes.OK).json({ blocks });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const updateUniversalProfile = async (req: AuthRequest, res: Response, next: NextFunction) => {
+  try {
+    const userId = req.user!.id;
+    const validated = updateUniversalProfileSchema.parse(req.body);
+    const updatedUser = await userService.updateUniversalProfile(userId, validated);
+    if (!updatedUser) {
+      return res.status(StatusCodes.NOT_FOUND).json({ error: 'User not found' });
+    }
+    const enriched = await enrichUserProfile(updatedUser);
+    res.status(StatusCodes.OK).json({ user: enriched });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const updateIntents = async (req: AuthRequest, res: Response, next: NextFunction) => {
+  try {
+    const userId = req.user!.id;
+    const validated = updateIntentsSchema.parse(req.body);
+    const updatedUser = await userService.toggleIntents(userId, validated);
+    if (!updatedUser) {
+      return res.status(StatusCodes.NOT_FOUND).json({ error: 'User not found' });
+    }
+    const enriched = await enrichUserProfile(updatedUser);
+    res.status(StatusCodes.OK).json({ user: enriched });
   } catch (error) {
     next(error);
   }

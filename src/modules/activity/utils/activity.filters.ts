@@ -1,7 +1,11 @@
 import { Knex } from 'knex';
 import { ActivityFilters } from '../activity.query.service.js';
 
-export const applyActivityFilters = (query: Knex.QueryBuilder, filters: ActivityFilters, db: Knex) => {
+export const applyActivityFilters = (
+  query: Knex.QueryBuilder,
+  filters: ActivityFilters,
+  db: Knex,
+) => {
   // Filter Group-Scoped Activities (Privacy & Scoping)
   if (filters.current_user_id) {
     query = query.where((builder) => {
@@ -86,11 +90,10 @@ export const applyActivityFilters = (query: Knex.QueryBuilder, filters: Activity
 
   if (filters.latitude && filters.longitude && filters.distance_meters) {
     query = query.where(
-      db.raw(`ST_DistanceSphere(location_point::geometry, ST_SetSRID(ST_MakePoint(?, ?), 4326)) <= ?`, [
-        filters.longitude,
-        filters.latitude,
-        filters.distance_meters,
-      ]),
+      db.raw(
+        `ST_DistanceSphere(location_point::geometry, ST_SetSRID(ST_MakePoint(?, ?), 4326)) <= ?`,
+        [filters.longitude, filters.latitude, filters.distance_meters],
+      ),
     );
   }
 
@@ -99,15 +102,17 @@ export const applyActivityFilters = (query: Knex.QueryBuilder, filters: Activity
 
 export const applyActivitySorting = (query: Knex.QueryBuilder, filters: ActivityFilters) => {
   if (filters.sort_by === 'recommended') {
-     if (filters.latitude && filters.longitude) {
-       query = query.orderBy('distance', 'asc');
-     }
-     query = query.orderBy('activities.approved_count', 'desc')
-                  .orderBy('activities.created_at', 'desc');
+    if (filters.latitude && filters.longitude) {
+      query = query.orderBy('distance', 'asc');
+    }
+    query = query
+      .orderBy('activities.approved_count', 'desc')
+      .orderBy('activities.created_at', 'desc');
   } else if (filters.sort_by === 'trending') {
-     query = query.orderBy('activities.is_urgent', 'desc')
-                  .orderBy('activities.approved_count', 'desc')
-                  .orderBy('activities.created_at', 'desc');
+    query = query
+      .orderBy('activities.is_urgent', 'desc')
+      .orderBy('activities.approved_count', 'desc')
+      .orderBy('activities.created_at', 'desc');
   } else if (filters.sort_by === 'newest') {
     query = query.orderBy('activities.created_at', 'desc');
   } else if (filters.sort_by === 'popular') {

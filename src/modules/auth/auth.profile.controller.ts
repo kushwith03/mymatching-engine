@@ -31,13 +31,31 @@ export const getMe = async (req: any, res: Response, next: NextFunction) => {
         };
       }
     }
-    
+
     const googleIdentity = await db('user_identities')
       .where({ user_id: user.id, provider: 'GOOGLE' })
       .first();
     const has_google_linked = !!googleIdentity;
 
-    res.status(StatusCodes.OK).json({ user: { ...user, has_google_linked, verification_details } });
+    const allVerifications = await db('user_verifications')
+      .where({ user_id: user.id, status: 'VERIFIED' });
+
+    const selfieVerified = allVerifications.some(
+      (v) => v.type === 'LIVENESS_SELFIE' || v.type === 'IDENTITY_GOV',
+    );
+    const ageVerified = verification_details?.verified_age
+      ? verification_details.verified_age >= 18
+      : selfieVerified; // Gov ID / Selfie verification verifies adult age
+
+    const verifications_status = {
+      phone_verified: !!user.phone_number,
+      selfie_verified: selfieVerified,
+      age_verified: ageVerified,
+    };
+
+    res.status(StatusCodes.OK).json({
+      user: { ...user, has_google_linked, verification_details, verifications_status },
+    });
   } catch (error) {
     next(error);
   }

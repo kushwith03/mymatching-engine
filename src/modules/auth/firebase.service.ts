@@ -13,7 +13,7 @@ if (!getApps().length) {
         throw new Error('FIREBASE_PROJECT_ID environment variable is missing.');
       }
     }
-    
+
     initializeApp({
       projectId: process.env.FIREBASE_PROJECT_ID,
     });
@@ -35,4 +35,3 @@ export const verifyIdToken = async (idToken: string) => {
     throw new Error('Invalid Firebase ID token');
   }
 };
-

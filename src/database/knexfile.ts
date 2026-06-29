@@ -32,7 +32,9 @@ const getConnectionConfig = (defaultUrl: string) => {
   const url = process.env.DB_URL || defaultUrl;
   if (url.includes('sslmode=require')) {
     const isProduction = process.env.NODE_ENV === 'production';
-    const rejectUnauthorized = isProduction ? true : process.env.DB_SSL_REJECT_UNAUTHORIZED !== 'false';
+    const rejectUnauthorized = isProduction
+      ? true
+      : process.env.DB_SSL_REJECT_UNAUTHORIZED !== 'false';
     return {
       connectionString: url,
       ssl: { rejectUnauthorized },
@@ -51,8 +53,8 @@ const config: { [key: string]: Knex.Config } = {
       migrationSource: new CustomMigrationSource(path.join(__dirname, 'migrations')),
     },
     seeds: {
-      directory: path.join(__dirname, 'seeds')
-    }
+      directory: path.join(__dirname, 'seeds'),
+    },
   },
 
   production: {
@@ -64,8 +66,8 @@ const config: { [key: string]: Knex.Config } = {
       migrationSource: new CustomMigrationSource(path.join(__dirname, 'migrations')),
     },
     seeds: {
-      directory: path.join(__dirname, 'seeds')
-    }
+      directory: path.join(__dirname, 'seeds'),
+    },
   },
 
   test: {
@@ -77,8 +79,8 @@ const config: { [key: string]: Knex.Config } = {
       migrationSource: new CustomMigrationSource(path.join(__dirname, 'migrations')),
     },
     seeds: {
-      directory: path.join(__dirname, 'seeds')
-    }
+      directory: path.join(__dirname, 'seeds'),
+    },
   },
 };
 

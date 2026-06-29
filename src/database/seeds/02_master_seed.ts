@@ -30,14 +30,21 @@ export async function seed(knex: Knex): Promise<void> {
     const club = clubs[i];
     const room = chatRooms[i];
 
-    clubMembers.push({ club_id: club.id, user_id: club.owner_id, role: 'OWNER', status: 'APPROVED' });
+    clubMembers.push({
+      club_id: club.id,
+      user_id: club.owner_id,
+      role: 'OWNER',
+      status: 'APPROVED',
+    });
     chatMembers.push({ room_id: room.id, user_id: club.owner_id, role: 'OWNER' });
 
     const memberCount = faker.number.int({ min: 10, max: 30 });
     const selectedUsers = faker.helpers.arrayElements(users, memberCount);
     for (const user of selectedUsers as any[]) {
       if (user.id === club.owner_id) continue;
-      const status = club.is_private ? faker.helpers.arrayElement(['PENDING', 'APPROVED', 'APPROVED']) : 'APPROVED';
+      const status = club.is_private
+        ? faker.helpers.arrayElement(['PENDING', 'APPROVED', 'APPROVED'])
+        : 'APPROVED';
       clubMembers.push({ club_id: club.id, user_id: user.id, role: 'MEMBER', status });
       if (status === 'APPROVED') {
         chatMembers.push({ room_id: room.id, user_id: user.id, role: 'MEMBER' });
@@ -63,10 +70,10 @@ export async function seed(knex: Knex): Promise<void> {
     const participantsCount = faker.number.int({ min: 1, max: activity.max_participants + 5 });
     const selectedUsers = faker.helpers.arrayElements(users, participantsCount);
     let approvedCount = 0;
-    
+
     for (const user of selectedUsers as any[]) {
       if (user.id === activity.host_id) continue;
-      
+
       let pStatus = 'PENDING';
       if (approvedCount >= activity.max_participants) {
         pStatus = 'WAITLISTED';
@@ -92,13 +99,18 @@ export async function seed(knex: Knex): Promise<void> {
         chatMembers.push({ room_id: room.id, user_id: user.id, role: 'MEMBER' });
 
         if (activity.status === 'COMPLETED') {
-          const outcome = faker.helpers.arrayElement(['HOST_CONFIRMED', 'HOST_CONFIRMED', 'HOST_CONFIRMED', 'ABSENT']);
+          const outcome = faker.helpers.arrayElement([
+            'HOST_CONFIRMED',
+            'HOST_CONFIRMED',
+            'HOST_CONFIRMED',
+            'ABSENT',
+          ]);
           attendanceToInsert.push({
             activity_id: activity.id,
             user_id: user.id,
             status: outcome,
             host_verified: outcome === 'HOST_CONFIRMED',
-            created_at: new Date(activity.end_time.getTime() + 60 * 60 * 1000)
+            created_at: new Date(activity.end_time.getTime() + 60 * 60 * 1000),
           });
 
           if (outcome === 'HOST_CONFIRMED' && faker.datatype.boolean()) {
@@ -120,14 +132,23 @@ export async function seed(knex: Knex): Promise<void> {
 
   const chunkSize = 1000;
   for (let i = 0; i < participationsToInsert.length; i += chunkSize) {
-    await knex('activity_participants').insert(participationsToInsert.slice(i, i + chunkSize)).onConflict(['activity_id', 'user_id']).ignore();
+    await knex('activity_participants')
+      .insert(participationsToInsert.slice(i, i + chunkSize))
+      .onConflict(['activity_id', 'user_id'])
+      .ignore();
   }
   for (let i = 0; i < chatMembers.length; i += chunkSize) {
-    await knex('chat_members').insert(chatMembers.slice(i, i + chunkSize)).onConflict(['room_id', 'user_id']).ignore();
+    await knex('chat_members')
+      .insert(chatMembers.slice(i, i + chunkSize))
+      .onConflict(['room_id', 'user_id'])
+      .ignore();
   }
   if (attendanceToInsert.length > 0) {
     for (let i = 0; i < attendanceToInsert.length; i += chunkSize) {
-      await knex('attendance').insert(attendanceToInsert.slice(i, i + chunkSize)).onConflict(['activity_id', 'user_id']).ignore();
+      await knex('attendance')
+        .insert(attendanceToInsert.slice(i, i + chunkSize))
+        .onConflict(['activity_id', 'user_id'])
+        .ignore();
     }
   }
   if (reviewsToInsert.length > 0) {

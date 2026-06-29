@@ -39,6 +39,9 @@ export const setupSocketHandlers = (io: Server) => {
   // Connection Handler
   io.on('connection', (socket: AuthenticatedSocket) => {
     logger.info(`Socket connected: ${socket.id} (User: ${socket.user?.id})`);
+    if (socket.user?.id) {
+      socket.join(`user_${socket.user.id}`);
+    }
 
     // Handle joining a chat room
     socket.on('join_room', async (roomId: string) => {
@@ -54,13 +57,13 @@ export const setupSocketHandlers = (io: Server) => {
           return;
         }
 
-        if (room.type === 'DM' || room.type === 'VETTING') {
+        if (room.type === 'DM' || room.type === 'VETTING' || room.type === 'DATING') {
           // Check chat_members
           const member = await db('chat_members')
             .where({ room_id: roomId, user_id: userId })
             .first();
           if (!member) {
-            socket.emit('error', 'Unauthorized: Not a member of this DM');
+            socket.emit('error', 'Unauthorized: Not a member of this chat room');
             return;
           }
         } else if (room.type === 'ACTIVITY') {
@@ -76,7 +79,7 @@ export const setupSocketHandlers = (io: Server) => {
           const participation = await db('activity_participants')
             .where({ activity_id: activityId, user_id: userId })
             .first();
-          
+
           if (!isHost && (!participation || participation.status !== 'APPROVED')) {
             socket.emit('error', 'Unauthorized: Not an approved participant');
             return;
@@ -94,6 +97,24 @@ export const setupSocketHandlers = (io: Server) => {
     socket.on('leave_room', (roomId: string) => {
       socket.leave(`room_${roomId}`);
       logger.debug(`User ${socket.user?.id} left room_${roomId}`);
+    });
+
+    socket.on('typing', (data: { roomId: string }) => {
+      if (!socket.user || !data?.roomId) return;
+      socket.to(`room_${data.roomId}`).emit('typing_update', {
+        roomId: data.roomId,
+        userId: socket.user.id,
+        isTyping: true,
+      });
+    });
+
+    socket.on('stop_typing', (data: { roomId: string }) => {
+      if (!socket.user || !data?.roomId) return;
+      socket.to(`room_${data.roomId}`).emit('typing_update', {
+        roomId: data.roomId,
+        userId: socket.user.id,
+        isTyping: false,
+      });
     });
 
     socket.on('disconnect', () => {

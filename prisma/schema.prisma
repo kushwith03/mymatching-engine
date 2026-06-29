@@ -1,0 +1,112 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum DatingGender {
+  MALE
+  FEMALE
+  NON_BINARY
+  OTHER
+}
+
+enum MatchStatus {
+  PENDING
+  ACCEPTED
+  REJECTED
+  COMMITTED
+  COMPLETED
+  CANCELLED
+}
+
+enum ChallengeStageStatus {
+  LOCKED
+  UNLOCKED
+  COMPLETED
+}
+
+model DatingProfile {
+  id               String         @id @default(uuid()) @db.Uuid
+  userId           String         @unique @map("user_id") @db.Uuid
+  bio              String?        @db.Text
+  gender           DatingGender
+  interestedIn     DatingGender[] @map("interested_in")
+  minAgePreference Int            @default(18) @map("min_age_preference")
+  maxAgePreference Int            @default(99) @map("max_age_preference")
+  maxDistanceKm    Int            @default(25) @map("max_distance_km")
+  isMysteryOptIn   Boolean        @default(false) @map("is_mystery_opt_in")
+  minRequiredRs    Decimal        @default(101.00) @map("min_required_rs") @db.Decimal(5, 2)
+  createdAt        DateTime       @default(now()) @map("created_at")
+  updatedAt        DateTime       @updatedAt @map("updated_at")
+
+  // Relations
+  sentMatches      DatingMatch[]  @relation("SentMatches")
+  receivedMatches  DatingMatch[]  @relation("ReceivedMatches")
+
+  @@index([isMysteryOptIn, gender])
+  @@map("dating_profiles")
+}
+
+model DatingMatch {
+  id               String            @id @default(uuid()) @db.Uuid
+  senderId         String            @map("sender_id") @db.Uuid
+  receiverId       String            @map("receiver_id") @db.Uuid
+  status           MatchStatus       @default(PENDING)
+  isMystery        Boolean           @default(false) @map("is_mystery")
+  scheduledAt      DateTime?         @map("scheduled_at")
+  venueName        String?           @map("venue_name")
+  // Note: PostGIS geography points are handled via raw SQL / unsupported type in Prisma
+  venueLocation    Unsupported("geography(Point, 4326)")? @map("venue_location")
+  createdAt        DateTime          @default(now()) @map("created_at")
+  updatedAt        DateTime          @updatedAt @map("updated_at")
+
+  // Relations
+  sender           DatingProfile     @relation("SentMatches", fields: [senderId], references: [userId], onDelete: Cascade)
+  receiver         DatingProfile     @relation("ReceivedMatches", fields: [receiverId], references: [userId], onDelete: Cascade)
+  mysteryChallenge MysteryChallenge?
+
+  @@unique([senderId, receiverId])
+  @@index([receiverId, status])
+  @@index([scheduledAt])
+  @@map("dating_matches")
+}
+
+model MysteryChallenge {
+  id           String           @id @default(uuid()) @db.Uuid
+  matchId      String           @unique @map("match_id") @db.Uuid
+  title        String
+  curatorNotes String?          @map("curator_notes") @db.Text
+  totalStages  Int              @default(3) @map("total_stages")
+  currentStage Int              @default(1) @map("current_stage")
+  isCompleted  Boolean          @default(false) @map("is_completed")
+  createdAt    DateTime         @default(now()) @map("created_at")
+
+  // Relations
+  match        DatingMatch      @relation(fields: [matchId], references: [id], onDelete: Cascade)
+  stages       ChallengeStage[]
+
+  @@map("mystery_challenges")
+}
+
+model ChallengeStage {
+  id              String               @id @default(uuid()) @db.Uuid
+  challengeId     String               @map("challenge_id") @db.Uuid
+  stageNumber     Int                  @map("stage_number")
+  title           String
+  hintDescription String               @map("hint_description") @db.Text
+  secretLocation  Unsupported("geography(Point, 4326)") @map("secret_location")
+  unlockTime      DateTime?            @map("unlock_time")
+  status          ChallengeStageStatus @default(LOCKED)
+  completedAt     DateTime?            @map("completed_at")
+
+  // Relations
+  challenge       MysteryChallenge     @relation(fields: [challengeId], references: [id], onDelete: Cascade)
+
+  @@unique([challengeId, stageNumber])
+  @@index([challengeId, status])
+  @@map("challenge_stages")
+}

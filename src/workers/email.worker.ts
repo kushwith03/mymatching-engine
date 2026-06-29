@@ -11,15 +11,15 @@ export const startEmailWorker = () => {
     'email-queue',
     async (job: Job<WelcomeEmailJobData>) => {
       logger.info(`Processing email job ${job.id} for ${job.data.email}`);
-      
+
       if (job.name === 'welcome-email') {
         await sendWelcomeEmail(job.data.email, job.data.displayName);
       }
     },
-    { 
+    {
       connection: createBullConnection('EmailWorker'),
       concurrency: 5, // Send up to 5 emails concurrently
-    }
+    },
   );
 
   emailWorker.on('error', (err: any) => {

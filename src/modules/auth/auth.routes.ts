@@ -16,12 +16,16 @@ const upload = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: 5 * 1024 * 1024 }, // 5MB limit
   fileFilter: (req, file, cb) => {
-    if (file.mimetype === 'application/zip' || file.mimetype === 'application/x-zip-compressed' || file.originalname.endsWith('.zip')) {
+    if (
+      file.mimetype === 'application/zip' ||
+      file.mimetype === 'application/x-zip-compressed' ||
+      file.originalname.endsWith('.zip')
+    ) {
       cb(null, true);
     } else {
       cb(new Error('Only ZIP files are allowed'));
     }
-  }
+  },
 });
 
 router.post('/register', authController.registerEmail);
@@ -50,6 +54,13 @@ router.post(
   identityVerificationDailyLimiter,
   upload.single('zipFile'),
   verificationController.verifyAadhaar,
+);
+
+router.post(
+  '/verify-identity/selfie',
+  authMiddleware,
+  identityVerificationHourlyLimiter,
+  verificationController.verifySelfie,
 );
 
 export default router;

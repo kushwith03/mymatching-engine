@@ -13,7 +13,7 @@ export const generateTokens = (userId: string) => {
 };
 
 export const storeRefreshToken = async (userId: string, token: string): Promise<void> => {
-  const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000); // 7 days
+  const expiresAt = new Date(Date.now() + 365 * 24 * 60 * 60 * 1000); // 365 days
   await db('refresh_tokens').insert({
     user_id: userId,
     token,

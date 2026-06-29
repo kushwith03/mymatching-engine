@@ -68,7 +68,11 @@ export const resolveGoogleIdentity = async (
     if (existingIdentity) {
       await ensureNotRestricted(existingIdentity.user_id);
       const user = await userService.findById(existingIdentity.user_id);
-      if (!user) throw new IdentityError(StatusCodes.INTERNAL_SERVER_ERROR, 'Identity desync: User record missing.');
+      if (!user)
+        throw new IdentityError(
+          StatusCodes.INTERNAL_SERVER_ERROR,
+          'Identity desync: User record missing.',
+        );
       return user;
     }
 
@@ -94,7 +98,7 @@ export const resolveGoogleIdentity = async (
       );
       await userService.linkIdentity(newUser.id, 'GOOGLE', profile.id, profile.email, trx);
       await trustTierService.recalculateIdentityTier(newUser.id, trx);
-      
+
       // Queue the welcome email asynchronously
       if (profile.email) {
         await queueWelcomeEmail(profile.email, profile.name || 'User');
@@ -109,7 +113,6 @@ export const resolveGoogleIdentity = async (
 
       return newUser;
     });
-
   }
 };
 
@@ -128,7 +131,10 @@ export const resolveFirebaseIdentity = async (
   const existingIdentity = await userService.findIdentity('FIREBASE', profile.uid);
 
   if (!currentUserId) {
-    throw new IdentityError(StatusCodes.UNAUTHORIZED, 'Phone authentication is only allowed for Tier 1 verification of existing accounts.');
+    throw new IdentityError(
+      StatusCodes.UNAUTHORIZED,
+      'Phone authentication is only allowed for Tier 1 verification of existing accounts.',
+    );
   }
 
   // --- SCENARIO: LINKING TO AUTHENTICATED ACCOUNT ---
@@ -143,14 +149,23 @@ export const resolveFirebaseIdentity = async (
 
   const phoneOwner = await userService.findByPhoneNumber(localPhoneNumber);
   if (phoneOwner && phoneOwner.id !== currentUserId) {
-    throw new IdentityError(StatusCodes.CONFLICT, 'An account with this phone number already exists.');
+    throw new IdentityError(
+      StatusCodes.CONFLICT,
+      'An account with this phone number already exists.',
+    );
   }
 
   if (!existingIdentity) {
     await db.transaction(async (trx) => {
       // Remove any old OTP identities if present
       await trx('user_identities').where({ user_id: currentUserId, provider: 'OTP' }).del();
-      await userService.linkIdentity(currentUserId, 'FIREBASE', profile.uid, profile.phone_number, trx);
+      await userService.linkIdentity(
+        currentUserId,
+        'FIREBASE',
+        profile.uid,
+        profile.phone_number,
+        trx,
+      );
       await userService.update(currentUserId, { phone_number: localPhoneNumber }, trx);
       await trustTierService.recalculateIdentityTier(currentUserId, trx);
 

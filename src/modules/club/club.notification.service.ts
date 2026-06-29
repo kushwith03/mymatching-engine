@@ -6,7 +6,7 @@ export const dispatchAnnouncement = async (
   userId: string,
   payloadContent: string,
   postId: string,
-  clubName: string
+  clubName: string,
 ) => {
   try {
     const members = await db('club_members')

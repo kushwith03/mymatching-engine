@@ -27,3 +27,18 @@ export interface CreateReportDTO {
 export interface CreateBlockDTO {
   blocked_user_id: string;
 }
+
+export interface UpdateUniversalProfileDTO {
+  display_name?: string;
+  profile_photo_url?: string | null;
+  city?: string;
+  bio?: string | null;
+  gender?: string;
+  interests?: string[];
+  languages?: string[];
+}
+
+export interface UpdateIntentsDTO {
+  active_intents?: string[];
+  connection_preferences?: Record<string, any>;
+}

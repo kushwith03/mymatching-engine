@@ -43,3 +43,23 @@ export const verifyAadhaar = async (req: AuthRequest, res: Response, next: NextF
     next(error);
   }
 };
+
+export const verifySelfie = async (req: AuthRequest, res: Response, next: NextFunction) => {
+  try {
+    const userId = req.user!.id;
+
+    logSecurityEvent({
+      event: SecurityEvent.IDENTITY_VERIFICATION_ATTEMPT,
+      userId,
+      ip: req.ip,
+      provider: 'CAMERA_LIVENESS',
+    });
+
+    await verificationService.processSelfieLiveness(userId);
+
+    res.status(StatusCodes.OK).json({ message: 'Live selfie verified successfully.' });
+  } catch (error: any) {
+    logger.error('Selfie verification exception:', error);
+    next(error);
+  }
+};

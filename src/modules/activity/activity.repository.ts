@@ -8,14 +8,21 @@ export const create = async (data: any): Promise<Activity> => {
   const [activity] = await db('activities')
     .insert({
       ...rest,
-      location_point: db.raw(`ST_SetSRID(ST_MakePoint(?, ?), 4326)::geography`, [longitude, latitude]),
+      location_point: db.raw(`ST_SetSRID(ST_MakePoint(?, ?), 4326)::geography`, [
+        longitude,
+        latitude,
+      ]),
     })
     .returning('*');
 
   return activity;
 };
 
-export const findById = async (id: string, blurLocation = false, trx?: any): Promise<Activity | null> => {
+export const findById = async (
+  id: string,
+  blurLocation = false,
+  trx?: any,
+): Promise<Activity | null> => {
   const connection = trx || db;
   const query = connection('activities').leftJoin('users', 'activities.host_id', 'users.id');
 

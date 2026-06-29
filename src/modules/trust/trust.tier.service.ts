@@ -32,7 +32,7 @@ export const calculateTier = (score: number, activitiesCount: number): TrustTier
 export const recalculateIdentityTier = async (userId: string, trx?: any): Promise<number> => {
   const connection = trx || db;
 
-  // PERFORMANCE TRADEOFF: 
+  // PERFORMANCE TRADEOFF:
   // We fetch all verification factors sequentially instead of using Promise.all.
   // This explicitly sacrifices parallel execution to prevent a Knex/PostgreSQL deprecation
   // warning ("Calling a function on a destroyed connection") that occurs when multiple

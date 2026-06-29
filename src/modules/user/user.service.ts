@@ -17,6 +17,11 @@ export interface User {
   late_cancel_count: number;
   identity_tier: number;
   interests?: string[] | null;
+  bio?: string | null;
+  gender?: string | null;
+  languages?: string[];
+  active_intents?: string[];
+  connection_preferences?: Record<string, any>;
   username_changed_at: Date | null;
   created_at: Date;
   updated_at: Date;
@@ -32,7 +37,7 @@ export interface UserIdentity {
 }
 
 import * as userRepository from './user.repository.js';
-import { UserReport, UserBlock, CreateReportDTO } from './user.types.js';
+import { UserReport, UserBlock, CreateReportDTO, UpdateUniversalProfileDTO, UpdateIntentsDTO } from './user.types.js';
 
 export const findByPhoneNumber = async (phoneNumber: string, trx?: any): Promise<User | null> => {
   const connection = trx || db;
@@ -109,10 +114,7 @@ export interface CreateUserParams {
   passwordHash?: string | null;
 }
 
-export const create = async (
-  params: CreateUserParams,
-  trx?: any,
-): Promise<User> => {
+export const create = async (params: CreateUserParams, trx?: any): Promise<User> => {
   const payload: any = {};
   if (params.phoneNumber) payload.phone_number = params.phoneNumber;
   if (params.primaryEmail) payload.primary_email = params.primaryEmail;
@@ -243,4 +245,31 @@ export const listBlockedUsers = async (userId: string): Promise<UserBlock[]> => 
 
 export const isUserBlocked = async (userId: string, targetUserId: string): Promise<boolean> => {
   return userRepository.isBlocked(userId, targetUserId);
+};
+
+export const updateUniversalProfile = async (
+  userId: string,
+  data: UpdateUniversalProfileDTO
+): Promise<User | null> => {
+  return update(userId, data as Partial<User>);
+};
+
+export const toggleIntents = async (
+  userId: string,
+  data: UpdateIntentsDTO
+): Promise<User | null> => {
+  const existing = await findById(userId);
+  if (!existing) return null;
+
+  const updates: Partial<User> = {};
+  if (data.active_intents !== undefined) {
+    updates.active_intents = data.active_intents;
+  }
+  if (data.connection_preferences !== undefined) {
+    updates.connection_preferences = {
+      ...(existing.connection_preferences || {}),
+      ...data.connection_preferences
+    };
+  }
+  return update(userId, updates);
 };

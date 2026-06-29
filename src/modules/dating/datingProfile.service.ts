@@ -1,0 +1,110 @@
+import db from '../../database/knex.js';
+import * as datingProfileRepository from './datingProfile.repository.js';
+import {
+  DatingProfile,
+  CreateDatingProfileDTO,
+  UpdateDatingProfileDTO,
+  DATING_TRUST_CONFIG,
+} from './dating.types.js';
+
+/**
+ * Service handling Dating Profile lifecycle and Trust Tier verification.
+ */
+export const createProfile = async (data: CreateDatingProfileDTO): Promise<DatingProfile> => {
+  const user = await db('users').where({ id: data.user_id }).first();
+  if (!user) {
+    throw new Error('USER_NOT_FOUND');
+  }
+
+  // 1. Phone Number Verification
+  if (!user.phone_number) {
+    throw new Error('Phone Number Verification is required to join the Dating Module');
+  }
+
+  // 2. Live Selfie Verification (Liveness Detection)
+  const verifications = await db('user_verifications')
+    .where({ user_id: user.id, status: 'VERIFIED' });
+  const hasSelfie = verifications.some(
+    (v) => v.type === 'LIVENESS_SELFIE' || v.type === 'IDENTITY_GOV',
+  );
+  if (!hasSelfie) {
+    throw new Error('Live Selfie Verification is required to join the Dating Module');
+  }
+
+  // 3. Age Confirmation (18+)
+  const latestGov = verifications.find((v) => v.type === 'IDENTITY_GOV');
+  const meta = latestGov?.metadata
+    ? typeof latestGov.metadata === 'string'
+      ? JSON.parse(latestGov.metadata)
+      : latestGov.metadata
+    : null;
+  const isAdultVerified = meta?.verified_age ? meta.verified_age >= 18 : false;
+  if (!data.age_confirmed && !isAdultVerified) {
+    throw new Error('Age Confirmation (18+) is required to join the Dating Module');
+  }
+
+  // 4. Accept Dating Community Guidelines
+  if (!data.community_guidelines_accepted) {
+    throw new Error('You must accept the Dating Community Guidelines to join');
+  }
+
+  if (data.is_mystery_opt_in) {
+    if (user.reliability_score < DATING_TRUST_CONFIG.MIN_SCORE_MYSTERY) {
+      throw new Error(
+        `Mystery Challenges require a Reliability Score of at least ${DATING_TRUST_CONFIG.MIN_SCORE_MYSTERY}`,
+      );
+    }
+    if (user.identity_tier < 2) {
+      throw new Error('Mystery Challenges require ID Verification (Tier 2 Identity)');
+    }
+  }
+
+  const existing = await datingProfileRepository.findByUserId(data.user_id);
+  if (existing) {
+    throw new Error('Dating profile already exists for this user');
+  }
+
+  return datingProfileRepository.createProfile(data);
+};
+
+export const getProfileByUserId = async (userId: string): Promise<DatingProfile> => {
+  const profile = await datingProfileRepository.findByUserId(userId);
+  if (!profile) {
+    throw new Error('DATING_PROFILE_NOT_FOUND');
+  }
+  return profile;
+};
+
+export const updateProfile = async (
+  userId: string,
+  updates: UpdateDatingProfileDTO,
+): Promise<DatingProfile> => {
+  const user = await db('users').where({ id: userId }).first();
+  if (!user) {
+    throw new Error('USER_NOT_FOUND');
+  }
+
+  if (updates.is_mystery_opt_in) {
+    if (user.reliability_score < DATING_TRUST_CONFIG.MIN_SCORE_MYSTERY) {
+      throw new Error(
+        `Mystery Challenges require a Reliability Score of at least ${DATING_TRUST_CONFIG.MIN_SCORE_MYSTERY}`,
+      );
+    }
+    if (user.identity_tier < 2) {
+      throw new Error('Mystery Challenges require ID Verification (Tier 2 Identity)');
+    }
+  }
+
+  const updated = await datingProfileRepository.updateProfile(userId, updates);
+  if (!updated) {
+    throw new Error('DATING_PROFILE_NOT_FOUND');
+  }
+  return updated;
+};
+
+export const deleteProfile = async (userId: string): Promise<void> => {
+  const deleted = await datingProfileRepository.deleteProfile(userId);
+  if (!deleted) {
+    throw new Error('DATING_PROFILE_NOT_FOUND');
+  }
+};

@@ -17,8 +17,8 @@ export const config = {
   jwt: {
     accessSecret: process.env.JWT_ACCESS_SECRET || 'supersecretaccess',
     refreshSecret: process.env.JWT_REFRESH_SECRET || 'supersecretrefresh',
-    accessExpiry: '15m',
-    refreshExpiry: '7d',
+    accessExpiry: '30d',
+    refreshExpiry: '365d',
   },
   cors: {
     origins: (
@@ -46,7 +46,7 @@ export const config = {
     brevoSmtpLogin: process.env.BREVO_SMTP_LOGIN || '',
     brevoSmtpKey: process.env.BREVO_SMTP_KEY || '',
     fromEmail: process.env.EMAIL_FROM || 'MyMatching <noreply@mymatching.app>',
-  }
+  },
 };
 
 export const validateConfig = () => {
