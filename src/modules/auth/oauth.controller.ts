@@ -10,6 +10,7 @@ import logger from '../../utils/logger.js';
 import { verifyTokenQuietly } from '../../utils/jwt.js';
 import db from '../../database/knex.js';
 import { logSecurityEvent, SecurityEvent } from '../../utils/security.logger.js';
+import { setAuthCookies } from './auth.utils.js';
 
 const COOKIE_OPTIONS = {
   httpOnly: true,
@@ -175,11 +176,7 @@ export const googleCallback = async (req: Request, res: Response, next: NextFunc
       provider: 'GOOGLE',
     });
 
-    res.cookie('access_token', accessToken, COOKIE_OPTIONS);
-    res.cookie('refresh_token', refreshToken, {
-      ...COOKIE_OPTIONS,
-      maxAge: 7 * 24 * 60 * 60 * 1000,
-    });
+    setAuthCookies(res, accessToken, refreshToken);
 
     logger.info(`OAuth Success - User: ${user.id}. Redirecting to: ${config.frontendUrl}`);
 

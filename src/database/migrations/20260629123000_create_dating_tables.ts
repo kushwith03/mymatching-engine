@@ -4,11 +4,6 @@ export async function up(knex: Knex): Promise<void> {
   // Ensure PostGIS extension is active
   await knex.raw('CREATE EXTENSION IF NOT EXISTS postgis');
 
-  await knex.raw('DROP TABLE IF EXISTS challenge_stages CASCADE');
-  await knex.raw('DROP TABLE IF EXISTS mystery_challenges CASCADE');
-  await knex.raw('DROP TABLE IF EXISTS dating_matches CASCADE');
-  await knex.raw('DROP TABLE IF EXISTS dating_profiles CASCADE');
-
   // 1. Dating Profiles Table
   await knex.schema.createTable('dating_profiles', (table) => {
     table.uuid('id').primary().defaultTo(knex.raw('gen_random_uuid()'));
@@ -26,7 +21,7 @@ export async function up(knex: Knex): Promise<void> {
     table.integer('max_age_preference').notNullable().defaultTo(99);
     table.integer('max_distance_km').notNullable().defaultTo(25);
     table.boolean('is_mystery_opt_in').notNullable().defaultTo(false);
-    table.decimal('min_required_rs', 5, 2).notNullable().defaultTo(101.0);
+    table.decimal('min_required_rs', 5, 2).notNullable().defaultTo(4.0);
     table.timestamps(true, true);
 
     table.index(['is_mystery_opt_in', 'gender']);
@@ -84,7 +79,7 @@ export async function up(knex: Knex): Promise<void> {
     table.integer('total_stages').notNullable().defaultTo(3);
     table.integer('current_stage').notNullable().defaultTo(1);
     table.boolean('is_completed').notNullable().defaultTo(false);
-    table.timestamp('created_at').notNullable().defaultTo(knex.fn.now());
+    table.timestamps(true, true);
   });
 
   // 4. Challenge Stages Table

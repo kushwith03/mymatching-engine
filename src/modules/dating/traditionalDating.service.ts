@@ -166,7 +166,7 @@ export const getMutualMatches = async (userId: string): Promise<any[]> => {
           ...partnerUser,
           bio: partnerProfile?.bio || null,
           gender: partnerProfile?.gender || null,
-          min_required_rs: partnerProfile?.min_required_rs || 50,
+          min_required_rs: partnerProfile?.min_required_rs || 4.0,
         },
       });
     }

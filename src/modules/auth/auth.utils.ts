@@ -10,11 +10,11 @@ export const COOKIE_OPTIONS = {
 export const setAuthCookies = (res: Response, accessToken: string, refreshToken: string) => {
   res.cookie('access_token', accessToken, {
     ...COOKIE_OPTIONS,
-    maxAge: 30 * 24 * 60 * 60 * 1000, // 30 days
+    maxAge: 15 * 60 * 1000, // 15 minutes
   });
   res.cookie('refresh_token', refreshToken, {
     ...COOKIE_OPTIONS,
-    maxAge: 365 * 24 * 60 * 60 * 1000, // 365 days
+    maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
   });
 };
 
@@ -65,9 +65,10 @@ export const enrichUserProfile = async (user: any) => {
   const selfieVerified = allVerifications.some(
     (v) => v.type === 'LIVENESS_SELFIE' || v.type === 'IDENTITY_GOV',
   );
+  const govIdVerified = allVerifications.some((v) => v.type === 'IDENTITY_GOV');
   const ageVerified = verification_details?.verified_age
     ? verification_details.verified_age >= 18
-    : selfieVerified;
+    : govIdVerified;
 
   const verifications_status = {
     phone_verified: !!user.phone_number,

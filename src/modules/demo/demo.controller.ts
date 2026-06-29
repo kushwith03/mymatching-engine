@@ -6,6 +6,10 @@ import logger from '../../utils/logger.js';
 
 export const generateDemoData = async (req: Request, res: Response, next: NextFunction) => {
   try {
+    if (process.env.NODE_ENV === 'production') {
+      return res.status(StatusCodes.FORBIDDEN).json({ error: 'Demo data management is disabled in production' });
+    }
+
     const authUser = req.user;
     if (!authUser || !authUser.id) {
       return res.status(StatusCodes.UNAUTHORIZED).json({ error: 'Not authenticated' });
@@ -25,6 +29,10 @@ export const generateDemoData = async (req: Request, res: Response, next: NextFu
 
 export const removeDemoData = async (req: Request, res: Response, next: NextFunction) => {
   try {
+    if (process.env.NODE_ENV === 'production') {
+      return res.status(StatusCodes.FORBIDDEN).json({ error: 'Demo data management is disabled in production' });
+    }
+
     const authUser = req.user;
     if (!authUser || !authUser.id) {
       return res.status(StatusCodes.UNAUTHORIZED).json({ error: 'Not authenticated' });

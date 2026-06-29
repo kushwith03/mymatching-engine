@@ -264,7 +264,7 @@ export const postDatingMessage = async (
     await queueNotification({
       recipient_id: recipientId,
       actor_id: userId,
-      type: NotificationType.SYSTEM_ALERT, // Using valid enum
+      type: NotificationType.DATING_MESSAGE,
       title: `New message from ${senderUser?.display_name || 'your match'}`,
       body: messageType === 'image' ? '[Image Attachment]' : content.slice(0, 60),
       metadata: { roomId, matchId: member.reference_id },

@@ -43,9 +43,10 @@ export const getMe = async (req: any, res: Response, next: NextFunction) => {
     const selfieVerified = allVerifications.some(
       (v) => v.type === 'LIVENESS_SELFIE' || v.type === 'IDENTITY_GOV',
     );
+    const govIdVerified = allVerifications.some((v) => v.type === 'IDENTITY_GOV');
     const ageVerified = verification_details?.verified_age
       ? verification_details.verified_age >= 18
-      : selfieVerified; // Gov ID / Selfie verification verifies adult age
+      : govIdVerified;
 
     const verifications_status = {
       phone_verified: !!user.phone_number,

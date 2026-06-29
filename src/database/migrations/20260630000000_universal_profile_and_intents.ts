@@ -52,7 +52,11 @@ export async function up(knex: Knex): Promise<void> {
   await knex.raw('ALTER TABLE dating_matches ADD CONSTRAINT dating_matches_receiver_id_foreign FOREIGN KEY (receiver_id) REFERENCES users(id) ON DELETE CASCADE');
 
   // 5. Replace physical dating_profiles table with a backward-compatible VIEW
-  await knex.raw('DROP TABLE IF EXISTS dating_profiles CASCADE');
+  const hasTable = await knex.schema.hasTable('dating_profiles');
+  if (hasTable) {
+    await knex.raw('ALTER TABLE dating_profiles RENAME TO dating_profiles_legacy');
+  }
+  await knex.raw('DROP VIEW IF EXISTS dating_profiles');
   await knex.raw(`
     CREATE OR REPLACE VIEW dating_profiles AS
     SELECT 
