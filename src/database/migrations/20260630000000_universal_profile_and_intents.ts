@@ -10,7 +10,7 @@ export async function up(knex: Knex): Promise<void> {
 
   await knex.schema.alterTable('users', (table) => {
     if (!hasBio) table.text('bio').nullable();
-    if (!hasGender) table.string('gender').nullable();
+    if (!hasGender) table.specificType('gender', 'dating_gender_enum').nullable();
     if (!hasLanguages) table.specificType('languages', 'text[]').notNullable().defaultTo('{English}');
     if (!hasActiveIntents) table.specificType('active_intents', 'text[]').notNullable().defaultTo('{}');
     if (!hasConnectionPreferences) table.jsonb('connection_preferences').notNullable().defaultTo('{}');

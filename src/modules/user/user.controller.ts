@@ -95,7 +95,7 @@ export const updateMe = async (req: AuthRequest, res: Response, next: NextFuncti
   try {
     const userId = req.user!.id;
     const validated = updateMeSchema.parse(req.body);
-    const { display_name, username, interests, bio, gender, city, profile_photo_url, languages } = validated;
+    const { display_name, username, profile_photo_url } = validated;
 
     const user = await userService.findById(userId);
     if (!user) {
@@ -105,15 +105,7 @@ export const updateMe = async (req: AuthRequest, res: Response, next: NextFuncti
     const updates: any = {};
 
     if (display_name !== undefined) updates.display_name = display_name;
-    if (bio !== undefined) updates.bio = bio;
-    if (gender !== undefined) updates.gender = gender;
-    if (city !== undefined) updates.city = city;
     if (profile_photo_url !== undefined) updates.profile_photo_url = profile_photo_url;
-    if (languages !== undefined) updates.languages = languages;
-
-    if (interests !== undefined) {
-      updates.interests = JSON.stringify(interests);
-    }
 
     if (username !== undefined) {
       const normalizedUsername = username.toLowerCase();

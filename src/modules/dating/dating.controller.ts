@@ -344,6 +344,10 @@ export const getPartnerPhotoReveal = async (req: AuthRequest, res: Response): Pr
 };
 
 export const simulateGpsCheckIn = async (req: AuthRequest, res: Response): Promise<void> => {
+  if (process.env.NODE_ENV === 'production') {
+    res.status(StatusCodes.FORBIDDEN).json({ success: false, error: 'Simulated check-in is disabled in production' });
+    return;
+  }
   const userId = req.user!.id;
   const challengeId = req.params.challengeId as string;
   try {

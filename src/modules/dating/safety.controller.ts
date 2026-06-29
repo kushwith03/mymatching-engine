@@ -32,7 +32,7 @@ export const listEmergencyContacts = async (req: Request, res: Response): Promis
 export const deleteEmergencyContact = async (req: Request, res: Response): Promise<void> => {
   try {
     const userId = req.user!.id;
-    const contactId = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+    const contactId = req.params.id as string;
     await safetyService.deleteEmergencyContact(userId, contactId);
     res.status(StatusCodes.OK).json({ message: 'Emergency contact removed' });
   } catch (error: any) {
@@ -54,7 +54,7 @@ export const triggerSos = async (req: Request, res: Response): Promise<void> => 
 export const submitChallengeRating = async (req: Request, res: Response): Promise<void> => {
   try {
     const userId = req.user!.id;
-    const challengeId = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+    const challengeId = req.params.id as string;
     const validated = submitChallengeRatingSchema.parse(req.body);
     const rating = await safetyService.submitChallengeRating(challengeId, userId, validated);
     res.status(StatusCodes.OK).json({ rating });
@@ -66,7 +66,7 @@ export const submitChallengeRating = async (req: Request, res: Response): Promis
 export const cancelChallenge = async (req: Request, res: Response): Promise<void> => {
   try {
     const userId = req.user!.id;
-    const challengeId = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+    const challengeId = req.params.id as string;
     const validated = cancelChallengeSchema.parse(req.body);
     const result = await safetyService.cancelChallenge(userId, challengeId, validated);
     res.status(StatusCodes.OK).json(result);
@@ -87,7 +87,7 @@ export const listIncidents = async (req: Request, res: Response): Promise<void> 
 
 export const resolveIncident = async (req: Request, res: Response): Promise<void> => {
   try {
-    const incidentId = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+    const incidentId = req.params.id as string;
     const { status } = req.body;
     if (!['UNDER_REVIEW', 'RESOLVED', 'DISMISSED'].includes(status)) {
       res.status(StatusCodes.BAD_REQUEST).json({ error: 'Invalid status' });

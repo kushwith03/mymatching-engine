@@ -7,12 +7,7 @@ export const updateMeSchema = z
       .string()
       .regex(/^[a-z0-9._]{3,30}$/)
       .optional(),
-    interests: z.array(z.string()).optional(),
-    bio: z.string().max(1000).nullable().optional(),
-    gender: z.string().optional(),
-    city: z.string().optional(),
     profile_photo_url: z.string().url().nullable().optional(),
-    languages: z.array(z.string()).optional(),
   });
 
 export const updateUniversalProfileSchema = z.object({

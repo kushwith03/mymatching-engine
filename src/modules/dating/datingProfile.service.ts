@@ -64,7 +64,7 @@ export const createProfile = async (data: CreateDatingProfileDTO): Promise<Datin
     throw new Error('Dating profile already exists for this user');
   }
 
-  return datingProfileRepository.createProfile(data);
+  return datingProfileRepository.createProfile(data, undefined, user);
 };
 
 export const getProfileByUserId = async (userId: string): Promise<DatingProfile> => {

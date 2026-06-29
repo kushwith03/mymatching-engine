@@ -4,17 +4,18 @@ import { DatingProfile, CreateDatingProfileDTO, UpdateDatingProfileDTO } from '.
 export const createProfile = async (
   data: CreateDatingProfileDTO,
   trx?: any,
+  existingUser?: any,
 ): Promise<DatingProfile> => {
   const connection = trx || db;
-  const existingUser = await connection('users').where({ id: data.user_id }).first();
-  if (!existingUser) throw new Error('User not found');
+  const user = existingUser || await connection('users').where({ id: data.user_id }).first();
+  if (!user) throw new Error('User not found');
 
-  const intents = existingUser.active_intents || [];
+  const intents = user.active_intents || [];
   const updatedIntents = intents.includes('DATING') ? intents : [...intents, 'DATING'];
 
-  const prefs = typeof existingUser.connection_preferences === 'string'
-    ? JSON.parse(existingUser.connection_preferences)
-    : existingUser.connection_preferences || {};
+  const prefs = typeof user.connection_preferences === 'string'
+    ? JSON.parse(user.connection_preferences)
+    : user.connection_preferences || {};
 
   const newPrefs = {
     ...prefs,
@@ -27,8 +28,8 @@ export const createProfile = async (
   };
 
   await connection('users').where({ id: data.user_id }).update({
-    bio: data.bio ?? existingUser.bio,
-    gender: data.gender ?? existingUser.gender,
+    bio: data.bio ?? user.bio,
+    gender: data.gender ?? user.gender,
     active_intents: updatedIntents,
     connection_preferences: newPrefs,
     updated_at: connection.fn.now(),

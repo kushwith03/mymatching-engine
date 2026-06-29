@@ -54,9 +54,9 @@ export async function up(knex: Knex): Promise<void> {
         .references('id')
         .inTable('mystery_challenges')
         .onDelete('SET NULL');
-      table.string('type').notNullable(); // SOS, FAKE_CHECKIN, LOW_SAFETY, REPORT
-      table.string('severity').notNullable().defaultTo('MEDIUM'); // HIGH, MEDIUM, LOW
-      table.string('status').notNullable().defaultTo('NEW'); // NEW, UNDER_REVIEW, RESOLVED, DISMISSED
+      table.enum('type', ['SOS', 'FAKE_CHECKIN', 'LOW_SAFETY', 'REPORT'], { useNative: true, enumName: 'safety_incident_type_enum' }).notNullable();
+      table.enum('severity', ['HIGH', 'MEDIUM', 'LOW'], { useNative: true, enumName: 'safety_incident_severity_enum' }).notNullable().defaultTo('MEDIUM');
+      table.enum('status', ['NEW', 'UNDER_REVIEW', 'RESOLVED', 'DISMISSED'], { useNative: true, enumName: 'safety_incident_status_enum' }).notNullable().defaultTo('NEW');
       table.text('details').nullable();
       table.timestamps(true, true);
       table.index(['status', 'severity']);
@@ -68,4 +68,7 @@ export async function down(knex: Knex): Promise<void> {
   await knex.schema.dropTableIfExists('safety_incidents');
   await knex.schema.dropTableIfExists('challenge_ratings');
   await knex.schema.dropTableIfExists('user_emergency_contacts');
+  await knex.raw('DROP TYPE IF EXISTS safety_incident_status_enum CASCADE');
+  await knex.raw('DROP TYPE IF EXISTS safety_incident_severity_enum CASCADE');
+  await knex.raw('DROP TYPE IF EXISTS safety_incident_type_enum CASCADE');
 }
