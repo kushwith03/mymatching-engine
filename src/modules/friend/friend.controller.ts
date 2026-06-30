@@ -1,4 +1,4 @@
-import { Request, Response } from 'express';
+import { _Request, Response } from 'express';
 import { StatusCodes } from 'http-status-codes';
 import * as friendService from './friend.service.js';
 import { AuthRequest } from '../../middleware/auth.js';
@@ -22,6 +22,7 @@ export const sendFriendRequest = async (req: AuthRequest, res: Response) => {
   try {
     const friendship = await friendService.sendFriendRequest(userId, targetUserId);
     res.status(StatusCodes.OK).json({ success: true, friendship });
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
   } catch (error: any) {
     if (
       [
@@ -45,6 +46,7 @@ export const acceptFriendRequest = async (req: AuthRequest, res: Response) => {
   try {
     const friendship = await friendService.acceptFriendRequest(userId, targetUserId);
     res.status(StatusCodes.OK).json({ success: true, friendship });
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
   } catch (error: any) {
     if (['NO_PENDING_REQUEST', 'CANNOT_ACCEPT_OWN_REQUEST'].includes(error.message)) {
       res.status(StatusCodes.BAD_REQUEST).json({ success: false, error: error.message });

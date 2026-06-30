@@ -4,18 +4,22 @@ import { generatePastDate } from './seed_helpers.js';
 
 export const generateCommunications = async (
   knex: Knex,
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   clubs: any[],
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   chatRooms: any[],
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   activityRooms: any[],
-  chatMembers: any[]
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  chatMembers: any[],
 ) => {
   console.log('Generating Chat Messages & Feeds...');
   const chatMessagesToInsert = [];
   const feedPostsToInsert = [];
-  
+
   const allRooms = [...chatRooms, ...activityRooms];
   for (const room of allRooms) {
-    const members = chatMembers.filter(m => m.room_id === room.id);
+    const members = chatMembers.filter((m) => m.room_id === room.id);
     if (members.length === 0) continue;
 
     const messageCount = faker.number.int({ min: 0, max: 5 });
@@ -25,7 +29,7 @@ export const generateCommunications = async (
         room_id: room.id,
         user_id: author.user_id,
         content: faker.lorem.sentence(),
-        created_at: generatePastDate(0, 3)
+        created_at: generatePastDate(0, 3),
       });
     }
   }
@@ -43,7 +47,7 @@ export const generateCommunications = async (
         author_id: club.owner_id,
         content: faker.lorem.sentences(2),
         is_announcement: faker.datatype.boolean(),
-        created_at: generatePastDate(0, 10)
+        created_at: generatePastDate(0, 10),
       });
     }
   }

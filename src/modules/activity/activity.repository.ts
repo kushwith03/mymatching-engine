@@ -1,21 +1,30 @@
 import db from '../../database/knex.js';
-import { Activity, ActivityStatus } from './activity.types.js';
+import { Activity, _ActivityStatus } from './activity.types.js';
 import { config } from '../../config/index.js';
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 export const create = async (data: any): Promise<Activity> => {
   const { latitude, longitude, ...rest } = data;
 
   const [activity] = await db('activities')
     .insert({
       ...rest,
-      location_point: db.raw(`ST_SetSRID(ST_MakePoint(?, ?), 4326)::geography`, [longitude, latitude]),
+      location_point: db.raw(`ST_SetSRID(ST_MakePoint(?, ?), 4326)::geography`, [
+        longitude,
+        latitude,
+      ]),
     })
     .returning('*');
 
   return activity;
 };
 
-export const findById = async (id: string, blurLocation = false, trx?: any): Promise<Activity | null> => {
+export const findById = async (
+  id: string,
+  blurLocation = false,
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  trx?: any,
+): Promise<Activity | null> => {
   const connection = trx || db;
   const query = connection('activities').leftJoin('users', 'activities.host_id', 'users.id');
 
@@ -80,6 +89,7 @@ export const update = async (
   id: string,
   data: Partial<Activity>,
   hostId?: string,
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   trx?: any,
 ): Promise<Activity | null> => {
   const connection = trx || db;
@@ -93,6 +103,7 @@ export const update = async (
   return activity || null;
 };
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 export const softDelete = async (id: string, hostId?: string, trx?: any): Promise<number> => {
   const connection = trx || db;
   const query = connection('activities').where({ id });

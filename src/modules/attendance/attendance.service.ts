@@ -16,6 +16,7 @@ export const getByActivityAndUser = async (
   return record || null;
 };
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 export const getByActivity = async (activityId: string): Promise<any[]> => {
   return await db('attendance')
     .join('users', 'attendance.user_id', '=', 'users.id')
@@ -87,10 +88,14 @@ export const hostConfirm = async (
   actorId: string,
   reason?: string,
 ): Promise<Attendance> => {
-  const participation = await db('activity_participants').where({ id: participationId, activity_id: activityId }).first();
+  const participation = await db('activity_participants')
+    .where({ id: participationId, activity_id: activityId })
+    .first();
   if (!participation) throw new Error('Participation record not found');
 
-  const record = await db('attendance').where({ activity_id: activityId, user_id: participation.user_id }).first();
+  const record = await db('attendance')
+    .where({ activity_id: activityId, user_id: participation.user_id })
+    .first();
   if (!record) throw new Error('Attendance record not found');
 
   const activity = await activityService.findById(activityId);

@@ -1,5 +1,5 @@
 import { trustQueue } from '../../workers/trust.worker.js';
-import db from '../../database/knex.js';
+import _db from '../../database/knex.js';
 import logger from '../../utils/logger.js';
 
 export enum ReminderType {

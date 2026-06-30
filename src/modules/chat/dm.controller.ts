@@ -17,6 +17,7 @@ export const getOrCreateDm = async (req: AuthRequest, res: Response) => {
 
     const roomId = await dmService.getOrCreateDmRoom(currentUserId, targetUserId);
     res.json({ roomId });
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
   } catch (error: any) {
     res.status(500).json({ error: error.message });
   }
@@ -27,6 +28,7 @@ export const listDms = async (req: AuthRequest, res: Response) => {
     const currentUserId = req.user!.id;
     const dms = await dmService.listDms(currentUserId);
     res.json({ data: dms });
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
   } catch (error: any) {
     res.status(500).json({ error: error.message });
   }
@@ -36,6 +38,7 @@ export const getUnifiedInbox = async (req: AuthRequest, res: Response, next: Nex
   try {
     const inbox = await chatService.getUnifiedInbox(req.user!.id);
     res.json({ data: inbox });
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
   } catch (error: any) {
     next(error);
   }
@@ -57,6 +60,7 @@ export const getDmMessages = async (req: AuthRequest, res: Response) => {
 
     const messages = await messageRepository.listByRoom(roomId);
     res.json({ data: messages });
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
   } catch (error: any) {
     res.status(500).json({ error: error.message });
   }
@@ -75,11 +79,11 @@ export const postDmMessage = async (req: AuthRequest, res: Response) => {
       .where({ 'chat_members.room_id': roomId, 'chat_members.user_id': currentUserId })
       .select('chat_members.*', 'chat_rooms.status as room_status')
       .first();
-      
+
     if (!member) {
       return res.status(403).json({ error: 'Not a member of this chat room' });
     }
-    
+
     if (member.room_status === 'ARCHIVED') {
       return res.status(403).json({ error: 'This chat room is archived and read-only' });
     }
@@ -91,13 +95,14 @@ export const postDmMessage = async (req: AuthRequest, res: Response) => {
     });
 
     // Attach user details for the real-time payload in the background
-    userService.getUserBasicProfileCached(currentUserId)
-      .then(senderUser => {
+    userService
+      .getUserBasicProfileCached(currentUserId)
+      .then((senderUser) => {
         const socketPayload = {
           ...message,
           display_name: senderUser?.display_name,
           username: senderUser?.username,
-          profile_photo_url: senderUser?.profile_photo_url
+          profile_photo_url: senderUser?.profile_photo_url,
         };
         io.to(`room_${roomId}`).emit('new_message', socketPayload);
       })
@@ -106,6 +111,7 @@ export const postDmMessage = async (req: AuthRequest, res: Response) => {
       });
 
     res.status(201).json(message);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
   } catch (error: any) {
     res.status(500).json({ error: error.message });
   }

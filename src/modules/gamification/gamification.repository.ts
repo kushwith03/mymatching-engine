@@ -42,6 +42,7 @@ export class GamificationRepository {
         })
         .returning('*');
       return badge;
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
     } catch (error: any) {
       if (error.code === '23505') {
         // Unique violation

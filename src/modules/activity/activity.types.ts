@@ -1,6 +1,9 @@
-export type ActivityStatus = 'DRAFT' | 'PUBLISHED' | 'OPEN' | 'FULL' | 'ONGOING' | 'COMPLETED' | 'CANCELLED';
-export type ActivityCategory = 'SPORTS' | 'SOCIAL' | 'PARTY' | 'ENTERTAINMENT' | 'TRAVEL' | 'LIFESTYLE' | 'INDOOR' | 'OUTDOOR'; // Keeping old ones for typesafety during overlap
+export type ActivityStatus =
+  'DRAFT' | 'PUBLISHED' | 'OPEN' | 'FULL' | 'ONGOING' | 'COMPLETED' | 'CANCELLED';
+export type ActivityCategory =
+  'SPORTS' | 'SOCIAL' | 'PARTY' | 'ENTERTAINMENT' | 'TRAVEL' | 'LIFESTYLE' | 'INDOOR' | 'OUTDOOR'; // Keeping old ones for typesafety during overlap
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 export interface Activity extends Record<string, any> {
   id: string;
   host_id: string;

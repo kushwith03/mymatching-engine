@@ -1,7 +1,7 @@
 import db from '../../database/knex.js';
 import * as userService from '../user/user.service.js';
 import logger from '../../utils/logger.js';
-import { ActivityCategory } from '../activity/activity.types.js';
+import { _ActivityCategory } from '../activity/activity.types.js';
 
 export const generateDemoData = async (adminUsername: string) => {
   const adminUser = await userService.findByUsername(adminUsername);

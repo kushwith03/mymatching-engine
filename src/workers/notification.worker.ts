@@ -13,18 +13,21 @@ export const startNotificationWorker = () => {
   const notificationWorker = new Worker<NotificationJobData>(
     'notification-queue',
     async (job: Job<NotificationJobData>) => {
-      logger.info(`Processing notification job ${job.id} for user ${job.data.payload?.recipient_id}`);
-      
+      logger.info(
+        `Processing notification job ${job.id} for user ${job.data.payload?.recipient_id}`,
+      );
+
       if (job.name === 'dispatch-notification') {
         await notificationService.createNotification(job.data.payload);
       }
     },
-    { 
+    {
       connection: createBullConnection('NotificationWorker'),
-      concurrency: 5, 
-    }
+      concurrency: 5,
+    },
   );
 
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   notificationWorker.on('error', (err: any) => {
     if (err.code === 'ECONNREFUSED' && config.nodeEnv !== 'production') return;
     logger.error('Notification worker error:', err);

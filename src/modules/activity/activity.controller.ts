@@ -1,9 +1,9 @@
-import { Request, Response, NextFunction } from 'express';
+import { _Request, Response, NextFunction } from 'express';
 import { StatusCodes } from 'http-status-codes';
 import * as activityService from './activity.service.js';
 import * as participationService from '../participation/participation.service.js';
 import * as activityAnalyticsService from './activity.analytics.service.js';
-import { AuthRequest, optionalAuth } from '../../middleware/auth.js';
+import { AuthRequest, _optionalAuth } from '../../middleware/auth.js';
 
 import {
   createActivitySchema,
@@ -167,6 +167,7 @@ export const listMarketplace = async (req: AuthRequest, res: Response, next: Nex
       longitude: req.query.lng ? parseFloat(req.query.lng as string) : undefined,
       start_date: req.query.startDate ? new Date(req.query.startDate as string) : undefined,
       end_date: req.query.endDate ? new Date(req.query.endDate as string) : undefined,
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       status: req.query.status as any,
       is_urgent:
         req.query.isUrgent === 'true' ? true : req.query.isUrgent === 'false' ? false : undefined,

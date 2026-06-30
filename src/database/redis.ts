@@ -23,7 +23,7 @@ redisClient.on('error', (err) => {
 });
 
 // Initiate connection immediately to avoid "client closed" errors during middleware initialization
-redisClient.connect().catch((error) => {
+redisClient.connect().catch((_error) => {
   logger.warn('NOTICE: Initial Redis connection failed. Automation may be disabled.');
 });
 
@@ -33,7 +33,7 @@ export const connectRedis = async () => {
       await redisClient.connect();
     }
     logger.info('Redis connected successfully');
-  } catch (error) {
+  } catch (_error) {
     logger.warn('NOTICE: Redis not found at ' + config.redis.url + '. Automation is DISABLED.');
   }
 };

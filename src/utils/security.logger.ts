@@ -24,6 +24,7 @@ interface SecurityLogPayload {
   phone?: string;
   provider?: string;
   reason?: string;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   metadata?: any;
 }
 

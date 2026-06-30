@@ -5,6 +5,7 @@ import { notificationQueue } from '../../workers/notification.queue.js';
 
 export const createNotification = async (
   data: CreateNotificationDTO,
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   trx?: any,
 ): Promise<Notification> => {
   // Deduplication logic for 'JOIN_REQUEST' and status flips
@@ -50,11 +51,15 @@ export const markAllAsRead = async (userId: string): Promise<void> => {
 };
 
 export const queueNotification = async (payload: CreateNotificationDTO) => {
-  await notificationQueue.add('dispatch-notification', { payload }, {
-    attempts: 3,
-    backoff: {
-      type: 'exponential',
-      delay: 1000,
-    }
-  });
+  await notificationQueue.add(
+    'dispatch-notification',
+    { payload },
+    {
+      attempts: 3,
+      backoff: {
+        type: 'exponential',
+        delay: 1000,
+      },
+    },
+  );
 };

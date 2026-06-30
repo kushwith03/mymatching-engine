@@ -124,7 +124,9 @@ export const processActivityOutcomes = async (activityId: string) => {
           trx,
         });
 
-        await trx('users').where({ id: activity.host_id }).increment('completed_activities_count', 1);
+        await trx('users')
+          .where({ id: activity.host_id })
+          .increment('completed_activities_count', 1);
 
         // Record dummy outcome for host to prevent re-processing
         await trx('attendance_outcomes').insert({
@@ -171,6 +173,7 @@ export const processActivityOutcomes = async (activityId: string) => {
   });
 };
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 export const handleHostGhosting = async (hostId: string, activityId: string, trx: any) => {
   const pointsDelta = TRUST_CONFIG.POINTS[TrustEventType.HOST_GHOSTED];
 
@@ -184,6 +187,7 @@ export const handleHostGhosting = async (hostId: string, activityId: string, trx
   });
 };
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 export const handleCancellation = async (activityId: string, userId: string, trx: any) => {
   const activity = await trx('activities').where({ id: activityId }).first();
   if (!activity) return;

@@ -46,7 +46,7 @@ export const config = {
     brevoSmtpLogin: process.env.BREVO_SMTP_LOGIN || '',
     brevoSmtpKey: process.env.BREVO_SMTP_KEY || '',
     fromEmail: process.env.EMAIL_FROM || 'MyMatching <noreply@mymatching.app>',
-  }
+  },
 };
 
 export const validateConfig = () => {

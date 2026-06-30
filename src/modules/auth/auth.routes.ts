@@ -3,7 +3,7 @@ import multer from 'multer';
 import * as authController from './auth.controller.js';
 import * as oauthController from './oauth.controller.js';
 import * as verificationController from './verification.controller.js';
-import { authMiddleware, optionalAuth } from '../../middleware/auth.js';
+import { authMiddleware, _optionalAuth } from '../../middleware/auth.js';
 import {
   otpRequestLimiter,
   otpVerifyLimiter,
@@ -16,12 +16,16 @@ const upload = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: 5 * 1024 * 1024 }, // 5MB limit
   fileFilter: (req, file, cb) => {
-    if (file.mimetype === 'application/zip' || file.mimetype === 'application/x-zip-compressed' || file.originalname.endsWith('.zip')) {
+    if (
+      file.mimetype === 'application/zip' ||
+      file.mimetype === 'application/x-zip-compressed' ||
+      file.originalname.endsWith('.zip')
+    ) {
       cb(null, true);
     } else {
       cb(new Error('Only ZIP files are allowed'));
     }
-  }
+  },
 });
 
 router.post('/register', authController.registerEmail);

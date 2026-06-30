@@ -103,6 +103,6 @@ export const getWelcomeEmailTemplate = (displayName: string, frontendUrl: string
 
   return getEmailLayout({
     title: 'Welcome to MyMatching',
-    content
+    content,
   });
 };

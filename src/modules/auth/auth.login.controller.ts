@@ -9,7 +9,7 @@ export const loginEmail = async (req: Request, res: Response, next: NextFunction
   try {
     const { email, password } = req.body;
     const user = await authService.loginWithEmail(email, password);
-    
+
     const { accessToken, refreshToken } = authService.generateTokens(user.id);
     await authService.storeRefreshToken(user.id, refreshToken);
 
@@ -17,10 +17,11 @@ export const loginEmail = async (req: Request, res: Response, next: NextFunction
       event: SecurityEvent.LOGIN_SUCCESS,
       userId: user.id,
       ip: req.ip,
-      provider: 'EMAIL'
+      provider: 'EMAIL',
     });
     setAuthCookies(res, accessToken, refreshToken);
     res.status(StatusCodes.OK).json({ user });
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
   } catch (error: any) {
     if (error.message === 'INVALID_CREDENTIALS') {
       return res.status(StatusCodes.UNAUTHORIZED).json({ error: 'Invalid email or password' });

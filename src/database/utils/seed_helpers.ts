@@ -4,14 +4,24 @@ import { faker } from '@faker-js/faker';
 export const generateFutureDate = (minDays: number, maxDays: number) => {
   const d = new Date();
   d.setDate(d.getDate() + faker.number.int({ min: minDays, max: maxDays }));
-  d.setHours(faker.number.int({ min: 8, max: 20 }), faker.helpers.arrayElement([0, 15, 30, 45]), 0, 0);
+  d.setHours(
+    faker.number.int({ min: 8, max: 20 }),
+    faker.helpers.arrayElement([0, 15, 30, 45]),
+    0,
+    0,
+  );
   return d;
 };
 
 export const generatePastDate = (minDays: number, maxDays: number) => {
   const d = new Date();
   d.setDate(d.getDate() - faker.number.int({ min: minDays, max: maxDays }));
-  d.setHours(faker.number.int({ min: 8, max: 20 }), faker.helpers.arrayElement([0, 15, 30, 45]), 0, 0);
+  d.setHours(
+    faker.number.int({ min: 8, max: 20 }),
+    faker.helpers.arrayElement([0, 15, 30, 45]),
+    0,
+    0,
+  );
   return d;
 };
 
@@ -29,9 +39,19 @@ export const generateUsers = async (knex: Knex, count: number) => {
   return await knex('users').insert(usersToInsert).returning('*');
 };
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 export const generateClubs = async (knex: Knex, count: number, users: any[]) => {
   console.log('Generating Clubs...');
-  const clubCategories = ['SPORTS', 'SOCIAL', 'PARTY', 'ENTERTAINMENT', 'TRAVEL', 'LIFESTYLE', 'INDOOR', 'OUTDOOR'];
+  const clubCategories = [
+    'SPORTS',
+    'SOCIAL',
+    'PARTY',
+    'ENTERTAINMENT',
+    'TRAVEL',
+    'LIFESTYLE',
+    'INDOOR',
+    'OUTDOOR',
+  ];
   const clubsToInsert = Array.from({ length: count }).map(() => {
     const name = faker.company.name() + ' Club ' + faker.string.uuid().slice(0, 5);
     return {

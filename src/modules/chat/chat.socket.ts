@@ -76,7 +76,7 @@ export const setupSocketHandlers = (io: Server) => {
           const participation = await db('activity_participants')
             .where({ activity_id: activityId, user_id: userId })
             .first();
-          
+
           if (!isHost && (!participation || participation.status !== 'APPROVED')) {
             socket.emit('error', 'Unauthorized: Not an approved participant');
             return;

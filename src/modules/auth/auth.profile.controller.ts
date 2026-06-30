@@ -3,6 +3,7 @@ import { StatusCodes } from 'http-status-codes';
 import db from '../../database/knex.js';
 import * as userService from '../user/user.service.js';
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 export const getMe = async (req: any, res: Response, next: NextFunction) => {
   try {
     const user = await userService.findById(req.user.id);
@@ -31,7 +32,7 @@ export const getMe = async (req: any, res: Response, next: NextFunction) => {
         };
       }
     }
-    
+
     const googleIdentity = await db('user_identities')
       .where({ user_id: user.id, provider: 'GOOGLE' })
       .first();

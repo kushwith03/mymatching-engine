@@ -9,8 +9,11 @@ const applyDefaultKeysetPagination = (query: Knex.QueryBuilder, cursorComponents
   query.where(function () {
     this.where('activities.is_urgent', '<', isUrgent)
       .orWhere(function () {
-        this.where('activities.is_urgent', '=', isUrgent)
-          .where('activities.start_time', '>', startTime);
+        this.where('activities.is_urgent', '=', isUrgent).where(
+          'activities.start_time',
+          '>',
+          startTime,
+        );
       })
       .orWhere(function () {
         this.where('activities.is_urgent', '=', isUrgent)
@@ -30,8 +33,11 @@ const applyTrendingKeysetPagination = (query: Knex.QueryBuilder, cursorComponent
   query.where(function () {
     this.where('activities.is_urgent', '<', isUrgent)
       .orWhere(function () {
-        this.where('activities.is_urgent', '=', isUrgent)
-          .where('activities.approved_count', '<', approvedCount);
+        this.where('activities.is_urgent', '=', isUrgent).where(
+          'activities.approved_count',
+          '<',
+          approvedCount,
+        );
       })
       .orWhere(function () {
         this.where('activities.is_urgent', '=', isUrgent)
@@ -53,11 +59,9 @@ const applyNewestKeysetPagination = (query: Knex.QueryBuilder, cursorComponents:
   const id = cursorComponents[2];
 
   query.where(function () {
-    this.where('activities.created_at', '<', createdAt)
-      .orWhere(function () {
-        this.where('activities.created_at', '=', createdAt)
-          .where('activities.id', '>', id);
-      });
+    this.where('activities.created_at', '<', createdAt).orWhere(function () {
+      this.where('activities.created_at', '=', createdAt).where('activities.id', '>', id);
+    });
   });
 };
 
@@ -67,11 +71,9 @@ const applyPopularKeysetPagination = (query: Knex.QueryBuilder, cursorComponents
   const id = cursorComponents[2];
 
   query.where(function () {
-    this.where('activities.approved_count', '<', approvedCount)
-      .orWhere(function () {
-        this.where('activities.approved_count', '=', approvedCount)
-          .where('activities.id', '>', id);
-      });
+    this.where('activities.approved_count', '<', approvedCount).orWhere(function () {
+      this.where('activities.approved_count', '=', approvedCount).where('activities.id', '>', id);
+    });
   });
 };
 

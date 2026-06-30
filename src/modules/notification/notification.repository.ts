@@ -1,6 +1,7 @@
 import db from '../../database/knex.js';
 import { Notification, CreateNotificationDTO } from './notification.types.js';
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 export const create = async (data: CreateNotificationDTO, trx?: any): Promise<Notification> => {
   const connection = trx || db;
   const [notification] = await connection('notifications')

@@ -1,4 +1,4 @@
-export const getPasswordResetEmailTemplate = (resetUrl: string, frontendUrl: string): string => {
+export const getPasswordResetEmailTemplate = (resetUrl: string, _frontendUrl: string): string => {
   return `
 <!DOCTYPE html>
 <html>

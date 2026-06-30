@@ -26,6 +26,7 @@ export const checkInPIN = async (req: AuthRequest, res: Response, next: NextFunc
 
     const record = await attendanceService.checkInPIN(activityId, req.user!.id, pin);
     res.status(StatusCodes.OK).json({ attendance: record });
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
   } catch (error: any) {
     if (error.message === 'Invalid check-in PIN') {
       import('../../utils/security.logger.js').then(({ logSecurityEvent, SecurityEvent }) => {
@@ -84,7 +85,7 @@ export const listActivityAttendance = async (
 export const hostConfirm = async (req: AuthRequest, res: Response, next: NextFunction) => {
   try {
     const { participationId, reason } = req.body;
-    
+
     if (!participationId) {
       return res.status(StatusCodes.BAD_REQUEST).json({ error: 'participationId is required' });
     }

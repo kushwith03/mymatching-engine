@@ -2,6 +2,7 @@ import db from '../../database/knex.js';
 import * as reviewRepository from './review.repository.js';
 import { ReviewType } from './review.types.js';
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 export const updateAggregatedRatings = async (userId: string, trx?: any) => {
   const connection = trx || db;
 

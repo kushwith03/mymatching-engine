@@ -11,17 +11,18 @@ export const startEmailWorker = () => {
     'email-queue',
     async (job: Job<WelcomeEmailJobData>) => {
       logger.info(`Processing email job ${job.id} for ${job.data.email}`);
-      
+
       if (job.name === 'welcome-email') {
         await sendWelcomeEmail(job.data.email, job.data.displayName);
       }
     },
-    { 
+    {
       connection: createBullConnection('EmailWorker'),
       concurrency: 5, // Send up to 5 emails concurrently
-    }
+    },
   );
 
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   emailWorker.on('error', (err: any) => {
     if (err.code === 'ECONNREFUSED' && config.nodeEnv !== 'production') return;
     logger.error('Email worker error:', err);

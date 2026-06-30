@@ -43,7 +43,7 @@ const createStore = (prefix: string) => {
       }
       try {
         return await redisClient.sendCommand(args);
-      } catch (err) {
+      } catch (_err) {
         // Log error and fail-open gracefully
         return null;
       }

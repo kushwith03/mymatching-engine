@@ -26,13 +26,16 @@ connection.on('connect', () => {
 });
 
 connection.on('error', (err) => {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   if ((err as any).code === 'ECONNREFUSED') return; // Silence logs
   logger.error('Trust Worker: Redis Error', err);
 });
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 export const trustQueue = new Queue('trust-jobs', { connection: connection as any });
 
 // Silence queue errors to prevent process crash
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 trustQueue.on('error', (err: any) => {
   if (err.code === 'ECONNREFUSED') return;
 });
@@ -146,9 +149,16 @@ export const startTrustWorker = () => {
         if (job.name === 'dispatch-club-announcement') {
           const { clubId, userId, payloadContent, postId, clubName } = job.data;
           logger.info(`Worker: Dispatching announcements for club ${clubId} from post ${postId}`);
-          await clubNotificationService.dispatchAnnouncement(clubId, userId, payloadContent, postId, clubName);
+          await clubNotificationService.dispatchAnnouncement(
+            clubId,
+            userId,
+            payloadContent,
+            postId,
+            clubName,
+          );
         }
       },
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       { connection: connection as any },
     );
 
@@ -196,6 +206,7 @@ export const startTrustWorker = () => {
     });
 
     worker.on('error', (err) => {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       if ((err as any).code === 'ECONNREFUSED') return;
     });
 
@@ -210,5 +221,5 @@ export const closeTrustWorker = async () => {
   try {
     await trustQueue.close();
     connection.disconnect();
-  } catch (err) {}
+  } catch (_err) {}
 };

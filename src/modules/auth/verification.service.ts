@@ -2,7 +2,7 @@ import unzipper from 'unzipper';
 import { XMLParser } from 'fast-xml-parser';
 import crypto from 'crypto';
 import db from '../../database/knex.js';
-import * as userService from '../user/user.service.js';
+import * as _userService from '../user/user.service.js';
 import * as trustTierService from '../trust/trust.tier.service.js';
 import * as notificationService from '../notification/notification.service.js';
 import { NotificationType } from '../notification/notification.types.js';
@@ -51,6 +51,7 @@ export const processAadhaarZip = async (userId: string, zipBuffer: Buffer, share
     }
 
     xmlString = Buffer.concat(chunks).toString('utf-8');
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
   } catch (error: any) {
     logger.warn(`Failed to extract Aadhaar ZIP for user ${userId}. Reason: ${error.message}`);
     throw new VerificationError(
@@ -120,7 +121,7 @@ export const processAadhaarZip = async (userId: string, zipBuffer: Buffer, share
     const ageDifMs = Date.now() - dobDate.getTime();
     const ageDate = new Date(ageDifMs);
     age = Math.abs(ageDate.getUTCFullYear() - 1970);
-  } catch (e) {
+  } catch (_e) {
     logger.warn('Failed to calculate age from DOB', dob);
   }
 

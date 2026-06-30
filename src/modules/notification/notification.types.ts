@@ -27,6 +27,7 @@ export interface Notification {
   title: string;
   body: string;
   is_read: boolean;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   metadata: any;
   created_at: Date;
   deleted_at: Date | null;
@@ -39,5 +40,6 @@ export interface CreateNotificationDTO {
   type: NotificationType;
   title: string;
   body: string;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   metadata?: any;
 }

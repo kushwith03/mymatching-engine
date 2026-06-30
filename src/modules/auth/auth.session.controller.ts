@@ -49,7 +49,7 @@ export const logout = async (req: Request, res: Response, next: NextFunction) =>
       try {
         const userId = await authService.verifyRefreshToken(token);
         if (userId) logSecurityEvent({ event: SecurityEvent.LOGOUT, userId, ip: req.ip });
-      } catch (e) {}
+      } catch (_e) {}
       await authService.revokeRefreshToken(token);
     }
     clearAuthCookies(res);

@@ -13,6 +13,7 @@ export const getMyGamificationProfile = async (req: AuthRequest, res: Response) 
 
     const data = await gamificationService.getProfileAndBadges(userId);
     res.json(data);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
   } catch (error: any) {
     res.status(500).json({ error: error.message || 'Failed to fetch gamification profile' });
   }
@@ -23,6 +24,7 @@ export const getUserGamificationProfile = async (req: AuthRequest, res: Response
     const { userId } = req.params;
     const data = await gamificationService.getProfileAndBadges(userId);
     res.json(data);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
   } catch (error: any) {
     res.status(500).json({ error: error.message || 'Failed to fetch gamification profile' });
   }

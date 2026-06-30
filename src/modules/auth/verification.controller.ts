@@ -35,6 +35,7 @@ export const verifyAadhaar = async (req: AuthRequest, res: Response, next: NextF
     res
       .status(StatusCodes.OK)
       .json({ message: 'Identity verified successfully.', identity_tier: 2 });
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
   } catch (error: any) {
     if (error instanceof verificationService.VerificationError) {
       return res.status(error.statusCode).json({ error: error.message });

@@ -9,6 +9,7 @@ export const createRestriction = async (params: {
   type: RestrictionType;
   durationHours: number;
   reason?: string;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   trx?: any;
 }) => {
   const connection = params.trx || db;

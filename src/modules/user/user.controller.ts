@@ -78,7 +78,9 @@ export const searchUsers = async (req: AuthRequest, res: Response, next: NextFun
   try {
     const { q } = req.query;
     if (!q || typeof q !== 'string' || q.length < 2) {
-      return res.status(StatusCodes.BAD_REQUEST).json({ error: 'Search query must be at least 2 characters long' });
+      return res
+        .status(StatusCodes.BAD_REQUEST)
+        .json({ error: 'Search query must be at least 2 characters long' });
     }
 
     const users = await userService.searchUsers(req.user!.id, q, 50);
@@ -99,6 +101,7 @@ export const updateMe = async (req: AuthRequest, res: Response, next: NextFuncti
       return res.status(StatusCodes.NOT_FOUND).json({ error: 'User not found' });
     }
 
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const updates: any = {};
 
     if (display_name !== undefined) {

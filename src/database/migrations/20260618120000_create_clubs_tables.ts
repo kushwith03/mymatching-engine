@@ -7,7 +7,13 @@ export async function up(knex: Knex): Promise<void> {
     table.string('name', 100).notNullable().unique();
     table.string('slug', 100).notNullable().unique();
     table.text('description').notNullable();
-    table.enum('category', ['SPORTS', 'SOCIAL', 'PARTY', 'ENTERTAINMENT', 'TRAVEL', 'LIFESTYLE', 'INDOOR', 'OUTDOOR'], { useNative: true, enumName: 'activity_category_enum' }).notNullable();
+    table
+      .enum(
+        'category',
+        ['SPORTS', 'SOCIAL', 'PARTY', 'ENTERTAINMENT', 'TRAVEL', 'LIFESTYLE', 'INDOOR', 'OUTDOOR'],
+        { useNative: true, enumName: 'activity_category_enum' },
+      )
+      .notNullable();
     table.string('city', 100).notNullable().index();
     table.string('cover_image_url', 255).nullable();
     table.string('logo_url', 255).nullable();
@@ -18,7 +24,7 @@ export async function up(knex: Knex): Promise<void> {
     table.timestamp('created_at').defaultTo(knex.fn.now());
     table.timestamp('updated_at').defaultTo(knex.fn.now());
     table.timestamp('deleted_at').nullable();
-    
+
     table.index(['slug']);
     table.index(['category', 'city']);
   });
@@ -28,7 +34,10 @@ export async function up(knex: Knex): Promise<void> {
     table.uuid('club_id').notNullable().references('id').inTable('clubs').onDelete('CASCADE');
     table.uuid('user_id').notNullable().references('id').inTable('users').onDelete('CASCADE');
     table.enum('role', ['OWNER', 'ADMIN', 'MEMBER']).notNullable().defaultTo('MEMBER');
-    table.enum('status', ['PENDING', 'APPROVED', 'REJECTED', 'BANNED']).notNullable().defaultTo('APPROVED');
+    table
+      .enum('status', ['PENDING', 'APPROVED', 'REJECTED', 'BANNED'])
+      .notNullable()
+      .defaultTo('APPROVED');
     table.timestamp('joined_at').defaultTo(knex.fn.now());
 
     table.primary(['club_id', 'user_id']);

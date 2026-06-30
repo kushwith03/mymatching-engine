@@ -6,7 +6,9 @@ export const logTrustEvent = async (params: {
   event_type: TrustEventType;
   points_delta: number;
   reason?: string;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   metadata?: any;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   trx?: any;
 }) => {
   const user = await trustRepository.findUserForUpdate(params.user_id, params.trx);
