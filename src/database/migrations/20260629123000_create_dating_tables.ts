@@ -52,7 +52,7 @@ export async function up(knex: Knex): Promise<void> {
     table.unique(['sender_id', 'receiver_id']);
     table.index(['receiver_id', 'status']);
     table.index('scheduled_at');
-    table.check('?? != ??', ['sender_id', 'receiver_id'], 'check_no_self_match');
+    table.check('sender_id != receiver_id', undefined, 'check_no_self_match');
   });
 
   // GIST index for dating match spatial queries

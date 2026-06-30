@@ -61,7 +61,7 @@ describe('Safety & Trust Service Integration', () => {
       .insert({
         match_id: matchId,
         title: 'Safety Test Challenge',
-        status: 'CONFIRMED',
+        status: 'ACTIVE',
       })
       .returning('*');
     challengeId = challenge.id;

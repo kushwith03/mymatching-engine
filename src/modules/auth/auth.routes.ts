@@ -12,7 +12,7 @@ import {
 } from '../../middleware/rate-limit.js';
 
 const router = Router();
-const upload = multer({
+const zipUpload = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: 5 * 1024 * 1024 }, // 5MB limit
   fileFilter: (req, file, cb) => {
@@ -52,7 +52,7 @@ router.post(
   authMiddleware,
   identityVerificationHourlyLimiter,
   identityVerificationDailyLimiter,
-  upload.single('zipFile'),
+  zipUpload.single('zipFile'),
   verificationController.verifyAadhaar,
 );
 
