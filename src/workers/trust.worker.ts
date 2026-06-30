@@ -146,7 +146,13 @@ export const startTrustWorker = () => {
         if (job.name === 'dispatch-club-announcement') {
           const { clubId, userId, payloadContent, postId, clubName } = job.data;
           logger.info(`Worker: Dispatching announcements for club ${clubId} from post ${postId}`);
-          await clubNotificationService.dispatchAnnouncement(clubId, userId, payloadContent, postId, clubName);
+          await clubNotificationService.dispatchAnnouncement(
+            clubId,
+            userId,
+            payloadContent,
+            postId,
+            clubName,
+          );
         }
       },
       { connection: connection as any },

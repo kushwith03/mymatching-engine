@@ -4,7 +4,16 @@ export const createActivitySchema = z
   .object({
     title: z.string().min(5).max(100),
     description: z.string().max(2000).optional(),
-    category: z.enum(['SPORTS', 'SOCIAL', 'PARTY', 'ENTERTAINMENT', 'TRAVEL', 'LIFESTYLE', 'INDOOR', 'OUTDOOR']),
+    category: z.enum([
+      'SPORTS',
+      'SOCIAL',
+      'PARTY',
+      'ENTERTAINMENT',
+      'TRAVEL',
+      'LIFESTYLE',
+      'INDOOR',
+      'OUTDOOR',
+    ]),
     sub_category: z.string().max(50).optional().nullable(),
     venue_name: z.string().min(3).max(100),
     venue_locality: z.string().min(3).max(100).optional(),
@@ -41,7 +50,18 @@ export const updateActivitySchema = z
   .object({
     title: z.string().min(5).max(100).optional(),
     description: z.string().max(2000).optional(),
-    category: z.enum(['SPORTS', 'SOCIAL', 'PARTY', 'ENTERTAINMENT', 'TRAVEL', 'LIFESTYLE', 'INDOOR', 'OUTDOOR']).optional(),
+    category: z
+      .enum([
+        'SPORTS',
+        'SOCIAL',
+        'PARTY',
+        'ENTERTAINMENT',
+        'TRAVEL',
+        'LIFESTYLE',
+        'INDOOR',
+        'OUTDOOR',
+      ])
+      .optional(),
     sub_category: z.string().max(50).optional().nullable(),
     venue_name: z.string().min(3).max(100).optional(),
     venue_locality: z.string().min(3).max(100).optional(),
@@ -74,7 +94,7 @@ export const updateActivitySchema = z
       }
       return true;
     },
-    { message: 'Start time must be in the future', path: ['start_time'] }
+    { message: 'Start time must be in the future', path: ['start_time'] },
   )
   .refine(
     (data) => {
@@ -83,7 +103,7 @@ export const updateActivitySchema = z
       }
       return true;
     },
-    { message: 'End time must be after start time', path: ['end_time'] }
+    { message: 'End time must be after start time', path: ['end_time'] },
   );
 
 export const transitionStatusSchema = z

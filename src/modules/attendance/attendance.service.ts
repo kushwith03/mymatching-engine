@@ -87,10 +87,14 @@ export const hostConfirm = async (
   actorId: string,
   reason?: string,
 ): Promise<Attendance> => {
-  const participation = await db('activity_participants').where({ id: participationId, activity_id: activityId }).first();
+  const participation = await db('activity_participants')
+    .where({ id: participationId, activity_id: activityId })
+    .first();
   if (!participation) throw new Error('Participation record not found');
 
-  const record = await db('attendance').where({ activity_id: activityId, user_id: participation.user_id }).first();
+  const record = await db('attendance')
+    .where({ activity_id: activityId, user_id: participation.user_id })
+    .first();
   if (!record) throw new Error('Attendance record not found');
 
   const activity = await activityService.findById(activityId);

@@ -22,7 +22,9 @@ export const getRoomByReference = async (
   type: 'ACTIVITY' | 'GROUP' | 'CLUB' | 'DM' | 'VETTING',
   referenceId: string,
 ) => {
-  const isUUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(referenceId);
+  const isUUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
+    referenceId,
+  );
   if (isUUID) {
     return await db('chat_rooms').where({ type, reference_id: referenceId }).first();
   } else {
@@ -46,7 +48,9 @@ export const getOrCreateRoom = async (
     return room.id;
   }
 
-  const isUUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(referenceId);
+  const isUUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
+    referenceId,
+  );
   const insertData: any = { type };
   if (isUUID) {
     insertData.reference_id = referenceId;
@@ -54,9 +58,7 @@ export const getOrCreateRoom = async (
     insertData.reference_string = referenceId;
   }
 
-  const [newRoom] = await db('chat_rooms')
-    .insert(insertData)
-    .returning('*');
+  const [newRoom] = await db('chat_rooms').insert(insertData).returning('*');
   return newRoom.id;
 };
 
@@ -87,9 +89,7 @@ export const listByRoom = async (roomId: string, limit = 50): Promise<ActivityMe
 };
 
 export const update = async (id: string, content: string): Promise<ActivityMessage> => {
-  await db('chat_messages')
-    .where({ id })
-    .update({ content, updated_at: new Date() });
+  await db('chat_messages').where({ id }).update({ content, updated_at: new Date() });
 
   const fullMessage = await buildFullMessageQuery().where({ 'cm.id': id }).first();
 

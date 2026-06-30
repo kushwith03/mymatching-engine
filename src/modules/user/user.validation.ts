@@ -7,9 +7,23 @@ export const updateMeSchema = z
       .string()
       .regex(/^[a-z0-9._]{3,30}$/)
       .optional(),
-    interests: z.array(z.string()).optional(),
-  })
-  .strict(); // strict() prevents extra fields
+    profile_photo_url: z.string().url().nullable().optional(),
+  });
+
+export const updateUniversalProfileSchema = z.object({
+  display_name: z.string().min(3).max(50).optional(),
+  profile_photo_url: z.string().url().nullable().optional(),
+  city: z.string().optional(),
+  bio: z.string().max(1000).nullable().optional(),
+  gender: z.string().optional(),
+  interests: z.array(z.string()).optional(),
+  languages: z.array(z.string()).optional(),
+});
+
+export const updateIntentsSchema = z.object({
+  active_intents: z.array(z.string()).optional(),
+  connection_preferences: z.record(z.string(), z.any()).optional(),
+});
 
 export const createReportSchema = z
   .object({

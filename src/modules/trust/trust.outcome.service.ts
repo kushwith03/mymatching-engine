@@ -124,7 +124,9 @@ export const processActivityOutcomes = async (activityId: string) => {
           trx,
         });
 
-        await trx('users').where({ id: activity.host_id }).increment('completed_activities_count', 1);
+        await trx('users')
+          .where({ id: activity.host_id })
+          .increment('completed_activities_count', 1);
 
         // Record dummy outcome for host to prevent re-processing
         await trx('attendance_outcomes').insert({

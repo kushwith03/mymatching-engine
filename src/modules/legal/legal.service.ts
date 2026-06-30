@@ -1,6 +1,5 @@
 import db from '../../database/knex.js';
 
-
 export const getUserAgreements = async (userId: string) => {
   return db('user_agreements')
     .where('user_id', userId)

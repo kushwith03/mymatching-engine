@@ -191,13 +191,14 @@ const broadcastUrgencyNotification = async (activity: Activity) => {
     .whereNot('users.id', activity.host_id)
     .whereRaw(
       `ST_DWithin(demand_signals.location, (SELECT location_point FROM activities WHERE id = ?), demand_signals.radius_km * 1000)`,
-      [activity.id]
+      [activity.id],
     )
     .select('users.id')
     .distinct();
 
   const categoryName = activity.sub_category || activity.category;
-  const capitalizedCategory = categoryName.charAt(0).toUpperCase() + categoryName.slice(1).toLowerCase();
+  const capitalizedCategory =
+    categoryName.charAt(0).toUpperCase() + categoryName.slice(1).toLowerCase();
 
   for (const user of nearbyUsers) {
     await notificationService.createNotification({
@@ -217,18 +218,19 @@ const broadcastNewActivityNotification = async (activity: Activity) => {
     .whereNot('users.id', activity.host_id)
     .whereRaw(
       `ST_DWithin(demand_signals.location, (SELECT location_point FROM activities WHERE id = ?), demand_signals.radius_km * 1000)`,
-      [activity.id]
+      [activity.id],
     )
     .select('users.id')
     .distinct();
 
   const categoryName = activity.sub_category || activity.category;
-  const capitalizedCategory = categoryName.charAt(0).toUpperCase() + categoryName.slice(1).toLowerCase();
+  const capitalizedCategory =
+    categoryName.charAt(0).toUpperCase() + categoryName.slice(1).toLowerCase();
 
   for (const user of nearbyUsers) {
     await notificationService.createNotification({
       recipient_id: user.id,
-      type: NotificationType.NEW_ACTIVITY_CREATED, 
+      type: NotificationType.NEW_ACTIVITY_CREATED,
       title: `New ${capitalizedCategory} Activity Nearby`,
       body: `"${activity.title}" was just created by ${activity.host_display_name || 'someone'}. Check it out!`,
       activity_id: activity.id,

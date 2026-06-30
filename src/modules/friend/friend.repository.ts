@@ -42,10 +42,10 @@ export const updateFriendshipStatus = async (
 
 export const deleteFriendship = async (userA: string, userB: string): Promise<void> => {
   const [user_id_1, user_id_2] = getOrderedPair(userA, userB);
-  
+
   await db.transaction(async (trx) => {
     await trx('friendships').where({ user_id_1, user_id_2 }).del();
-    
+
     // Archive any DM chat rooms between these two users
     const referenceId = `${user_id_1}_${user_id_2}`;
     await trx('chat_rooms')
@@ -59,10 +59,14 @@ export const getUserFriends = async (
   status: FriendshipStatus = 'ACCEPTED',
 ): Promise<FriendProfile[]> => {
   return db('friendships as f')
-    .join('users as u', function() {
-      this.on('u.id', '=', db.raw('CASE WHEN f.user_id_1 = ? THEN f.user_id_2 ELSE f.user_id_1 END', [userId]));
+    .join('users as u', function () {
+      this.on(
+        'u.id',
+        '=',
+        db.raw('CASE WHEN f.user_id_1 = ? THEN f.user_id_2 ELSE f.user_id_1 END', [userId]),
+      );
     })
-    .where(function() {
+    .where(function () {
       this.where('f.user_id_1', userId).orWhere('f.user_id_2', userId);
     })
     .andWhere('f.status', status)
@@ -74,7 +78,7 @@ export const getUserFriends = async (
       'u.reliability_score',
       'u.identity_tier',
       'f.status',
-      'f.created_at'
+      'f.created_at',
     )
     .orderBy('f.created_at', 'desc');
 };
@@ -82,7 +86,7 @@ export const getUserFriends = async (
 export const getFriendRequests = async (userId: string): Promise<FriendProfile[]> => {
   return db('friendships as f')
     .join('users as u', 'u.id', 'f.action_user_id')
-    .where(function() {
+    .where(function () {
       this.where('f.user_id_1', userId).orWhere('f.user_id_2', userId);
     })
     .andWhere('f.status', 'PENDING')
@@ -95,7 +99,7 @@ export const getFriendRequests = async (userId: string): Promise<FriendProfile[]
       'u.reliability_score',
       'u.identity_tier',
       'f.status',
-      'f.created_at'
+      'f.created_at',
     )
     .orderBy('f.created_at', 'desc');
 };

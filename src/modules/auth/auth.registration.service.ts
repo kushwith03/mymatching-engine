@@ -10,13 +10,13 @@ import * as notificationService from '../notification/notification.service.js';
 import { NotificationType } from '../notification/notification.types.js';
 
 export const registerWithEmail = async (
-  email: string, 
-  password: string, 
+  email: string,
+  password: string,
   displayName: string,
   username: string,
   interests: string[] | null,
-  ip?: string, 
-  userAgent?: string
+  ip?: string,
+  userAgent?: string,
 ) => {
   return await db.transaction(async (trx) => {
     const existingUser = await userService.findByPrimaryEmail(email, trx);
@@ -25,13 +25,16 @@ export const registerWithEmail = async (
     }
 
     const hashedPassword = await hashPassword(password);
-    const newUser = await userService.create({
-      primaryEmail: email,
-      displayName,
-      username,
-      interests,
-      passwordHash: hashedPassword
-    }, trx);
+    const newUser = await userService.create(
+      {
+        primaryEmail: email,
+        displayName,
+        username,
+        interests,
+        passwordHash: hashedPassword,
+      },
+      trx,
+    );
 
     await trustTierService.recalculateIdentityTier(newUser.id, trx);
 
@@ -122,18 +125,18 @@ export const linkPhoneToAccount = async (userId: string, phone: string, code: st
 
     // Clear old OTP links if any exist for this user
     await trx('user_identities').where({ user_id: userId, provider: 'OTP' }).del();
-    
+
     await userService.linkIdentity(userId, 'OTP', phone, null, trx);
     await userService.update(userId, { phone_number: phone }, trx);
     await trustTierService.recalculateIdentityTier(userId, trx);
-    
+
     await notificationService.queueNotification({
       recipient_id: userId,
       type: NotificationType.IDENTITY_VERIFIED,
       title: 'Mobile Verified',
       body: 'Your mobile number has been verified. You can now host and join activities!',
     });
-    
+
     return await userService.findById(userId, trx);
   });
 };

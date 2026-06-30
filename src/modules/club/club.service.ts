@@ -1,5 +1,11 @@
 import * as clubRepo from './club.repository.js';
-import { CreateClubPayload, UpdateClubPayload, CreateClubFeedPostPayload, Club, ClubMember } from './club.types.js';
+import {
+  CreateClubPayload,
+  UpdateClubPayload,
+  CreateClubFeedPostPayload,
+  Club,
+  ClubMember,
+} from './club.types.js';
 import db from '../../database/knex.js';
 import slugify from 'slugify';
 import { v4 as uuidv4 } from 'uuid';
@@ -10,11 +16,14 @@ import { trustQueue } from '../../workers/trust.worker.js';
 const syncChatMembership = async (trx: any, clubId: string, userId: string, role: string) => {
   const room = await trx('chat_rooms').where({ type: 'CLUB', reference_id: clubId }).first();
   if (room) {
-    await trx('chat_members').insert({
-      room_id: room.id,
-      user_id: userId,
-      role: role === 'OWNER' ? 'OWNER' : 'MEMBER',
-    }).onConflict(['room_id', 'user_id']).ignore();
+    await trx('chat_members')
+      .insert({
+        room_id: room.id,
+        user_id: userId,
+        role: role === 'OWNER' ? 'OWNER' : 'MEMBER',
+      })
+      .onConflict(['room_id', 'user_id'])
+      .ignore();
   }
 };
 
@@ -32,20 +41,22 @@ export const createClub = async (userId: string, data: CreateClubPayload): Promi
   // Use a transaction to create club, add owner member, and create chat room
   const club = await db.transaction(async (trx) => {
     const clubId = uuidv4();
-    
-    const [newClub] = await trx('clubs').insert({
-      id: clubId,
-      name: data.name,
-      slug,
-      description: data.description,
-      category: data.category,
-      city: data.city,
-      cover_image_url: data.cover_image_url || null,
-      logo_url: data.logo_url || null,
-      is_private: data.is_private || false,
-      rules: data.rules || null,
-      owner_id: userId,
-    }).returning('*');
+
+    const [newClub] = await trx('clubs')
+      .insert({
+        id: clubId,
+        name: data.name,
+        slug,
+        description: data.description,
+        category: data.category,
+        city: data.city,
+        cover_image_url: data.cover_image_url || null,
+        logo_url: data.logo_url || null,
+        is_private: data.is_private || false,
+        rules: data.rules || null,
+        owner_id: userId,
+      })
+      .returning('*');
 
     await trx('club_members').insert({
       club_id: clubId,
@@ -55,10 +66,12 @@ export const createClub = async (userId: string, data: CreateClubPayload): Promi
     });
 
     // Create the persistent generic chat room for the club
-    const [room] = await trx('chat_rooms').insert({
-      type: 'CLUB',
-      reference_id: clubId,
-    }).returning('*');
+    const [room] = await trx('chat_rooms')
+      .insert({
+        type: 'CLUB',
+        reference_id: clubId,
+      })
+      .returning('*');
 
     // Add owner to chat room
     await syncChatMembership(trx, clubId, userId, 'OWNER');
@@ -151,7 +164,11 @@ export const approveMember = async (adminId: string, clubId: string, targetUserI
   return member;
 };
 
-export const createPost = async (userId: string, clubId: string, payload: CreateClubFeedPostPayload) => {
+export const createPost = async (
+  userId: string,
+  clubId: string,
+  payload: CreateClubFeedPostPayload,
+) => {
   const member = await clubRepo.getMember(clubId, userId);
   if (!member || member.status !== 'APPROVED') {
     throw new Error('Only approved members can post.');
@@ -171,17 +188,19 @@ export const createPost = async (userId: string, clubId: string, payload: Create
 
   if (post.is_announcement) {
     const club = await clubRepo.findClubById(clubId);
-    
+
     // Offload bulk notification dispatch to a background worker queue
-    await trustQueue.add('dispatch-club-announcement', {
-      clubId,
-      userId,
-      payloadContent: payload.content,
-      postId: post.id,
-      clubName: club?.name || 'Club'
-    }).catch(err => {
-      console.error('Failed to enqueue dispatch-club-announcement job', err);
-    });
+    await trustQueue
+      .add('dispatch-club-announcement', {
+        clubId,
+        userId,
+        payloadContent: payload.content,
+        postId: post.id,
+        clubName: club?.name || 'Club',
+      })
+      .catch((err) => {
+        console.error('Failed to enqueue dispatch-club-announcement job', err);
+      });
   }
 
   return post;

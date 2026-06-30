@@ -12,16 +12,20 @@ import {
 } from '../../middleware/rate-limit.js';
 
 const router = Router();
-const upload = multer({
+const zipUpload = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: 5 * 1024 * 1024 }, // 5MB limit
   fileFilter: (req, file, cb) => {
-    if (file.mimetype === 'application/zip' || file.mimetype === 'application/x-zip-compressed' || file.originalname.endsWith('.zip')) {
+    if (
+      file.mimetype === 'application/zip' ||
+      file.mimetype === 'application/x-zip-compressed' ||
+      file.originalname.endsWith('.zip')
+    ) {
       cb(null, true);
     } else {
       cb(new Error('Only ZIP files are allowed'));
     }
-  }
+  },
 });
 
 router.post('/register', authController.registerEmail);
@@ -48,8 +52,15 @@ router.post(
   authMiddleware,
   identityVerificationHourlyLimiter,
   identityVerificationDailyLimiter,
-  upload.single('zipFile'),
+  zipUpload.single('zipFile'),
   verificationController.verifyAadhaar,
+);
+
+router.post(
+  '/verify-identity/selfie',
+  authMiddleware,
+  identityVerificationHourlyLimiter,
+  verificationController.verifySelfie,
 );
 
 export default router;

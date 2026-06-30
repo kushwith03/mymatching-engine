@@ -13,16 +13,18 @@ export const startNotificationWorker = () => {
   const notificationWorker = new Worker<NotificationJobData>(
     'notification-queue',
     async (job: Job<NotificationJobData>) => {
-      logger.info(`Processing notification job ${job.id} for user ${job.data.payload?.recipient_id}`);
-      
+      logger.info(
+        `Processing notification job ${job.id} for user ${job.data.payload?.recipient_id}`,
+      );
+
       if (job.name === 'dispatch-notification') {
         await notificationService.createNotification(job.data.payload);
       }
     },
-    { 
+    {
       connection: createBullConnection('NotificationWorker'),
-      concurrency: 5, 
-    }
+      concurrency: 5,
+    },
   );
 
   notificationWorker.on('error', (err: any) => {

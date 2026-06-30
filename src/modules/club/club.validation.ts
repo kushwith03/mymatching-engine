@@ -3,7 +3,16 @@ import { z } from 'zod';
 export const createClubSchema = z.object({
   name: z.string().min(3).max(100),
   description: z.string().min(10).max(1000),
-  category: z.enum(['SPORTS', 'SOCIAL', 'PARTY', 'ENTERTAINMENT', 'TRAVEL', 'LIFESTYLE', 'INDOOR', 'OUTDOOR']),
+  category: z.enum([
+    'SPORTS',
+    'SOCIAL',
+    'PARTY',
+    'ENTERTAINMENT',
+    'TRAVEL',
+    'LIFESTYLE',
+    'INDOOR',
+    'OUTDOOR',
+  ]),
   city: z.string().min(2).max(100),
   is_private: z.boolean().optional().default(false),
   rules: z.string().max(2000).optional(),

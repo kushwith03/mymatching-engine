@@ -1,4 +1,3 @@
-
 import { redisClient } from '../database/redis.js';
 import { closeTrustWorker } from '../workers/trust.worker.js';
 import {
