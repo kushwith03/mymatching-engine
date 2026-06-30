@@ -58,10 +58,10 @@ export const discoverCandidates = async (req: AuthRequest, res: Response): Promi
 
   const queryObj = {
     user_id: userId,
-    latitude: latitude ? parseFloat(latitude as string) : 0,
-    longitude: longitude ? parseFloat(longitude as string) : 0,
-    limit: limit ? parseInt(limit as string, 10) : 20,
-    offset: offset ? parseInt(offset as string, 10) : 0,
+    latitude: latitude !== undefined ? parseFloat(latitude as string) : undefined,
+    longitude: longitude !== undefined ? parseFloat(longitude as string) : undefined,
+    limit: limit !== undefined ? parseInt(limit as string, 10) : 20,
+    offset: offset !== undefined ? parseInt(offset as string, 10) : 0,
   };
 
   try {
