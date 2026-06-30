@@ -122,8 +122,8 @@ export interface CreateDatingProfileDTO {
   max_distance_km?: number;
   is_mystery_opt_in?: boolean;
   min_required_rs?: number;
-  community_guidelines_accepted?: boolean;
-  age_confirmed?: boolean;
+  community_guidelines_accepted: boolean;
+  age_confirmed: boolean;
 }
 
 export interface UpdateDatingProfileDTO {

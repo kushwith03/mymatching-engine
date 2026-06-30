@@ -39,7 +39,7 @@ export async function seed(knex: Knex): Promise<void> {
     chatMembers.push({ room_id: room.id, user_id: club.owner_id, role: 'OWNER' });
 
     const memberCount = faker.number.int({ min: 10, max: 30 });
-    const selectedUsers = faker.helpers.arrayElements(users, memberCount);
+    const selectedUsers = faker.helpers.arrayElements(users, Math.min(memberCount, users.length));
     for (const user of selectedUsers as any[]) {
       if (user.id === club.owner_id) continue;
       const status = club.is_private
@@ -68,7 +68,7 @@ export async function seed(knex: Knex): Promise<void> {
     chatMembers.push({ room_id: room.id, user_id: activity.host_id, role: 'OWNER' });
 
     const participantsCount = faker.number.int({ min: 1, max: activity.max_participants + 5 });
-    const selectedUsers = faker.helpers.arrayElements(users, participantsCount);
+    const selectedUsers = faker.helpers.arrayElements(users, Math.min(participantsCount, users.length));
     let approvedCount = 0;
 
     for (const user of selectedUsers as any[]) {

@@ -8,9 +8,10 @@ export const COOKIE_OPTIONS = {
 };
 
 export const setAuthCookies = (res: Response, accessToken: string, refreshToken: string) => {
+  const accessMaxAge = process.env.NODE_ENV === 'production' ? 15 * 60 * 1000 : 30 * 24 * 60 * 60 * 1000;
   res.cookie('access_token', accessToken, {
     ...COOKIE_OPTIONS,
-    maxAge: 30 * 24 * 60 * 60 * 1000, // 30 days
+    maxAge: accessMaxAge,
   });
   res.cookie('refresh_token', refreshToken, {
     ...COOKIE_OPTIONS,

@@ -65,9 +65,11 @@ export async function up(knex: Knex): Promise<void> {
       bio,
       gender,
       CASE 
-        WHEN connection_preferences->'interested_in' IS NOT NULL AND jsonb_typeof(connection_preferences->'interested_in') = 'array' 
+        WHEN connection_preferences->'interested_in' IS NOT NULL AND jsonb_typeof(connection_preferences->'interested_in') = 'array' AND jsonb_array_length(connection_preferences->'interested_in') > 0
         THEN ARRAY(SELECT jsonb_array_elements_text(connection_preferences->'interested_in')) 
-        ELSE ARRAY['FEMALE', 'MALE']::text[] 
+        WHEN gender = 'MALE' THEN ARRAY['FEMALE']::text[]
+        WHEN gender = 'FEMALE' THEN ARRAY['MALE']::text[]
+        ELSE ARRAY['FEMALE', 'MALE', 'NON_BINARY', 'OTHER']::text[] 
       END as interested_in,
       COALESCE((connection_preferences->>'min_age_preference')::integer, 18) as min_age_preference,
       COALESCE((connection_preferences->>'max_age_preference')::integer, 99) as max_age_preference,

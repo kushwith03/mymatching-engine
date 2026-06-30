@@ -13,8 +13,12 @@ export const createDatingProfileSchema = z
     max_distance_km: z.number().int().min(1).max(100).default(25),
     is_mystery_opt_in: z.boolean().default(false),
     min_required_rs: z.number().min(0).max(5).default(4.0),
-    community_guidelines_accepted: z.boolean().optional(),
-    age_confirmed: z.boolean().optional(),
+    community_guidelines_accepted: z.boolean().refine((val) => val === true, {
+      message: 'You must accept the Dating Community Guidelines to join',
+    }),
+    age_confirmed: z.boolean().refine((val) => val === true, {
+      message: 'Age confirmation (18+) is required to join the Dating Module',
+    }),
   })
   .strict();
 
