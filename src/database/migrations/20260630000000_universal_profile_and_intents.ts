@@ -92,7 +92,7 @@ export async function down(knex: Knex): Promise<void> {
     table.uuid('id').primary().defaultTo(knex.raw('gen_random_uuid()'));
     table.uuid('user_id').notNullable().unique().references('id').inTable('users').onDelete('RESTRICT');
     table.text('bio').nullable();
-    table.string('gender').notNullable();
+    table.enum('gender', ['MALE', 'FEMALE', 'NON_BINARY', 'OTHER'], { useNative: true, enumName: 'dating_gender_enum' }).notNullable();
     table.specificType('interested_in', 'text[]').notNullable();
     table.integer('min_age_preference').notNullable().defaultTo(18);
     table.integer('max_age_preference').notNullable().defaultTo(99);

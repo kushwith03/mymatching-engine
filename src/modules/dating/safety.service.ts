@@ -7,7 +7,7 @@ import {
   CancelChallengeDTO,
 } from './dating.types.js';
 import { logTrustEvent } from '../trust/trust.score.service.js';
-import { TrustEventType } from '../trust/trust.types.js';
+import { TrustEventType, TRUST_CONFIG } from '../trust/trust.types.js';
 
 export const addEmergencyContact = async (userId: string, data: AddEmergencyContactDTO) => {
   const contacts = await safetyRepo.listEmergencyContacts(userId);
@@ -160,7 +160,7 @@ export const cancelChallenge = async (userId: string, challengeId: string, data:
     await logTrustEvent({
       user_id: partnerId,
       event_type: TrustEventType.NO_SHOW,
-      points_delta: -1.0,
+      points_delta: TRUST_CONFIG.POINTS[TrustEventType.NO_SHOW],
       reason: `Flagged during challenge cancellation: ${data.reason}`,
     });
 

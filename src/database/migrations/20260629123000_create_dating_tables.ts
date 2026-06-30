@@ -52,12 +52,8 @@ export async function up(knex: Knex): Promise<void> {
     table.unique(['sender_id', 'receiver_id']);
     table.index(['receiver_id', 'status']);
     table.index('scheduled_at');
+    table.check('?? != ??', ['sender_id', 'receiver_id'], 'check_no_self_match');
   });
-
-  // Add constraint to prevent self-matching
-  await knex.raw(
-    'ALTER TABLE dating_matches ADD CONSTRAINT check_no_self_match CHECK (sender_id != receiver_id)',
-  );
 
   // GIST index for dating match spatial queries
   await knex.raw(
