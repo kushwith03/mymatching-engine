@@ -149,8 +149,8 @@ export interface CreateMatchRequestDTO {
 
 export interface CandidateDiscoveryQueryDTO {
   user_id: string;
-  latitude: number;
-  longitude: number;
+  latitude?: number;
+  longitude?: number;
   limit?: number;
   offset?: number;
 }

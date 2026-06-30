@@ -18,6 +18,7 @@ import {
   respondMysteryChallengeSchema,
   setMeetingPointSchema,
   mysteryGpsCheckInSchema,
+  swipeSchema,
 } from './dating.validation.js';
 
 export const getProfile = async (req: AuthRequest, res: Response): Promise<void> => {
@@ -73,10 +74,6 @@ export const discoverCandidates = async (req: AuthRequest, res: Response): Promi
   }
 };
 
-const swipeSchema = z.object({
-  target_user_id: z.string().uuid(),
-  action: z.enum(['LIKE', 'PASS', 'SUPER_LIKE']),
-});
 
 export const swipe = async (req: AuthRequest, res: Response): Promise<void> => {
   const userId = req.user!.id;

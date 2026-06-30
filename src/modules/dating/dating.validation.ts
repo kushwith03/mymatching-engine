@@ -61,8 +61,8 @@ export const gpsCheckInSchema = z
 export const candidateDiscoverySchema = z
   .object({
     user_id: z.string().uuid(),
-    latitude: z.number().min(-90).max(90),
-    longitude: z.number().min(-180).max(180),
+    latitude: z.number().min(-90).max(90).optional(),
+    longitude: z.number().min(-180).max(180).optional(),
     limit: z.number().int().min(1).max(100).default(20),
     offset: z.number().int().min(0).default(0),
   })
@@ -161,4 +161,9 @@ export const cancelChallengeSchema = z
     reason: z.string().min(1, 'Cancellation reason is required').max(500),
   })
   .strict();
+
+export const swipeSchema = z.object({
+  target_user_id: z.string().uuid(),
+  action: z.enum(['LIKE', 'PASS', 'SUPER_LIKE']),
+});
 

@@ -31,7 +31,7 @@ enum ChallengeStageStatus {
 }
 
 view DatingProfile {
-  id               String         @id @default(uuid()) @db.Uuid
+  id               String         @db.Uuid
   userId           String         @unique @map("user_id") @db.Uuid
   bio              String?        @db.Text
   gender           DatingGender
@@ -44,9 +44,7 @@ view DatingProfile {
   createdAt        DateTime       @default(now()) @map("created_at")
   updatedAt        DateTime       @updatedAt @map("updated_at")
 
-  // Relations
-  sentMatches      DatingMatch[]  @relation("SentMatches")
-  receivedMatches  DatingMatch[]  @relation("ReceivedMatches")
+  // Relations (Note: Prisma cannot create foreign keys pointing to views. sender/receiver matches are queried via Knex)
 
   @@index([isMysteryOptIn, gender])
   @@map("dating_profiles")
@@ -65,9 +63,7 @@ model DatingMatch {
   createdAt        DateTime          @default(now()) @map("created_at")
   updatedAt        DateTime          @updatedAt @map("updated_at")
 
-  // Relations
-  sender           DatingProfile     @relation("SentMatches", fields: [senderId], references: [userId], onDelete: Restrict)
-  receiver         DatingProfile     @relation("ReceivedMatches", fields: [receiverId], references: [userId], onDelete: Restrict)
+  // Relations (Note: Prisma cannot create foreign keys pointing to views. sender/receiver profiles are queried via Knex)
   mysteryChallenge MysteryChallenge?
 
   // Note: 'check_no_self_match' is enforced at the DB level (sender_id != receiver_id)

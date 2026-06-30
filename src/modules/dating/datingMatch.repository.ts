@@ -5,10 +5,7 @@ export const createMatch = async (data: any, trx?: any): Promise<DatingMatch> =>
   const connection = trx || db;
   const { latitude, longitude, ...rest } = data;
 
-  // Application-level enforcement of DB check_no_self_match constraint
-  if (rest.sender_id && rest.receiver_id && rest.sender_id === rest.receiver_id) {
-    throw new Error('check_no_self_match violation: sender_id cannot be the same as receiver_id');
-  }
+  // Note: check_no_self_match is enforced at the DB level, no application-level check needed here
 
   const insertData: any = { ...rest };
   if (latitude !== undefined && longitude !== undefined) {

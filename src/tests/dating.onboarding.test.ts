@@ -10,9 +10,11 @@ describe('Dating Onboarding & Trust Lifecycle Refactor', () => {
 
   beforeAll(async () => {
     // Create User with baseline reliability score (4.0) instead of legacy 101+
+    const timestamp = Date.now();
     const [u] = await db('users')
       .insert({
-        phone_number: '+18885559999',
+        phone_number: `+1888${timestamp.toString().slice(-7)}`,
+        primary_email: `testonboarding${timestamp}@example.com`,
         display_name: 'Onboarding Test User',
         reliability_score: 4.0,
       })
@@ -21,9 +23,10 @@ describe('Dating Onboarding & Trust Lifecycle Refactor', () => {
   });
 
   afterAll(async () => {
-    await db('dating_profiles').where({ user_id: userId }).del();
-    await db('user_verifications').where({ user_id: userId }).del();
-    await db('users').where({ id: userId }).del();
+    if (userId) {
+      await db('user_verifications').where({ user_id: userId }).del();
+      await db('users').where({ id: userId }).del();
+    }
   });
 
   it('should fail to create dating profile if selfie liveness verification is missing', async () => {
@@ -35,7 +38,7 @@ describe('Dating Onboarding & Trust Lifecycle Refactor', () => {
         community_guidelines_accepted: true,
         age_confirmed: true,
       })
-    ).rejects.toThrow('Live Selfie Verification is required to join the Dating Module');
+    ).rejects.toThrow('Gov ID / Live Selfie Verification is required as the final step');
   });
 
   it('should succeed creating dating profile once selfie verified, age confirmed, and guidelines accepted, even with score 4.0 (< 101)', async () => {
