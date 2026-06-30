@@ -45,7 +45,11 @@ export const enrichUserProfile = async (user: any) => {
 
       verification_details = {
         status: verification.status,
+        provider: verification.provider,
+        verified_at: verification.verified_at,
+        verified_name: meta?.verified_name,
         verified_age: meta?.verified_age || 25,
+        verified_dob: meta?.verified_dob,
         verified_gender: meta?.verified_gender || 'Not specified',
         verified_masked_id: meta?.verified_masked_id,
       };

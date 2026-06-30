@@ -13,7 +13,7 @@ export async function up(knex: Knex): Promise<void> {
       .unique()
       .references('id')
       .inTable('users')
-      .onDelete('CASCADE');
+      .onDelete('RESTRICT');
     table.text('bio').nullable();
     table.enum('gender', ['MALE', 'FEMALE', 'NON_BINARY', 'OTHER'], { useNative: true, enumName: 'dating_gender_enum' }).notNullable();
     table.specificType('interested_in', 'text[]').notNullable();
@@ -35,13 +35,13 @@ export async function up(knex: Knex): Promise<void> {
       .notNullable()
       .references('id')
       .inTable('users')
-      .onDelete('CASCADE');
+      .onDelete('RESTRICT');
     table
       .uuid('receiver_id')
       .notNullable()
       .references('id')
       .inTable('users')
-      .onDelete('CASCADE');
+      .onDelete('RESTRICT');
     table.enum('status', ['PENDING', 'ACCEPTED', 'REJECTED', 'COMMITTED', 'COMPLETED', 'CANCELLED'], { useNative: true, enumName: 'dating_match_status_enum' }).notNullable().defaultTo('PENDING');
     table.boolean('is_mystery').notNullable().defaultTo(false);
     table.timestamp('scheduled_at').nullable();

@@ -6,7 +6,7 @@ export async function up(knex: Knex): Promise<void> {
   if (!hasEmergencyContacts) {
     await knex.schema.createTable('user_emergency_contacts', (table) => {
       table.uuid('id').primary().defaultTo(knex.raw('gen_random_uuid()'));
-      table.uuid('user_id').notNullable().references('id').inTable('users').onDelete('CASCADE');
+      table.uuid('user_id').notNullable().references('id').inTable('users').onDelete('RESTRICT');
       table.string('name').notNullable();
       table.string('phone').notNullable();
       table.string('relationship').notNullable();
@@ -26,8 +26,8 @@ export async function up(knex: Knex): Promise<void> {
         .references('id')
         .inTable('mystery_challenges')
         .onDelete('CASCADE');
-      table.uuid('rater_id').notNullable().references('id').inTable('users').onDelete('CASCADE');
-      table.uuid('ratee_id').notNullable().references('id').inTable('users').onDelete('CASCADE');
+      table.uuid('rater_id').notNullable().references('id').inTable('users').onDelete('RESTRICT');
+      table.uuid('ratee_id').notNullable().references('id').inTable('users').onDelete('RESTRICT');
       table.integer('safety_rating').notNullable(); // 1-5
       table.integer('trust_rating').notNullable(); // 1-5
       table.text('comments').nullable();
@@ -41,7 +41,7 @@ export async function up(knex: Knex): Promise<void> {
   if (!hasSafetyIncidents) {
     await knex.schema.createTable('safety_incidents', (table) => {
       table.uuid('id').primary().defaultTo(knex.raw('gen_random_uuid()'));
-      table.uuid('user_id').notNullable().references('id').inTable('users').onDelete('CASCADE');
+      table.uuid('user_id').notNullable().references('id').inTable('users').onDelete('RESTRICT');
       table
         .uuid('target_user_id')
         .nullable()

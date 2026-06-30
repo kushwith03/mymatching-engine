@@ -66,8 +66,8 @@ model DatingMatch {
   updatedAt        DateTime          @updatedAt @map("updated_at")
 
   // Relations
-  sender           DatingProfile     @relation("SentMatches", fields: [senderId], references: [userId], onDelete: Cascade)
-  receiver         DatingProfile     @relation("ReceivedMatches", fields: [receiverId], references: [userId], onDelete: Cascade)
+  sender           DatingProfile     @relation("SentMatches", fields: [senderId], references: [userId], onDelete: Restrict)
+  receiver         DatingProfile     @relation("ReceivedMatches", fields: [receiverId], references: [userId], onDelete: Restrict)
   mysteryChallenge MysteryChallenge?
 
   @@unique([senderId, receiverId])

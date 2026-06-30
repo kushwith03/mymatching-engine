@@ -48,8 +48,8 @@ export async function up(knex: Knex): Promise<void> {
   await knex.raw('ALTER TABLE dating_matches DROP CONSTRAINT IF EXISTS dating_matches_receiver_id_foreign');
 
   // Re-point dating_matches foreign keys to users table
-  await knex.raw('ALTER TABLE dating_matches ADD CONSTRAINT dating_matches_sender_id_foreign FOREIGN KEY (sender_id) REFERENCES users(id) ON DELETE CASCADE');
-  await knex.raw('ALTER TABLE dating_matches ADD CONSTRAINT dating_matches_receiver_id_foreign FOREIGN KEY (receiver_id) REFERENCES users(id) ON DELETE CASCADE');
+  await knex.raw('ALTER TABLE dating_matches ADD CONSTRAINT dating_matches_sender_id_foreign FOREIGN KEY (sender_id) REFERENCES users(id) ON DELETE RESTRICT');
+  await knex.raw('ALTER TABLE dating_matches ADD CONSTRAINT dating_matches_receiver_id_foreign FOREIGN KEY (receiver_id) REFERENCES users(id) ON DELETE RESTRICT');
 
   // 5. Replace physical dating_profiles table with a backward-compatible VIEW
   const hasTable = await knex.schema.hasTable('dating_profiles');
@@ -88,7 +88,7 @@ export async function down(knex: Knex): Promise<void> {
   // Recreate dating_profiles table
   await knex.schema.createTable('dating_profiles', (table) => {
     table.uuid('id').primary().defaultTo(knex.raw('gen_random_uuid()'));
-    table.uuid('user_id').notNullable().unique().references('id').inTable('users').onDelete('CASCADE');
+    table.uuid('user_id').notNullable().unique().references('id').inTable('users').onDelete('RESTRICT');
     table.text('bio').nullable();
     table.string('gender').notNullable();
     table.specificType('interested_in', 'text[]').notNullable();
@@ -103,8 +103,8 @@ export async function down(knex: Knex): Promise<void> {
   // Re-point foreign keys
   await knex.raw('ALTER TABLE dating_matches DROP CONSTRAINT IF EXISTS dating_matches_sender_id_foreign');
   await knex.raw('ALTER TABLE dating_matches DROP CONSTRAINT IF EXISTS dating_matches_receiver_id_foreign');
-  await knex.raw('ALTER TABLE dating_matches ADD CONSTRAINT dating_matches_sender_id_foreign FOREIGN KEY (sender_id) REFERENCES dating_profiles(user_id) ON DELETE CASCADE');
-  await knex.raw('ALTER TABLE dating_matches ADD CONSTRAINT dating_matches_receiver_id_foreign FOREIGN KEY (receiver_id) REFERENCES dating_profiles(user_id) ON DELETE CASCADE');
+  await knex.raw('ALTER TABLE dating_matches ADD CONSTRAINT dating_matches_sender_id_foreign FOREIGN KEY (sender_id) REFERENCES dating_profiles(user_id) ON DELETE RESTRICT');
+  await knex.raw('ALTER TABLE dating_matches ADD CONSTRAINT dating_matches_receiver_id_foreign FOREIGN KEY (receiver_id) REFERENCES dating_profiles(user_id) ON DELETE RESTRICT');
 
   // Drop columns from users
   await knex.raw('DROP INDEX IF EXISTS idx_users_active_intents');
