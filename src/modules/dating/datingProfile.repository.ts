@@ -99,20 +99,30 @@ export const findCandidates = async (
   userGender: string,
   interestedIn: string[],
   minRs: number,
+  latitude: number | undefined,
+  longitude: number | undefined,
+  maxDistanceKm: number,
   limit = 20,
   offset = 0,
   trx?: any,
 ): Promise<any[]> => {
   const connection = trx || db;
-  return connection('dating_profiles')
+  let qb = connection('dating_profiles')
     .join('users', 'dating_profiles.user_id', 'users.id')
     .whereIn('dating_profiles.gender', interestedIn)
     .andWhere('dating_profiles.user_id', '!=', userId)
     .whereNotIn('dating_profiles.user_id', connection('user_blocks').where('user_id', userId).select('blocked_user_id'))
     .whereNotIn('dating_profiles.user_id', connection('user_blocks').where('blocked_user_id', userId).select('user_id'))
-    .andWhere('users.reliability_score', '>=', minRs)
+    .andWhere('users.reliability_score', '>=', minRs);
 
-    .select(
+  if (latitude !== undefined && longitude !== undefined) {
+    qb = qb.whereRaw(
+      'ST_DWithin(users.last_known_location, ST_SetSRID(ST_MakePoint(?, ?), 4326), ?)',
+      [longitude, latitude, maxDistanceKm * 1000]
+    );
+  }
+
+  return qb.select(
       'dating_profiles.*',
       'users.username',
       'users.display_name',

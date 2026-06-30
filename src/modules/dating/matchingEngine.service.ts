@@ -24,12 +24,21 @@ export const discoverCandidates = async (query: CandidateDiscoveryQueryDTO): Pro
     throw new Error('DATING_PROFILE_NOT_FOUND');
   }
 
+  if (query.latitude !== undefined && query.longitude !== undefined) {
+    await db('users').where({ id: query.user_id }).update({
+      last_known_location: db.raw('ST_SetSRID(ST_MakePoint(?, ?), 4326)', [query.longitude, query.latitude])
+    });
+  }
+
   // Use repository findCandidates with memory/PostGIS filtering
   const candidates = await datingProfileRepository.findCandidates(
     query.user_id,
     profile.gender,
     profile.interested_in,
     profile.min_required_rs,
+    query.latitude,
+    query.longitude,
+    profile.max_distance_km,
     query.limit ?? 20,
     query.offset ?? 0,
   );

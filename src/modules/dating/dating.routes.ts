@@ -28,17 +28,19 @@ router.post('/chat/rooms/:roomId/messages', datingController.sendMessage);
 router.post('/chat/rooms/:roomId/seen', datingController.markSeen);
 router.get('/chat/unread-count', datingController.getUnreadCount);
 
+import * as mysteryController from './dating.mystery.controller.js';
+
 // Mystery Challenge routes
-router.post('/mystery/initiate', datingController.initiateMysteryChallenge);
-router.post('/mystery/:challengeId/respond', datingController.respondToMysteryChallenge);
-router.get('/mystery/invitations', datingController.getMysteryInvitations);
-router.get('/mystery/history', datingController.getMysteryHistory);
-router.post('/mystery/:challengeId/confirm-venue', datingController.confirmMysteryVenue);
-router.get('/mystery/:challengeId/partner-photo', datingController.getPartnerPhotoReveal);
-router.post('/mystery/:challengeId/simulate-checkin', datingController.simulateGpsCheckIn);
-router.post('/mystery/:challengeId/meeting-point', datingController.setMysteryMeetingPoint);
-router.post('/mystery/:challengeId/gps-checkin', datingController.performMysteryGpsCheckIn);
-router.post('/mystery/:challengeId/complete', datingController.completeMysteryChallenge);
+router.post('/mystery/initiate', mysteryController.initiateMysteryChallenge);
+router.post('/mystery/:challengeId/respond', mysteryController.respondToMysteryChallenge);
+router.get('/mystery/invitations', mysteryController.getMysteryInvitations);
+router.get('/mystery/history', mysteryController.getMysteryHistory);
+router.post('/mystery/:challengeId/confirm-venue', mysteryController.confirmMysteryVenue);
+router.get('/mystery/:challengeId/partner-photo', mysteryController.getPartnerPhotoReveal);
+router.post('/mystery/:challengeId/simulate-checkin', mysteryController.simulateGpsCheckIn);
+router.post('/mystery/:challengeId/meeting-point', mysteryController.setMysteryMeetingPoint);
+router.post('/mystery/:challengeId/gps-checkin', mysteryController.performMysteryGpsCheckIn);
+router.post('/mystery/:challengeId/complete', mysteryController.completeMysteryChallenge);
 
 // Safety & Moderation routes
 router.post('/safety/emergency-contacts', safetyController.addEmergencyContact);
