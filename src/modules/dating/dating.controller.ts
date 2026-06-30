@@ -7,6 +7,7 @@ import * as matchingEngineService from './matchingEngine.service.js';
 import * as traditionalDatingService from './traditionalDating.service.js';
 import * as datingChatService from './datingChat.service.js';
 import * as mysteryChallengeService from './mysteryChallenge.service.js';
+import { handleDatingControllerError } from './dating.error.js';
 import {
   createDatingProfileSchema,
   updateDatingProfileSchema,
@@ -25,11 +26,7 @@ export const getProfile = async (req: AuthRequest, res: Response): Promise<void>
     const profile = await datingProfileService.getProfileByUserId(userId);
     res.status(StatusCodes.OK).json({ success: true, profile });
   } catch (error: any) {
-    if (error.message === 'DATING_PROFILE_NOT_FOUND') {
-      res.status(StatusCodes.NOT_FOUND).json({ success: false, error: 'Profile not found' });
-      return;
-    }
-    res.status(StatusCodes.INTERNAL_SERVER_ERROR).json({ success: false, error: error.message });
+    handleDatingControllerError(res, error);
   }
 };
 
@@ -40,21 +37,7 @@ export const createProfile = async (req: AuthRequest, res: Response): Promise<vo
     const profile = await datingProfileService.createProfile(validated);
     res.status(StatusCodes.CREATED).json({ success: true, profile });
   } catch (error: any) {
-    if (error instanceof z.ZodError) {
-      res.status(StatusCodes.BAD_REQUEST).json({ success: false, error: error.issues[0].message });
-      return;
-    }
-    if (
-      [
-        'Dating profile already exists for this user',
-        'AGE_VERIFICATION_REQUIRED',
-        'INSUFFICIENT_RELIABILITY_SCORE',
-      ].includes(error.message)
-    ) {
-      res.status(StatusCodes.BAD_REQUEST).json({ success: false, error: error.message });
-      return;
-    }
-    res.status(StatusCodes.INTERNAL_SERVER_ERROR).json({ success: false, error: error.message });
+    handleDatingControllerError(res, error);
   }
 };
 
@@ -65,15 +48,7 @@ export const updateProfile = async (req: AuthRequest, res: Response): Promise<vo
     const profile = await datingProfileService.updateProfile(userId, validated);
     res.status(StatusCodes.OK).json({ success: true, profile });
   } catch (error: any) {
-    if (error instanceof z.ZodError) {
-      res.status(StatusCodes.BAD_REQUEST).json({ success: false, error: error.issues[0].message });
-      return;
-    }
-    if (error.message === 'DATING_PROFILE_NOT_FOUND') {
-      res.status(StatusCodes.NOT_FOUND).json({ success: false, error: 'Profile not found' });
-      return;
-    }
-    res.status(StatusCodes.BAD_REQUEST).json({ success: false, error: error.message });
+    handleDatingControllerError(res, error, { defaultStatus: StatusCodes.BAD_REQUEST });
   }
 };
 
@@ -94,17 +69,7 @@ export const discoverCandidates = async (req: AuthRequest, res: Response): Promi
     const candidates = await matchingEngineService.discoverCandidates(validated);
     res.status(StatusCodes.OK).json({ success: true, candidates });
   } catch (error: any) {
-    if (error instanceof z.ZodError) {
-      res.status(StatusCodes.BAD_REQUEST).json({ success: false, error: error.issues[0].message });
-      return;
-    }
-    if (error.message === 'DATING_PROFILE_NOT_FOUND') {
-      res
-        .status(StatusCodes.NOT_FOUND)
-        .json({ success: false, error: 'Create a dating profile first' });
-      return;
-    }
-    res.status(StatusCodes.INTERNAL_SERVER_ERROR).json({ success: false, error: error.message });
+    handleDatingControllerError(res, error, { notFoundMessage: 'Create a dating profile first' });
   }
 };
 
@@ -124,11 +89,7 @@ export const swipe = async (req: AuthRequest, res: Response): Promise<void> => {
     );
     res.status(StatusCodes.OK).json({ success: true, ...result });
   } catch (error: any) {
-    if (error instanceof z.ZodError) {
-      res.status(StatusCodes.BAD_REQUEST).json({ success: false, error: error.issues[0].message });
-      return;
-    }
-    res.status(StatusCodes.BAD_REQUEST).json({ success: false, error: error.message });
+    handleDatingControllerError(res, error, { defaultStatus: StatusCodes.BAD_REQUEST });
   }
 };
 
@@ -138,7 +99,7 @@ export const getMatches = async (req: AuthRequest, res: Response): Promise<void>
     const matches = await traditionalDatingService.getMutualMatches(userId);
     res.status(StatusCodes.OK).json({ success: true, matches });
   } catch (error: any) {
-    res.status(StatusCodes.INTERNAL_SERVER_ERROR).json({ success: false, error: error.message });
+    handleDatingControllerError(res, error);
   }
 };
 
@@ -149,11 +110,7 @@ export const initChatRoom = async (req: AuthRequest, res: Response): Promise<voi
     const roomId = await datingChatService.getOrCreateDatingChatRoom(matchId, userId);
     res.status(StatusCodes.OK).json({ success: true, roomId });
   } catch (error: any) {
-    const status =
-      error.name === 'DatingChatError'
-        ? StatusCodes.BAD_REQUEST
-        : StatusCodes.INTERNAL_SERVER_ERROR;
-    res.status(status).json({ success: false, error: error.message });
+    handleDatingControllerError(res, error);
   }
 };
 
@@ -163,7 +120,7 @@ export const listChatRooms = async (req: AuthRequest, res: Response): Promise<vo
     const rooms = await datingChatService.listDatingChats(userId);
     res.status(StatusCodes.OK).json({ success: true, rooms });
   } catch (error: any) {
-    res.status(StatusCodes.INTERNAL_SERVER_ERROR).json({ success: false, error: error.message });
+    handleDatingControllerError(res, error);
   }
 };
 
@@ -180,13 +137,7 @@ export const getMessages = async (req: AuthRequest, res: Response): Promise<void
     );
     res.status(StatusCodes.OK).json({ success: true, messages });
   } catch (error: any) {
-    if (error instanceof z.ZodError) {
-      res.status(StatusCodes.BAD_REQUEST).json({ success: false, error: error.issues[0].message });
-      return;
-    }
-    const status =
-      error.name === 'DatingChatError' ? StatusCodes.FORBIDDEN : StatusCodes.INTERNAL_SERVER_ERROR;
-    res.status(status).json({ success: false, error: error.message });
+    handleDatingControllerError(res, error);
   }
 };
 
@@ -204,13 +155,7 @@ export const sendMessage = async (req: AuthRequest, res: Response): Promise<void
     );
     res.status(StatusCodes.CREATED).json({ success: true, message });
   } catch (error: any) {
-    if (error instanceof z.ZodError) {
-      res.status(StatusCodes.BAD_REQUEST).json({ success: false, error: error.issues[0].message });
-      return;
-    }
-    const status =
-      error.name === 'DatingChatError' ? StatusCodes.FORBIDDEN : StatusCodes.INTERNAL_SERVER_ERROR;
-    res.status(status).json({ success: false, error: error.message });
+    handleDatingControllerError(res, error);
   }
 };
 
@@ -221,7 +166,7 @@ export const markSeen = async (req: AuthRequest, res: Response): Promise<void> =
     await datingChatService.markRoomAsSeen(roomId, userId);
     res.status(StatusCodes.OK).json({ success: true });
   } catch (error: any) {
-    res.status(StatusCodes.INTERNAL_SERVER_ERROR).json({ success: false, error: error.message });
+    handleDatingControllerError(res, error);
   }
 };
 
@@ -231,7 +176,7 @@ export const getUnreadCount = async (req: AuthRequest, res: Response): Promise<v
     const count = await datingChatService.getUnreadDatingCount(userId);
     res.status(StatusCodes.OK).json({ success: true, unreadCount: count });
   } catch (error: any) {
-    res.status(StatusCodes.INTERNAL_SERVER_ERROR).json({ success: false, error: error.message });
+    handleDatingControllerError(res, error);
   }
 };
 
@@ -242,21 +187,7 @@ export const initiateMysteryChallenge = async (req: AuthRequest, res: Response):
     const challenge = await mysteryChallengeService.initiateMysteryChallenge(userId, validatedData);
     res.status(StatusCodes.CREATED).json({ success: true, challenge });
   } catch (error: any) {
-    if (error instanceof z.ZodError) {
-      res.status(StatusCodes.BAD_REQUEST).json({ success: false, error: error.issues[0].message });
-      return;
-    }
-    if (
-      [
-        'PROFILE_NOT_FOUND',
-        'MUST_OPT_IN_TO_MYSTERY_CHALLENGE',
-        'NO_COMPATIBLE_CANDIDATE_FOUND',
-      ].includes(error.message)
-    ) {
-      res.status(StatusCodes.BAD_REQUEST).json({ success: false, error: error.message });
-      return;
-    }
-    res.status(StatusCodes.INTERNAL_SERVER_ERROR).json({ success: false, error: error.message });
+    handleDatingControllerError(res, error);
   }
 };
 
@@ -272,19 +203,7 @@ export const respondToMysteryChallenge = async (req: AuthRequest, res: Response)
     );
     res.status(StatusCodes.OK).json({ success: true, challenge });
   } catch (error: any) {
-    if (error instanceof z.ZodError) {
-      res.status(StatusCodes.BAD_REQUEST).json({ success: false, error: error.issues[0].message });
-      return;
-    }
-    if (['CHALLENGE_NOT_FOUND', 'MATCH_NOT_FOUND'].includes(error.message)) {
-      res.status(StatusCodes.NOT_FOUND).json({ success: false, error: error.message });
-      return;
-    }
-    if (['CHALLENGE_NOT_PENDING', 'UNAUTHORIZED'].includes(error.message)) {
-      res.status(StatusCodes.BAD_REQUEST).json({ success: false, error: error.message });
-      return;
-    }
-    res.status(StatusCodes.INTERNAL_SERVER_ERROR).json({ success: false, error: error.message });
+    handleDatingControllerError(res, error);
   }
 };
 
@@ -294,7 +213,7 @@ export const getMysteryInvitations = async (req: AuthRequest, res: Response): Pr
     const invitations = await mysteryChallengeService.listMysteryInvitations(userId);
     res.status(StatusCodes.OK).json({ success: true, invitations });
   } catch (error: any) {
-    res.status(StatusCodes.INTERNAL_SERVER_ERROR).json({ success: false, error: error.message });
+    handleDatingControllerError(res, error);
   }
 };
 
@@ -304,7 +223,7 @@ export const getMysteryHistory = async (req: AuthRequest, res: Response): Promis
     const history = await mysteryChallengeService.listMysteryHistory(userId);
     res.status(StatusCodes.OK).json({ success: true, history });
   } catch (error: any) {
-    res.status(StatusCodes.INTERNAL_SERVER_ERROR).json({ success: false, error: error.message });
+    handleDatingControllerError(res, error);
   }
 };
 
@@ -315,15 +234,7 @@ export const confirmMysteryVenue = async (req: AuthRequest, res: Response): Prom
     const challenge = await mysteryChallengeService.confirmVenue(userId, challengeId);
     res.status(StatusCodes.OK).json({ success: true, challenge });
   } catch (error: any) {
-    if (['CHALLENGE_NOT_FOUND', 'UNAUTHORIZED'].includes(error.message)) {
-      res.status(StatusCodes.NOT_FOUND).json({ success: false, error: error.message });
-      return;
-    }
-    if (error.message === 'CHALLENGE_NOT_ACTIVE') {
-      res.status(StatusCodes.BAD_REQUEST).json({ success: false, error: error.message });
-      return;
-    }
-    res.status(StatusCodes.INTERNAL_SERVER_ERROR).json({ success: false, error: error.message });
+    handleDatingControllerError(res, error);
   }
 };
 
@@ -335,11 +246,7 @@ export const getPartnerPhotoReveal = async (req: AuthRequest, res: Response): Pr
     res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, private');
     res.status(StatusCodes.OK).json({ success: true, ...revealData });
   } catch (error: any) {
-    if (['CHALLENGE_NOT_FOUND', 'UNAUTHORIZED', 'PARTNER_NOT_FOUND'].includes(error.message)) {
-      res.status(StatusCodes.NOT_FOUND).json({ success: false, error: error.message });
-      return;
-    }
-    res.status(StatusCodes.INTERNAL_SERVER_ERROR).json({ success: false, error: error.message });
+    handleDatingControllerError(res, error);
   }
 };
 
@@ -354,11 +261,7 @@ export const simulateGpsCheckIn = async (req: AuthRequest, res: Response): Promi
     const challenge = await mysteryChallengeService.simulateGpsCheckIn(userId, challengeId);
     res.status(StatusCodes.OK).json({ success: true, challenge });
   } catch (error: any) {
-    if (['CHALLENGE_NOT_FOUND', 'UNAUTHORIZED'].includes(error.message)) {
-      res.status(StatusCodes.NOT_FOUND).json({ success: false, error: error.message });
-      return;
-    }
-    res.status(StatusCodes.INTERNAL_SERVER_ERROR).json({ success: false, error: error.message });
+    handleDatingControllerError(res, error);
   }
 };
 
@@ -370,19 +273,7 @@ export const setMysteryMeetingPoint = async (req: AuthRequest, res: Response): P
     const challenge = await mysteryChallengeService.setMeetingPoint(userId, challengeId, validated);
     res.status(StatusCodes.OK).json({ success: true, challenge });
   } catch (error: any) {
-    if (error instanceof z.ZodError) {
-      res.status(StatusCodes.BAD_REQUEST).json({ success: false, error: error.issues[0].message });
-      return;
-    }
-    if (['CHALLENGE_NOT_FOUND', 'UNAUTHORIZED'].includes(error.message)) {
-      res.status(StatusCodes.NOT_FOUND).json({ success: false, error: error.message });
-      return;
-    }
-    if (error.message === 'CHALLENGE_NOT_ACTIVE') {
-      res.status(StatusCodes.BAD_REQUEST).json({ success: false, error: error.message });
-      return;
-    }
-    res.status(StatusCodes.INTERNAL_SERVER_ERROR).json({ success: false, error: error.message });
+    handleDatingControllerError(res, error);
   }
 };
 
@@ -399,23 +290,7 @@ export const performMysteryGpsCheckIn = async (req: AuthRequest, res: Response):
     );
     res.status(StatusCodes.OK).json({ success: true, ...result });
   } catch (error: any) {
-    if (error instanceof z.ZodError) {
-      res.status(StatusCodes.BAD_REQUEST).json({ success: false, error: error.issues[0].message });
-      return;
-    }
-    if (['CHALLENGE_NOT_FOUND', 'UNAUTHORIZED'].includes(error.message)) {
-      res.status(StatusCodes.NOT_FOUND).json({ success: false, error: error.message });
-      return;
-    }
-    if (
-      error.message === 'CHALLENGE_NOT_ACTIVE' ||
-      error.message === 'MEETING_POINT_NOT_SET' ||
-      error.message.startsWith('TOO_FAR_FROM_VENUE:')
-    ) {
-      res.status(StatusCodes.BAD_REQUEST).json({ success: false, error: error.message });
-      return;
-    }
-    res.status(StatusCodes.INTERNAL_SERVER_ERROR).json({ success: false, error: error.message });
+    handleDatingControllerError(res, error);
   }
 };
 
@@ -426,14 +301,6 @@ export const completeMysteryChallenge = async (req: AuthRequest, res: Response):
     const challenge = await mysteryChallengeService.completeChallenge(userId, challengeId);
     res.status(StatusCodes.OK).json({ success: true, challenge });
   } catch (error: any) {
-    if (['CHALLENGE_NOT_FOUND', 'UNAUTHORIZED'].includes(error.message)) {
-      res.status(StatusCodes.NOT_FOUND).json({ success: false, error: error.message });
-      return;
-    }
-    if (error.message === 'CHALLENGE_NOT_ACTIVE') {
-      res.status(StatusCodes.BAD_REQUEST).json({ success: false, error: error.message });
-      return;
-    }
-    res.status(StatusCodes.INTERNAL_SERVER_ERROR).json({ success: false, error: error.message });
+    handleDatingControllerError(res, error);
   }
 };

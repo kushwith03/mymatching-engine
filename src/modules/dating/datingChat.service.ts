@@ -4,6 +4,7 @@ import * as datingMatchRepository from './datingMatch.repository.js';
 import * as userService from '../user/user.service.js';
 import { queueNotification } from '../notification/notification.service.js';
 import { NotificationType } from '../notification/notification.types.js';
+import { notificationQueue } from '../../workers/notification.queue.js';
 import logger from '../../utils/logger.js';
 
 export class DatingChatError extends Error {
@@ -14,7 +15,8 @@ export class DatingChatError extends Error {
 }
 
 /**
- * Push notification hook simulator. In production, this interfaces with FCM/APNS.
+ * Robust queued push notification dispatcher interfacing with BullMQ background workers
+ * for asynchronous delivery (FCM/APNS) with retry mechanisms.
  */
 export const triggerPushNotificationHook = async (
   recipientId: string,
@@ -22,9 +24,23 @@ export const triggerPushNotificationHook = async (
   body: string,
   metadata: any,
 ) => {
-  logger.info(
-    `[PUSH HOOK] Dispatching push to ${recipientId} | Title: "${title}" | Body: "${body}"`,
-  );
+  try {
+    await notificationQueue.add(
+      'send-push-notification',
+      { recipientId, title, body, metadata, timestamp: new Date().toISOString() },
+      {
+        attempts: 3,
+        backoff: {
+          type: 'exponential',
+          delay: 1000,
+        },
+        removeOnComplete: true,
+      },
+    );
+    logger.info(`[PUSH QUEUED] Enqueued push for ${recipientId} | Title: "${title}"`);
+  } catch (error) {
+    logger.error(`[PUSH ERROR] Failed to enqueue push notification for ${recipientId}:`, error);
+  }
 };
 
 export const getOrCreateDatingChatRoom = async (
