@@ -50,25 +50,25 @@ export const getUnifiedInbox = async (userId: string): Promise<UnifiedChat[]> =>
       other_user: dm.other_user,
       latest_message: dm.latest_message,
       start_time: dm.latest_message ? dm.latest_message.created_at : new Date(0).toISOString(),
-      category: 'DM'
+      category: 'DM',
     });
   }
 
   // Combine and deduplicate activities
   const allActivities = [...hosting.activities, ...upcoming.activities];
-  const uniqueActivities = Array.from(new Map(allActivities.map((a: Activity) => [a.id, a])).values());
+  const uniqueActivities = Array.from(
+    new Map(allActivities.map((a: Activity) => [a.id, a])).values(),
+  );
 
   const activityIds = uniqueActivities.map((act: Activity) => act.id);
 
   let rooms: { id: string; reference_id: string }[] = [];
   if (activityIds.length > 0) {
-    rooms = await db('chat_rooms')
-      .where({ type: 'ACTIVITY' })
-      .whereIn('reference_id', activityIds);
+    rooms = await db('chat_rooms').where({ type: 'ACTIVITY' }).whereIn('reference_id', activityIds);
   }
-  
-  const roomMap = new Map(rooms.map(r => [r.reference_id, r]));
-  const roomIds = rooms.map(r => r.id);
+
+  const roomMap = new Map(rooms.map((r) => [r.reference_id, r]));
+  const roomIds = rooms.map((r) => r.id);
 
   let latestMessagesMap = new Map();
   if (roomIds.length > 0) {
@@ -77,14 +77,14 @@ export const getUnifiedInbox = async (userId: string): Promise<UnifiedChat[]> =>
       .distinctOn('room_id')
       .orderBy('room_id')
       .orderBy('created_at', 'desc');
-    latestMessagesMap = new Map(latestMessages.map(m => [m.room_id, m]));
+    latestMessagesMap = new Map(latestMessages.map((m) => [m.room_id, m]));
   }
 
   for (const act of uniqueActivities) {
     const room = roomMap.get(act.id);
     let latest_message = null;
     let room_id = null;
-    
+
     if (room) {
       room_id = room.id;
       latest_message = latestMessagesMap.get(room.id) || null;
@@ -99,15 +99,21 @@ export const getUnifiedInbox = async (userId: string): Promise<UnifiedChat[]> =>
       host_id: act.host_id,
       current_user_id: userId,
       latest_message: latest_message,
-      start_time: (act.start_time instanceof Date ? act.start_time.toISOString() : act.start_time) as string,
-      approved_count: act.approved_count || 0
+      start_time: (act.start_time instanceof Date
+        ? act.start_time.toISOString()
+        : act.start_time) as string,
+      approved_count: act.approved_count || 0,
     });
   }
 
   // Sort unified list by latest message or start time
   return allChats.sort((a, b) => {
-    const timeA = a.latest_message?.created_at ? new Date(a.latest_message.created_at).getTime() : new Date(a.start_time).getTime();
-    const timeB = b.latest_message?.created_at ? new Date(b.latest_message.created_at).getTime() : new Date(b.start_time).getTime();
+    const timeA = a.latest_message?.created_at
+      ? new Date(a.latest_message.created_at).getTime()
+      : new Date(a.start_time).getTime();
+    const timeB = b.latest_message?.created_at
+      ? new Date(b.latest_message.created_at).getTime()
+      : new Date(b.start_time).getTime();
     return timeB - timeA;
   });
 };

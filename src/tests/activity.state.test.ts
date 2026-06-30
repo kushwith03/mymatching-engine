@@ -18,7 +18,7 @@ describe('ActivityStateMachine', () => {
         display_name: 'Test Host',
       })
       .returning('*');
-    
+
     hostId = u.id;
   });
 
@@ -45,7 +45,7 @@ describe('ActivityStateMachine', () => {
         status: 'PUBLISHED',
       })
       .returning('*');
-    
+
     activityId = act.id;
   });
 
@@ -67,24 +67,24 @@ describe('ActivityStateMachine', () => {
     it('should prevent transition from COMPLETED to PUBLISHED', async () => {
       await db('activities').where({ id: activityId }).update({ status: 'COMPLETED' });
       await expect(
-        ActivityStateMachine.transition(activityId, 'PUBLISHED', hostId)
+        ActivityStateMachine.transition(activityId, 'PUBLISHED', hostId),
       ).rejects.toThrow(/Invalid status transition/);
     });
 
     it('should prevent transition from CANCELLED to ONGOING', async () => {
       await db('activities').where({ id: activityId }).update({ status: 'CANCELLED' });
-      await expect(
-        ActivityStateMachine.transition(activityId, 'ONGOING', hostId)
-      ).rejects.toThrow(/Invalid status transition/);
+      await expect(ActivityStateMachine.transition(activityId, 'ONGOING', hostId)).rejects.toThrow(
+        /Invalid status transition/,
+      );
     });
   });
 
   describe('Authorization', () => {
     it('should throw Unauthorized if non-host attempts transition', async () => {
       const fakeHostId = '00000000-0000-0000-0000-000000000000';
-      await expect(
-        ActivityStateMachine.transition(activityId, 'FULL', fakeHostId)
-      ).rejects.toThrow(/Unauthorized/);
+      await expect(ActivityStateMachine.transition(activityId, 'FULL', fakeHostId)).rejects.toThrow(
+        /Unauthorized/,
+      );
     });
   });
 });

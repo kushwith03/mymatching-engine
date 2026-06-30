@@ -13,17 +13,20 @@ export const getRecommendedClubs = async (userId: string, limit = 10) => {
         .count('user_id')
         .whereRaw('club_members.club_id = clubs.id')
         .where('club_members.status', 'APPROVED')
-        .as('member_count')
+        .as('member_count'),
     )
     .where({ deleted_at: null });
 
   if (interests.length > 0) {
-    query = query.orderByRaw(`
+    query = query.orderByRaw(
+      `
       CASE 
         WHEN category IN (${interests.map((_: any) => '?').join(',')}) THEN 1
         ELSE 0
       END DESC
-    `, interests);
+    `,
+      interests,
+    );
   }
 
   // Fallback to member count sorting

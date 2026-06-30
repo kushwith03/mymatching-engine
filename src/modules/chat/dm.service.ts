@@ -23,7 +23,7 @@ export const getOrCreateDmRoom = async (user1Id: string, user2Id: string): Promi
 
   let roomId: string;
   const existingRoom = await messageRepository.getRoomByReference('DM', referenceId);
-  
+
   if (existingRoom) {
     roomId = existingRoom.id;
     if (existingRoom.status === 'ARCHIVED') {
@@ -51,7 +51,12 @@ export const listDms = async (userId: string) => {
     .join('chat_rooms', 'chat_members.room_id', 'chat_rooms.id')
     .where('chat_members.user_id', userId)
     .whereIn('chat_rooms.type', ['DM', 'VETTING'])
-    .select('chat_rooms.id', 'chat_rooms.reference_id', 'chat_rooms.reference_string', 'chat_rooms.type');
+    .select(
+      'chat_rooms.id',
+      'chat_rooms.reference_id',
+      'chat_rooms.reference_string',
+      'chat_rooms.type',
+    );
 
   const dmThreads = [];
 

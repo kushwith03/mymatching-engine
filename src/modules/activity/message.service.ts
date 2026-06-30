@@ -11,7 +11,7 @@ import { io } from '../../socket.js';
 export const listMessages = async (
   activityId: string,
   userId: string,
-): Promise<{ messages: ActivityMessage[], roomId: string }> => {
+): Promise<{ messages: ActivityMessage[]; roomId: string }> => {
   const activity = await activityService.findById(activityId);
   if (!activity) throw new Error('Activity not found');
 
@@ -75,9 +75,9 @@ export const postMessage = async (
         ...message,
         display_name: senderUser?.display_name,
         username: senderUser?.username,
-        profile_photo_url: senderUser?.profile_photo_url
+        profile_photo_url: senderUser?.profile_photo_url,
       };
-      
+
       io.to(`room_${room}`).emit('new_message', socketPayload);
 
       // Notifications

@@ -78,10 +78,10 @@ export const listMarketplace = async (filters: ActivityFilters) => {
 
   if (filters.latitude && filters.longitude) {
     query = query.select(
-      db.raw(`ST_DistanceSphere(location_point::geometry, ST_SetSRID(ST_MakePoint(?, ?), 4326)) as distance`, [
-        filters.longitude,
-        filters.latitude,
-      ]),
+      db.raw(
+        `ST_DistanceSphere(location_point::geometry, ST_SetSRID(ST_MakePoint(?, ?), 4326)) as distance`,
+        [filters.longitude, filters.latitude],
+      ),
     );
   }
 
@@ -114,11 +114,17 @@ export const listMarketplace = async (filters: ActivityFilters) => {
   if (activities.length === limit) {
     const last = activities[activities.length - 1];
     if (!filters.sort_by) {
-      nextCursor = Buffer.from(`default|${last.is_urgent}|${last.start_time.toISOString()}|${last.id}`).toString('base64');
+      nextCursor = Buffer.from(
+        `default|${last.is_urgent}|${last.start_time.toISOString()}|${last.id}`,
+      ).toString('base64');
     } else if (filters.sort_by === 'trending') {
-      nextCursor = Buffer.from(`trending|${last.is_urgent}|${last.approved_count}|${last.created_at.toISOString()}|${last.id}`).toString('base64');
+      nextCursor = Buffer.from(
+        `trending|${last.is_urgent}|${last.approved_count}|${last.created_at.toISOString()}|${last.id}`,
+      ).toString('base64');
     } else if (filters.sort_by === 'newest') {
-      nextCursor = Buffer.from(`newest|${last.created_at.toISOString()}|${last.id}`).toString('base64');
+      nextCursor = Buffer.from(`newest|${last.created_at.toISOString()}|${last.id}`).toString(
+        'base64',
+      );
     } else if (filters.sort_by === 'popular') {
       nextCursor = Buffer.from(`popular|${last.approved_count}|${last.id}`).toString('base64');
     } else {

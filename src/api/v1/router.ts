@@ -52,6 +52,7 @@ router.use('/reviews', reviewManagementRouter);
 router.use('/notifications', notificationRoutes);
 router.use('/messages', messageManagementRouter);
 import clubRoutes from '../../modules/club/club.routes.js';
+import datingRoutes from '../../modules/dating/dating.routes.js';
 
 router.use('/groups', groupRoutes);
 router.use('/clubs', clubRoutes);
@@ -59,6 +60,7 @@ router.use('/friends', friendRoutes);
 router.use('/gamification', gamificationRoutes);
 router.use('/dms', dmRoutes);
 router.use('/demo', demoRoutes);
+router.use('/dating', datingRoutes);
 
 // Nest participation routes under activities
 activityRoutes.use('/:id', activityParticipationRoutes);

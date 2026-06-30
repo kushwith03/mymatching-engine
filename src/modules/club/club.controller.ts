@@ -3,7 +3,12 @@ import { StatusCodes } from 'http-status-codes';
 import * as clubService from './club.service.js';
 import * as clubRepo from './club.repository.js';
 import * as clubQueryService from './club.query.service.js';
-import { createClubSchema, createClubFeedPostSchema, listClubsQuerySchema, feedPaginationSchema } from './club.validation.js';
+import {
+  createClubSchema,
+  createClubFeedPostSchema,
+  listClubsQuerySchema,
+  feedPaginationSchema,
+} from './club.validation.js';
 
 export const createClub = async (req: Request, res: Response) => {
   const userId = req.user!.id;
@@ -26,7 +31,7 @@ export const listClubs = async (req: Request, res: Response) => {
 
 export const getClub = async (req: Request, res: Response) => {
   const idOrSlug = req.params.idOrSlug as string;
-  
+
   // Try finding by UUID first, fallback to slug
   const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
   let club;
@@ -73,7 +78,7 @@ export const listMembers = async (req: Request, res: Response) => {
 
   // Strictly filter out non-APPROVED members if the requester is not a club admin
   if (!isAdmin) {
-    members = members.filter(m => m.status === 'APPROVED');
+    members = members.filter((m) => m.status === 'APPROVED');
   }
 
   res.status(StatusCodes.OK).json({ members });

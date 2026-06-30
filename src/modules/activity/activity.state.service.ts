@@ -44,7 +44,7 @@ export class ActivityStateMachine {
       await connection('chat_rooms')
         .where({ type: 'ACTIVITY', reference_id: id })
         .update({ status: 'ARCHIVED', updated_at: connection.fn.now() });
-        
+
       const participants = await connection('activity_participants')
         .where({ activity_id: id, status: 'APPROVED' })
         .select('user_id');
@@ -64,25 +64,25 @@ export class ActivityStateMachine {
     return updated;
   }
 
-  static async evaluateCapacityAndTransition(
-    id: string,
-    trx?: any,
-  ): Promise<Activity | null> {
+  static async evaluateCapacityAndTransition(id: string, trx?: any): Promise<Activity | null> {
     const connection = trx || db;
     const activity = await connection('activities').where({ id }).first();
     if (!activity) return null;
 
-    if (activity.status !== 'OPEN' && activity.status !== 'PUBLISHED' && activity.status !== 'FULL') {
+    if (
+      activity.status !== 'OPEN' &&
+      activity.status !== 'PUBLISHED' &&
+      activity.status !== 'FULL'
+    ) {
       return activity;
     }
 
-    const approvedCount = await participationRepository.countByStatus(
-      id,
-      'APPROVED',
-      connection,
-    );
+    const approvedCount = await participationRepository.countByStatus(id, 'APPROVED', connection);
 
-    if ((activity.status === 'OPEN' || activity.status === 'PUBLISHED') && approvedCount >= activity.max_participants) {
+    if (
+      (activity.status === 'OPEN' || activity.status === 'PUBLISHED') &&
+      approvedCount >= activity.max_participants
+    ) {
       return await this.transition(id, 'FULL', undefined, connection);
     } else if (activity.status === 'FULL' && approvedCount < activity.max_participants) {
       return await this.transition(id, 'PUBLISHED', undefined, connection);

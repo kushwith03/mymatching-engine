@@ -15,6 +15,8 @@ const usernameCheckLimiter = rateLimit({
 router.get('/check-username', authMiddleware, usernameCheckLimiter, userController.checkUsername);
 router.get('/search', authMiddleware, userController.searchUsers);
 router.patch('/me', authMiddleware, userController.updateMe);
+router.put('/profile', authMiddleware, userController.updateUniversalProfile);
+router.put('/intents', authMiddleware, userController.updateIntents);
 
 // Schedule Routes
 router.get('/me/activities/counts', authMiddleware, userController.getScheduleCounts);

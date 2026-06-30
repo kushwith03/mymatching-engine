@@ -12,17 +12,30 @@ export const generateDemoData = async (adminUsername: string) => {
   return await db.transaction(async (trx) => {
     // 1. Create fake participants
     const fakeUsers = [];
-    for (let i = 1; i <= 3; i++) {
+    for (let i = 1; i <= 5; i++) {
       const [{ id }] = await trx('users')
         .insert({
           username: `demo_user_${i}_${Date.now()}`,
           display_name: `Demo User ${i}`,
           phone_number: `+91000000${Date.now().toString().slice(-4)}${i}`,
           primary_email: `demo${i}_${Date.now()}@example.com`,
-          reliability_score: 4.8 + i * 0.05, // Matches DECIMAL(3,2) e.g., 4.85, 4.90
+          reliability_score: 4.5 + i * 0.08,
           completed_activities_count: 10 + i,
           identity_tier: 1,
           is_sample_data: true,
+          gender: i % 2 === 0 ? 'FEMALE' : 'MALE',
+          bio: `Hey! I love outdoor adventures, tennis, and casual coffee meetups. Excited to meet verified people on MyMatching!`,
+          active_intents: ['DATING', 'SPORTS', 'EVENTS'],
+          connection_preferences: JSON.stringify({
+            interested_in: ['MALE', 'FEMALE'],
+            min_age_preference: 18,
+            max_age_preference: 50,
+            max_distance_km: 25,
+            min_required_rs: 3.5,
+            is_mystery_opt_in: true,
+            community_guidelines_accepted: true,
+            age_confirmed: true,
+          }),
         })
         .returning('id');
       fakeUsers.push(id);

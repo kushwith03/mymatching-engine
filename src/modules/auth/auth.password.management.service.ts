@@ -27,7 +27,7 @@ export const generatePasswordResetToken = async (email: string) => {
 
 export const executePasswordReset = async (token: string, newPassword: string) => {
   const tokenHash = crypto.createHash('sha256').update(token).digest('hex');
-  
+
   return await db.transaction(async (trx) => {
     const resetRecord = await trx('password_reset_tokens')
       .where({ token_hash: tokenHash })
@@ -39,15 +39,11 @@ export const executePasswordReset = async (token: string, newPassword: string) =
     }
 
     const hashedPassword = await hashPassword(newPassword);
-    
-    await trx('users')
-      .where({ id: resetRecord.user_id })
-      .update({ password_hash: hashedPassword });
 
-    await trx('password_reset_tokens')
-      .where({ user_id: resetRecord.user_id })
-      .del();
-      
+    await trx('users').where({ id: resetRecord.user_id }).update({ password_hash: hashedPassword });
+
+    await trx('password_reset_tokens').where({ user_id: resetRecord.user_id }).del();
+
     // Revoke all existing sessions
     await trx('refresh_tokens').where({ user_id: resetRecord.user_id }).del();
   });

@@ -7,7 +7,7 @@ import * as identityService from './identity.service.js';
 import * as firebaseService from './firebase.service.js';
 import { AuthRequest } from '../../middleware/auth.js';
 import { logSecurityEvent, SecurityEvent } from '../../utils/security.logger.js';
-import { setAuthCookies } from './auth.utils.js';
+import { setAuthCookies, enrichUserProfile } from './auth.utils.js';
 import { passwordSchema } from '../../utils/validation.schemas.js';
 
 export const firebaseLogin = async (req: AuthRequest, res: Response, next: NextFunction) => {
@@ -18,15 +18,20 @@ export const firebaseLogin = async (req: AuthRequest, res: Response, next: NextF
     }
 
     const decodedToken = await firebaseService.verifyIdToken(idToken);
-    
+
     if (!decodedToken.phone_number) {
-      return res.status(StatusCodes.BAD_REQUEST).json({ error: 'Firebase token does not contain a phone number' });
+      return res
+        .status(StatusCodes.BAD_REQUEST)
+        .json({ error: 'Firebase token does not contain a phone number' });
     }
 
-    const user = await identityService.resolveFirebaseIdentity({
-      uid: decodedToken.uid,
-      phone_number: decodedToken.phone_number,
-    }, req.user?.id);
+    const user = await identityService.resolveFirebaseIdentity(
+      {
+        uid: decodedToken.uid,
+        phone_number: decodedToken.phone_number,
+      },
+      req.user?.id,
+    );
 
     const { accessToken, refreshToken } = authService.generateTokens(user.id);
     await authService.storeRefreshToken(user.id, refreshToken);
@@ -36,11 +41,12 @@ export const firebaseLogin = async (req: AuthRequest, res: Response, next: NextF
       userId: user.id,
       ip: req.ip,
       provider: 'FIREBASE',
-      reason: 'Phone Linked'
+      reason: 'Phone Linked',
     });
-    
+
     setAuthCookies(res, accessToken, refreshToken);
-    res.status(StatusCodes.OK).json({ user });
+    const enrichedUser = await enrichUserProfile(user);
+    res.status(StatusCodes.OK).json({ user: enrichedUser });
   } catch (error: any) {
     if (error instanceof identityService.IdentityError) {
       return res.status(error.statusCode).json({ error: error.message });
@@ -65,26 +71,33 @@ export const linkPhone = async (req: AuthRequest, res: Response, next: NextFunct
   try {
     const { phone, code } = req.body;
     if (!req.user) {
-      return res.status(StatusCodes.UNAUTHORIZED).json({ error: 'Must be logged in to link phone' });
+      return res
+        .status(StatusCodes.UNAUTHORIZED)
+        .json({ error: 'Must be logged in to link phone' });
     }
 
     const user = await authService.linkPhoneToAccount(req.user.id, phone, code);
     if (!user) {
-      return res.status(StatusCodes.INTERNAL_SERVER_ERROR).json({ error: 'Failed to retrieve updated user' });
+      return res
+        .status(StatusCodes.INTERNAL_SERVER_ERROR)
+        .json({ error: 'Failed to retrieve updated user' });
     }
-    
+
     logSecurityEvent({
       event: SecurityEvent.LOGIN_SUCCESS,
       userId: user.id,
       ip: req.ip,
       provider: 'OTP',
-      reason: 'Phone Linked'
+      reason: 'Phone Linked',
     });
-    
-    res.status(StatusCodes.OK).json({ user });
+
+    const enrichedUser = await enrichUserProfile(user);
+    res.status(StatusCodes.OK).json({ user: enrichedUser });
   } catch (error: any) {
     if (error.message === 'PHONE_COLLISION') {
-      return res.status(StatusCodes.CONFLICT).json({ error: 'Phone number already associated with another account.' });
+      return res
+        .status(StatusCodes.CONFLICT)
+        .json({ error: 'Phone number already associated with another account.' });
     }
     if (error.message === 'INVALID_OTP') {
       return res.status(StatusCodes.UNAUTHORIZED).json({ error: 'Invalid or expired OTP' });
@@ -96,22 +109,24 @@ export const linkPhone = async (req: AuthRequest, res: Response, next: NextFunct
 export const registerEmail = async (req: Request, res: Response, next: NextFunction) => {
   try {
     const { email, password, displayName, username, interests } = req.body;
-    
+
     const validation = passwordSchema.safeParse(password);
     if (!validation.success) {
-      return res.status(StatusCodes.BAD_REQUEST).json({ error: validation.error.issues[0].message });
+      return res
+        .status(StatusCodes.BAD_REQUEST)
+        .json({ error: validation.error.issues[0].message });
     }
 
     const user = await authService.registerWithEmail(
-      email, 
-      password, 
+      email,
+      password,
       displayName,
       username,
       interests,
       req.ip,
-      req.headers['user-agent']
+      req.headers['user-agent'],
     );
-    
+
     if (!user) {
       return res.status(StatusCodes.INTERNAL_SERVER_ERROR).json({ error: 'Failed to create user' });
     }
@@ -124,10 +139,11 @@ export const registerEmail = async (req: Request, res: Response, next: NextFunct
       userId: user.id,
       ip: req.ip,
       provider: 'EMAIL',
-      reason: 'Registration'
+      reason: 'Registration',
     });
     setAuthCookies(res, accessToken, refreshToken);
-    res.status(StatusCodes.CREATED).json({ user });
+    const enrichedUser = await enrichUserProfile(user);
+    res.status(StatusCodes.CREATED).json({ user: enrichedUser });
   } catch (error: any) {
     if (error.message === 'EMAIL_EXISTS') {
       return res.status(StatusCodes.CONFLICT).json({ error: 'Email already registered.' });

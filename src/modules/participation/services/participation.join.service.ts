@@ -1,8 +1,5 @@
 import db from '../../../database/knex.js';
-import {
-  Participation,
-  ParticipationStatus,
-} from '../participation.types.js';
+import { Participation, ParticipationStatus } from '../participation.types.js';
 import * as participationRepository from '../participation.repository.js';
 import * as capacityService from '../participation.capacity.service.js';
 import * as activityService from '../../activity/activity.service.js';
