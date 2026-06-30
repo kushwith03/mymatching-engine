@@ -327,6 +327,10 @@ export const simulateGpsCheckIn = async (
   userId: string,
   challengeId: string,
 ): Promise<MysteryChallenge> => {
+  if (process.env.NODE_ENV === 'production') {
+    throw new Error('Simulated check-in is disabled in production');
+  }
+
   const challenge = await datingMatchRepository.findMysteryChallengeById(challengeId);
   if (!challenge) {
     throw new Error('CHALLENGE_NOT_FOUND');

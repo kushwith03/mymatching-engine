@@ -16,22 +16,33 @@ export const createProfile = async (data: CreateDatingProfileDTO): Promise<Datin
     throw new Error('USER_NOT_FOUND');
   }
 
-  // 1. Phone Number Verification
-  if (!user.phone_number) {
-    throw new Error('Phone Number Verification is required to join the Dating Module');
+  // 1. Google / Email Identity Verification
+  const googleIdentity = await db('user_identities')
+    .where({ user_id: user.id, provider: 'GOOGLE' })
+    .first();
+  const hasVerifiedEmail = user.primary_email || googleIdentity;
+  if (!hasVerifiedEmail) {
+    throw new Error('Google/Email Verification is required as the first step to join the Dating Module');
   }
 
-  // 2. Live Selfie Verification (Liveness Detection)
-  const verifications = await db('user_verifications')
+  // 2. Phone Number Verification
+  if (!user.phone_number) {
+    throw new Error('Phone Number Verification is required as the second step after Email/Google Verification');
+  }
+
+  // 3. Gov ID / Liveness Verification & Age Confirmation (18+)
+  const verifications = await db('user_identities')
+    .select('type', 'status', 'metadata')
+    .from('user_verifications')
     .where({ user_id: user.id, status: 'VERIFIED' });
-  const hasSelfie = verifications.some(
+    
+  const hasSelfieOrGovId = verifications.some(
     (v) => v.type === 'LIVENESS_SELFIE' || v.type === 'IDENTITY_GOV',
   );
-  if (!hasSelfie) {
-    throw new Error('Live Selfie Verification is required to join the Dating Module');
+  if (!hasSelfieOrGovId) {
+    throw new Error('Gov ID / Live Selfie Verification is required as the final step');
   }
 
-  // 3. Age Confirmation (18+)
   const latestGov = verifications.find((v) => v.type === 'IDENTITY_GOV');
   const meta = latestGov?.metadata
     ? typeof latestGov.metadata === 'string'
