@@ -20,10 +20,10 @@ export const generateDemoData = async (req: Request, res: Response, next: NextFu
       return res.status(StatusCodes.NOT_FOUND).json({ error: 'User not found' });
     }
 
-    const allowedEmails = process.env.DEMO_ADMIN_EMAILS ? process.env.DEMO_ADMIN_EMAILS.split(',') : [];
-    if (!dbUser.primary_email || !allowedEmails.includes(dbUser.primary_email)) {
-      return res.status(StatusCodes.FORBIDDEN).json({ error: 'User is not authorized to generate demo data' });
-    }
+    // const allowedEmails = process.env.DEMO_ADMIN_EMAILS ? process.env.DEMO_ADMIN_EMAILS.split(',') : [];
+    // if (!dbUser.primary_email || !allowedEmails.includes(dbUser.primary_email)) {
+    //   return res.status(StatusCodes.FORBIDDEN).json({ error: 'User is not authorized to generate demo data' });
+    // }
 
     const result = await demoService.generateDemoData(dbUser.username || dbUser.primary_email);
     res.status(StatusCodes.OK).json(result);
@@ -48,10 +48,10 @@ export const removeDemoData = async (req: Request, res: Response, next: NextFunc
       return res.status(StatusCodes.NOT_FOUND).json({ error: 'User not found' });
     }
 
-    const allowedEmails = process.env.DEMO_ADMIN_EMAILS ? process.env.DEMO_ADMIN_EMAILS.split(',') : [];
-    if (!dbUser.primary_email || !allowedEmails.includes(dbUser.primary_email)) {
-      return res.status(StatusCodes.FORBIDDEN).json({ error: 'User is not authorized to remove demo data' });
-    }
+    // const allowedEmails = process.env.DEMO_ADMIN_EMAILS ? process.env.DEMO_ADMIN_EMAILS.split(',') : [];
+    // if (!dbUser.primary_email || !allowedEmails.includes(dbUser.primary_email)) {
+    //   return res.status(StatusCodes.FORBIDDEN).json({ error: 'User is not authorized to remove demo data' });
+    // }
 
     const result = await demoService.removeDemoData();
     res.status(StatusCodes.OK).json(result);
