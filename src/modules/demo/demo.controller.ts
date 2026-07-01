@@ -25,7 +25,7 @@ export const generateDemoData = async (req: Request, res: Response, next: NextFu
     //   return res.status(StatusCodes.FORBIDDEN).json({ error: 'User is not authorized to generate demo data' });
     // }
 
-    const result = await demoService.generateDemoData(dbUser.username || dbUser.primary_email);
+    const result = await demoService.generateDemoData(dbUser.username || dbUser.primary_email || 'unknown_user');
     res.status(StatusCodes.OK).json(result);
   } catch (error) {
     next(error);
