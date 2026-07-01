@@ -27,7 +27,7 @@ export const listForUser = async (
 
 export const getUnreadCount = async (userId: string): Promise<number> => {
   const result = await db('notifications')
-    .where({ recipient_id: userId, is_read: false })
+    .where({ recipient_id: userId, is_seen: false })
     .whereNull('deleted_at')
     .count('id as count')
     .first();
@@ -44,4 +44,10 @@ export const markAllAsRead = async (userId: string): Promise<void> => {
   await db('notifications')
     .where({ recipient_id: userId, is_read: false })
     .update({ is_read: true, updated_at: new Date() });
+};
+
+export const markAllAsSeen = async (userId: string): Promise<void> => {
+  await db('notifications')
+    .where({ recipient_id: userId, is_seen: false })
+    .update({ is_seen: true, updated_at: new Date() });
 };

@@ -66,7 +66,7 @@ export const postDmMessage = async (req: AuthRequest, res: Response) => {
   try {
     const currentUserId = req.user!.id;
     const roomId = req.params.roomId as string;
-    const { content } = req.body;
+    const { content, reply_to_id } = req.body;
     const db = (await import('../../database/knex.js')).default;
 
     // ensure user is part of the room and room is active
@@ -88,6 +88,7 @@ export const postDmMessage = async (req: AuthRequest, res: Response) => {
       room_id: roomId,
       user_id: currentUserId,
       content,
+      reply_to_id,
     });
 
     // Attach user details for the real-time payload in the background
@@ -102,11 +103,45 @@ export const postDmMessage = async (req: AuthRequest, res: Response) => {
         };
         io.to(`room_${roomId}`).emit('new_message', socketPayload);
       })
-      .catch(() => {
-        io.to(`room_${roomId}`).emit('new_message', message);
-      });
+      .catch((err) => console.error('DM Socket Error:', err));
 
-    res.status(201).json(message);
+    res.status(201).json({ message });
+  } catch (error: any) {
+    res.status(500).json({ error: error.message });
+  }
+};
+
+export const deleteDmMessage = async (req: AuthRequest, res: Response) => {
+  try {
+    const currentUserId = req.user!.id;
+    const roomId = req.params.roomId as string;
+    const messageId = req.params.messageId as string;
+    const db = (await import('../../database/knex.js')).default;
+
+    // ensure user is part of the room
+    const member = await db('chat_members')
+      .where({ room_id: roomId, user_id: currentUserId })
+      .first();
+
+    if (!member) {
+      return res.status(403).json({ error: 'Not a member of this chat room' });
+    }
+
+    const message = await messageRepository.findById(messageId);
+    if (!message) {
+      return res.status(404).json({ error: 'Message not found' });
+    }
+
+    if (message.user_id !== currentUserId) {
+      return res.status(403).json({ error: 'Unauthorized: Only the author can delete this message.' });
+    }
+
+    await messageRepository.softDelete(messageId);
+    
+    // Notify room that message was deleted
+    io.to(`room_${roomId}`).emit('message_deleted', messageId);
+
+    res.status(204).send();
   } catch (error: any) {
     res.status(500).json({ error: error.message });
   }

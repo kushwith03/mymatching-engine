@@ -157,6 +157,9 @@ export const deleteMessage = async (messageId: string, userId: string): Promise<
   }
 
   await messageRepository.softDelete(messageId);
+  
+  const socketModule = await import('../../socket.js');
+  socketModule.io.to(`room_${message.room_id}`).emit('message_deleted', messageId);
 };
 
 export const togglePin = async (

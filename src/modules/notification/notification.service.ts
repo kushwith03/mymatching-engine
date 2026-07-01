@@ -49,6 +49,10 @@ export const markAllAsRead = async (userId: string): Promise<void> => {
   await notificationRepository.markAllAsRead(userId);
 };
 
+export const markAllAsSeen = async (userId: string): Promise<void> => {
+  await notificationRepository.markAllAsSeen(userId);
+};
+
 export const queueNotification = async (payload: CreateNotificationDTO) => {
   await notificationQueue.add(
     'dispatch-notification',
