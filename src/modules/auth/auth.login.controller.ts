@@ -22,6 +22,7 @@ export const loginEmail = async (req: Request, res: Response, next: NextFunction
     setAuthCookies(res, accessToken, refreshToken);
     const enrichedUser = await enrichUserProfile(user);
     res.status(StatusCodes.OK).json({ user: enrichedUser });
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
   } catch (error: any) {
     if (error.message === 'INVALID_CREDENTIALS') {
       return res.status(StatusCodes.UNAUTHORIZED).json({ error: 'Invalid email or password' });

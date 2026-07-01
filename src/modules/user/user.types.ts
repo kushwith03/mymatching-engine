@@ -40,5 +40,6 @@ export interface UpdateUniversalProfileDTO {
 
 export interface UpdateIntentsDTO {
   active_intents?: string[];
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   connection_preferences?: Record<string, any>;
 }

@@ -1,11 +1,13 @@
 // Suppress BullMQ's annoying eviction policy warnings in development
 if (process.env.NODE_ENV !== 'production') {
   const originalWarn = console.warn;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   console.warn = (...args: any[]) => {
     if (typeof args[0] === 'string' && args[0].includes('Eviction policy is')) return;
     originalWarn(...args);
   };
   const originalLog = console.log;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   console.log = (...args: any[]) => {
     if (typeof args[0] === 'string' && args[0].includes('Eviction policy is')) return;
     originalLog(...args);

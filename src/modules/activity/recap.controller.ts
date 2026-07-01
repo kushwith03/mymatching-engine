@@ -29,6 +29,7 @@ export const createRecap = async (req: AuthRequest, res: Response) => {
       .returning('*');
 
     res.status(201).json({ recap });
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
   } catch (error: any) {
     res.status(500).json({ error: error.message });
   }
@@ -48,6 +49,7 @@ export const getRecap = async (req: AuthRequest, res: Response) => {
       .select('users.id', 'users.display_name', 'users.profile_photo_url');
 
     res.json({ recap: { ...recap, reactions } });
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
   } catch (error: any) {
     res.status(500).json({ error: error.message });
   }
@@ -82,6 +84,7 @@ export const toggleReaction = async (req: AuthRequest, res: Response) => {
       await db('recap_reactions').insert({ recap_id: recapId, user_id: currentUserId });
       res.json({ success: true, action: 'added' });
     }
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
   } catch (error: any) {
     res.status(500).json({ error: error.message });
   }

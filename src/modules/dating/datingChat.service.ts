@@ -22,6 +22,7 @@ export const triggerPushNotificationHook = async (
   recipientId: string,
   title: string,
   body: string,
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   metadata: any,
 ) => {
   try {

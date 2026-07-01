@@ -3,7 +3,9 @@ import { DatingProfile, CreateDatingProfileDTO, UpdateDatingProfileDTO } from '.
 
 export const createProfile = async (
   data: CreateDatingProfileDTO,
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   trx?: any,
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   existingUser?: any,
 ): Promise<DatingProfile> => {
   const connection = trx || db;
@@ -43,6 +45,7 @@ export const createProfile = async (
   return profile;
 };
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 export const findByUserId = async (userId: string, trx?: any): Promise<DatingProfile | null> => {
   const connection = trx || db;
   const profile = await connection('dating_profiles').where({ user_id: userId }).first();
@@ -52,6 +55,7 @@ export const findByUserId = async (userId: string, trx?: any): Promise<DatingPro
 export const updateProfile = async (
   userId: string,
   updates: UpdateDatingProfileDTO,
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   trx?: any,
 ): Promise<DatingProfile | null> => {
   const connection = trx || db;
@@ -74,6 +78,7 @@ export const updateProfile = async (
     newPrefs.is_mystery_opt_in = updates.is_mystery_opt_in;
   if (updates.min_required_rs !== undefined) newPrefs.min_required_rs = updates.min_required_rs;
 
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const userUpdates: any = {
     connection_preferences: newPrefs,
     updated_at: connection.fn.now(),
@@ -85,6 +90,7 @@ export const updateProfile = async (
   return findByUserId(userId, trx);
 };
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 export const deleteProfile = async (userId: string, trx?: any): Promise<boolean> => {
   const connection = trx || db;
   const existingUser = await connection('users').where({ id: userId }).first();
@@ -111,7 +117,9 @@ export const findCandidates = async (
   maxDistanceKm: number,
   limit = 20,
   offset = 0,
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   trx?: any,
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
 ): Promise<any[]> => {
   const connection = trx || db;
   let qb = connection('dating_profiles')

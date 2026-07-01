@@ -59,6 +59,7 @@ export const listClubs = async (
   const total = clubs.length > 0 ? Number(clubs[0].total_count) : 0;
 
   // Remove total_count from results to avoid data leaking
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const cleanedClubs = clubs.map(({ total_count, ...club }) => club);
 
   return { clubs: cleanedClubs as Club[], total };
@@ -96,6 +97,7 @@ export const getMember = async (
   return db('club_members').where({ club_id: clubId, user_id: userId }).first();
 };
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 export const listMembers = async (clubId: string): Promise<any[]> => {
   return db('club_members')
     .join('users', 'club_members.user_id', 'users.id')
@@ -109,6 +111,7 @@ export const listMembers = async (clubId: string): Promise<any[]> => {
     .orderBy('club_members.joined_at', 'desc');
 };
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 export const getUserClubs = async (userId: string): Promise<any[]> => {
   return db('clubs')
     .join('club_members', 'clubs.id', 'club_members.club_id')
@@ -125,6 +128,7 @@ export const createFeedPost = async (data: Partial<ClubFeedPost>): Promise<ClubF
   return post;
 };
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 export const getFeedPosts = async (clubId: string, limit = 20, offset = 0): Promise<any[]> => {
   return db('club_feed_posts')
     .join('users', 'club_feed_posts.author_id', 'users.id')
@@ -140,6 +144,7 @@ export const getFeedPosts = async (clubId: string, limit = 20, offset = 0): Prom
     .offset(offset);
 };
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 export const getClubActivities = async (clubId: string): Promise<any[]> => {
   return db('activities')
     .where({ club_id: clubId, deleted_at: null })

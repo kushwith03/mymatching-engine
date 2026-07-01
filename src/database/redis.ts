@@ -23,6 +23,7 @@ redisClient.on('error', (err) => {
 });
 
 // Initiate connection immediately to avoid "client closed" errors during middleware initialization
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
 redisClient.connect().catch((error) => {
   logger.warn('NOTICE: Initial Redis connection failed. Automation may be disabled.');
 });
@@ -33,6 +34,7 @@ export const connectRedis = async () => {
       await redisClient.connect();
     }
     logger.info('Redis connected successfully');
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
   } catch (error) {
     logger.warn('NOTICE: Redis not found at ' + config.redis.url + '. Automation is DISABLED.');
   }

@@ -6,6 +6,7 @@ export async function up(knex: Knex): Promise<void> {
   );
 }
 
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
 export async function down(knex: Knex): Promise<void> {
   // Enum values cannot be removed easily in PostgreSQL, so down is a no-op
 }

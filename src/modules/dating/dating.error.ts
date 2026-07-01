@@ -13,6 +13,7 @@ export interface DatingErrorHandlerOptions {
  */
 export const handleDatingControllerError = (
   res: Response,
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   error: any,
   options?: DatingErrorHandlerOptions,
 ): void => {

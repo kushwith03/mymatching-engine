@@ -4,9 +4,13 @@ import { generatePastDate } from './seed_helpers.js';
 
 export const generateCommunications = async (
   knex: Knex,
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   clubs: any[],
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   chatRooms: any[],
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   activityRooms: any[],
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   chatMembers: any[],
 ) => {
   console.log('Generating Chat Messages & Feeds...');

@@ -31,6 +31,7 @@ export const clearAuthCookies = (res: Response) => {
  * WARNING: This performs multiple database queries. While acceptable for single user fetches (e.g., getMe),
  * this will cause N+1 query issues if used in loops. For list endpoints, use joined queries or DataLoaders.
  */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 export const enrichUserProfile = async (user: any) => {
   if (!user || !user.id) return user;
 
@@ -47,12 +48,14 @@ export const enrichUserProfile = async (user: any) => {
 
   let verification_details = null;
   if (verification) {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     let meta: any = {};
     try {
       meta =
         typeof verification.metadata === 'string'
           ? JSON.parse(verification.metadata)
           : verification.metadata;
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
     } catch (e) {}
 
     verification_details = {

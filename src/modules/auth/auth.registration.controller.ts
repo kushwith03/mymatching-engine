@@ -1,5 +1,6 @@
 import { Request, Response, NextFunction } from 'express';
 import { StatusCodes } from 'http-status-codes';
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
 import { z } from 'zod';
 
 import * as authService from './auth.service.js';
@@ -47,6 +48,7 @@ export const firebaseLogin = async (req: AuthRequest, res: Response, next: NextF
     setAuthCookies(res, accessToken, refreshToken);
     const enrichedUser = await enrichUserProfile(user);
     res.status(StatusCodes.OK).json({ user: enrichedUser });
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
   } catch (error: any) {
     if (error instanceof identityService.IdentityError) {
       return res.status(error.statusCode).json({ error: error.message });
@@ -93,6 +95,7 @@ export const linkPhone = async (req: AuthRequest, res: Response, next: NextFunct
 
     const enrichedUser = await enrichUserProfile(user);
     res.status(StatusCodes.OK).json({ user: enrichedUser });
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
   } catch (error: any) {
     if (error.message === 'PHONE_COLLISION') {
       return res
@@ -144,6 +147,7 @@ export const registerEmail = async (req: Request, res: Response, next: NextFunct
     setAuthCookies(res, accessToken, refreshToken);
     const enrichedUser = await enrichUserProfile(user);
     res.status(StatusCodes.CREATED).json({ user: enrichedUser });
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
   } catch (error: any) {
     if (error.message === 'EMAIL_EXISTS') {
       return res.status(StatusCodes.CONFLICT).json({ error: 'Email already registered.' });

@@ -17,6 +17,7 @@ export const getOrCreateDm = async (req: AuthRequest, res: Response) => {
 
     const roomId = await dmService.getOrCreateDmRoom(currentUserId, targetUserId);
     res.json({ roomId });
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
   } catch (error: any) {
     res.status(500).json({ error: error.message });
   }
@@ -27,6 +28,7 @@ export const listDms = async (req: AuthRequest, res: Response) => {
     const currentUserId = req.user!.id;
     const dms = await dmService.listDms(currentUserId);
     res.json({ data: dms });
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
   } catch (error: any) {
     res.status(500).json({ error: error.message });
   }
@@ -36,6 +38,7 @@ export const getUnifiedInbox = async (req: AuthRequest, res: Response, next: Nex
   try {
     const inbox = await chatService.getUnifiedInbox(req.user!.id);
     res.json({ data: inbox });
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
   } catch (error: any) {
     next(error);
   }
@@ -57,6 +60,7 @@ export const getDmMessages = async (req: AuthRequest, res: Response) => {
 
     const messages = await messageRepository.listByRoom(roomId);
     res.json({ data: messages });
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
   } catch (error: any) {
     res.status(500).json({ error: error.message });
   }
@@ -107,6 +111,7 @@ export const postDmMessage = async (req: AuthRequest, res: Response) => {
       });
 
     res.status(201).json(message);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
   } catch (error: any) {
     res.status(500).json({ error: error.message });
   }

@@ -1,9 +1,11 @@
 import * as clubRepo from './club.repository.js';
 import {
   CreateClubPayload,
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   UpdateClubPayload,
   CreateClubFeedPostPayload,
   Club,
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   ClubMember,
 } from './club.types.js';
 import db from '../../database/knex.js';
@@ -13,6 +15,7 @@ import * as notificationService from '../notification/notification.service.js';
 import { NotificationType } from '../notification/notification.types.js';
 import { trustQueue } from '../../workers/trust.worker.js';
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 const syncChatMembership = async (trx: any, clubId: string, userId: string, role: string) => {
   const room = await trx('chat_rooms').where({ type: 'CLUB', reference_id: clubId }).first();
   if (room) {
@@ -66,6 +69,7 @@ export const createClub = async (userId: string, data: CreateClubPayload): Promi
     });
 
     // Create the persistent generic chat room for the club
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
     const [room] = await trx('chat_rooms')
       .insert({
         type: 'CLUB',

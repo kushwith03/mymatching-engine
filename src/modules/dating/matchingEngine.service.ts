@@ -6,6 +6,7 @@ import { redisClient } from '../../database/redis.js';
 /**
  * Matching Engine executing intent-first compatibility filtering and spatial proximity search.
  */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 export const discoverCandidates = async (query: CandidateDiscoveryQueryDTO): Promise<any[]> => {
   const cacheKey = `dating:discovery:${query.user_id}:${query.limit ?? 20}:${query.offset ?? 0}`;
   if (redisClient.isOpen) {
@@ -14,6 +15,7 @@ export const discoverCandidates = async (query: CandidateDiscoveryQueryDTO): Pro
       if (cached) {
         return JSON.parse(cached);
       }
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
     } catch (err) {
       // Ignore cache retrieval errors
     }
@@ -68,6 +70,7 @@ export const discoverCandidates = async (query: CandidateDiscoveryQueryDTO): Pro
   if (redisClient.isOpen) {
     try {
       await redisClient.setEx(cacheKey, 60, JSON.stringify(result));
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
     } catch (err) {
       // Ignore cache storage errors
     }

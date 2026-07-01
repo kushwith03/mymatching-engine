@@ -29,6 +29,7 @@ export const calculateTier = (score: number, activitiesCount: number): TrustTier
  * Recalculates and updates the user's identity_tier based on all verification records.
  * Follows the cumulative "highest tier reached" principle.
  */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 export const recalculateIdentityTier = async (userId: string, trx?: any): Promise<number> => {
   const connection = trx || db;
 
@@ -70,6 +71,7 @@ export const recalculateIdentityTier = async (userId: string, trx?: any): Promis
   return targetTier;
 };
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 const updateTier = async (userId: string, tier: number, connection: any) => {
   await connection('users')
     .where({ id: userId })

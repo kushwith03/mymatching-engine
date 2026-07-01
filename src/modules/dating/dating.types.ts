@@ -209,6 +209,7 @@ export interface SafetyIncident {
   type: 'SOS' | 'FAKE_CHECKIN' | 'LOW_SAFETY' | 'REPORT';
   severity: 'HIGH' | 'MEDIUM' | 'LOW';
   status: 'NEW' | 'UNDER_REVIEW' | 'RESOLVED' | 'DISMISSED';
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   details?: any;
   created_at: Date;
   updated_at: Date;

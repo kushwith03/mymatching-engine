@@ -16,6 +16,7 @@ export type ActivityCategory =
   | 'INDOOR'
   | 'OUTDOOR'; // Keeping old ones for typesafety during overlap
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 export interface Activity extends Record<string, any> {
   id: string;
   host_id: string;

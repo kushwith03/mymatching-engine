@@ -23,6 +23,7 @@ export async function seed(knex: Knex): Promise<void> {
   console.log('Generating Club Memberships and Chats...');
   const clubMembers = [];
   const chatMembers = [];
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const chatRoomsToInsert = clubs.map((club: any) => ({ type: 'CLUB', reference_id: club.id }));
   const chatRooms = await knex('chat_rooms').insert(chatRoomsToInsert).returning('*');
 
@@ -40,6 +41,7 @@ export async function seed(knex: Knex): Promise<void> {
 
     const memberCount = faker.number.int({ min: 10, max: 30 });
     const selectedUsers = faker.helpers.arrayElements(users, Math.min(memberCount, users.length));
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     for (const user of selectedUsers as any[]) {
       if (user.id === club.owner_id) continue;
       const status = club.is_private
@@ -59,6 +61,7 @@ export async function seed(knex: Knex): Promise<void> {
   const participationsToInsert = [];
   const attendanceToInsert = [];
   const reviewsToInsert = [];
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const activityChatRooms = activities.map((a: any) => ({ type: 'ACTIVITY', reference_id: a.id }));
   const activityRooms = await knex('chat_rooms').insert(activityChatRooms).returning('*');
 
@@ -74,6 +77,7 @@ export async function seed(knex: Knex): Promise<void> {
     );
     let approvedCount = 0;
 
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     for (const user of selectedUsers as any[]) {
       if (user.id === activity.host_id) continue;
 

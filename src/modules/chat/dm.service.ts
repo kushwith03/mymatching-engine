@@ -1,6 +1,7 @@
 import db from '../../database/knex.js';
 import * as messageRepository from '../activity/message.repository.js';
 import * as friendRepository from '../friend/friend.repository.js';
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
 import { ActivityMessage } from '../activity/message.types.js';
 
 export class DmError extends Error {

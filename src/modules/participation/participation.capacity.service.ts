@@ -1,6 +1,7 @@
 import db from '../../database/knex.js';
 import * as participationRepository from './participation.repository.js';
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 export const updateActivityCounters = async (activityId: string, trx?: any) => {
   const connection = trx || db;
 
@@ -18,6 +19,7 @@ export const updateActivityCounters = async (activityId: string, trx?: any) => {
     connection,
   );
 
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const updates: any = {
     approved_count: approvedCount,
     waitlist_count: waitlistCount,
@@ -26,6 +28,7 @@ export const updateActivityCounters = async (activityId: string, trx?: any) => {
   await connection('activities').where({ id: activityId }).update(updates);
 };
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 export const checkCapacity = async (activity: any, trx?: any): Promise<boolean> => {
   const connection = trx || db;
 

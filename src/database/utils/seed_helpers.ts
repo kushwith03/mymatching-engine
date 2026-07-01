@@ -52,6 +52,7 @@ export const generateUsers = async (knex: Knex, count: number) => {
   return await knex('users').insert(usersToInsert).returning('*');
 };
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 export const generateClubs = async (knex: Knex, count: number, users: any[]) => {
   console.log('Generating Clubs...');
   const clubCategories = [

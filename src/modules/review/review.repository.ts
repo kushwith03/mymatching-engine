@@ -1,12 +1,14 @@
 import db from '../../database/knex.js';
 import { Review, ReviewType } from './review.types.js';
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 export const create = async (data: any, trx?: any): Promise<Review> => {
   const connection = trx || db;
   const [review] = await connection('reviews').insert(data).returning('*');
   return review;
 };
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 export const findById = async (id: string, trx?: any): Promise<Review | null> => {
   const connection = trx || db;
   return await connection('reviews').where({ id }).first();
@@ -16,6 +18,7 @@ export const findCounterReview = async (
   activityId: string,
   reviewerId: string,
   revieweeId: string,
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   trx?: any,
 ): Promise<Review | null> => {
   const connection = trx || db;
@@ -28,6 +31,7 @@ export const findCounterReview = async (
     .first();
 };
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 export const revealReviews = async (ids: string[], trx?: any): Promise<void> => {
   const connection = trx || db;
   await connection('reviews').whereIn('id', ids).update({
@@ -36,6 +40,7 @@ export const revealReviews = async (ids: string[], trx?: any): Promise<void> => 
   });
 };
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 export const getByReviewee = async (userId: string): Promise<any[]> => {
   return await db('reviews')
     .join('users', 'reviews.reviewer_id', '=', 'users.id')
@@ -52,6 +57,7 @@ export const getByReviewee = async (userId: string): Promise<any[]> => {
 export const getAverageRating = async (
   userId: string,
   type: ReviewType,
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   trx?: any,
 ): Promise<{ avg_rating: number | null; total_count: number }> => {
   const connection = trx || db;

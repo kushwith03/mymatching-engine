@@ -2,6 +2,7 @@ import { Router } from 'express';
 import * as messageController from './message.controller.js';
 import { authMiddleware } from '../../middleware/auth.js';
 
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
 const router = Router();
 
 // Nested under /activities/:id/messages

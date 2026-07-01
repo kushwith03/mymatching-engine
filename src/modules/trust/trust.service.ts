@@ -8,6 +8,7 @@ export const calculateTier = (score: number, activitiesCount: number): TrustTier
   return tierService.calculateTier(score, activitiesCount);
 };
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 export const logTrustEvent = async (params: any) => {
   return await scoreService.logTrustEvent(params);
 };

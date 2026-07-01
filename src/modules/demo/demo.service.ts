@@ -1,6 +1,7 @@
 import db from '../../database/knex.js';
 import * as userService from '../user/user.service.js';
 import logger from '../../utils/logger.js';
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
 import { ActivityCategory } from '../activity/activity.types.js';
 
 export const generateDemoData = async (adminUsername: string) => {

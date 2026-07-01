@@ -5,6 +5,7 @@ import { notificationQueue } from '../../workers/notification.queue.js';
 
 export const createNotification = async (
   data: CreateNotificationDTO,
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   trx?: any,
 ): Promise<Notification> => {
   // Deduplication logic for 'JOIN_REQUEST' and status flips

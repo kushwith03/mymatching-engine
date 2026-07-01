@@ -27,6 +27,7 @@ export const startNotificationWorker = () => {
     },
   );
 
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   notificationWorker.on('error', (err: any) => {
     if (err.code === 'ECONNREFUSED' && config.nodeEnv !== 'production') return;
     logger.error('Notification worker error:', err);

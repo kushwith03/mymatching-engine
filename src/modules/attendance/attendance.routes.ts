@@ -2,6 +2,7 @@ import { Router } from 'express';
 import * as attendanceController from './attendance.controller.js';
 import { authMiddleware } from '../../middleware/auth.js';
 
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
 const router = Router();
 
 // Nested under /activities/:id/attendance

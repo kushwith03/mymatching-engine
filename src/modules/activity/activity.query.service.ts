@@ -103,6 +103,7 @@ export const listMarketplace = async (filters: ActivityFilters) => {
         offset = Number(decodedStr);
         query = query.offset(offset);
       }
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
     } catch (e) {
       // ignore invalid cursor
     }

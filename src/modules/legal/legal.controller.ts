@@ -37,6 +37,7 @@ export const recordAgreements = async (req: AuthRequest, res: Response) => {
     await legalService.recordAgreements(userId, policyIds, ipAddress, userAgent);
 
     res.status(StatusCodes.CREATED).json({ message: 'Agreements recorded successfully' });
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
   } catch (error: any) {
     logger.error('Error recording agreements', error);
     res

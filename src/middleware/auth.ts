@@ -8,8 +8,11 @@ export interface AuthRequest extends Request {
   user?: {
     id: string;
   };
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   body: any;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   params: any;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   query: any;
 }
 
@@ -25,6 +28,7 @@ export const authMiddleware = (req: AuthRequest, res: Response, next: NextFuncti
     req.user = { id: payload.sub };
     Sentry.setUser({ id: payload.sub });
     next();
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
   } catch (error) {
     return res.status(StatusCodes.UNAUTHORIZED).json({ error: 'Invalid or expired access token' });
   }
@@ -42,6 +46,7 @@ export const optionalAuth = (req: AuthRequest, res: Response, next: NextFunction
     req.user = { id: payload.sub };
     Sentry.setUser({ id: payload.sub });
     next();
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
   } catch (error) {
     // If token is invalid/expired, we just treat them as unauthenticated
     next();

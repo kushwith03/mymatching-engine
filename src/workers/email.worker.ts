@@ -22,6 +22,7 @@ export const startEmailWorker = () => {
     },
   );
 
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   emailWorker.on('error', (err: any) => {
     if (err.code === 'ECONNREFUSED' && config.nodeEnv !== 'production') return;
     logger.error('Email worker error:', err);

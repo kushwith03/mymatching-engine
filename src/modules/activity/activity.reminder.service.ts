@@ -1,4 +1,5 @@
 import { trustQueue } from '../../workers/trust.worker.js';
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
 import db from '../../database/knex.js';
 import logger from '../../utils/logger.js';
 

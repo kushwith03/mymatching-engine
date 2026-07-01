@@ -108,6 +108,7 @@ export const updateMe = async (req: AuthRequest, res: Response, next: NextFuncti
       return res.status(StatusCodes.NOT_FOUND).json({ error: 'User not found' });
     }
 
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const updates: any = {};
 
     if (display_name !== undefined) updates.display_name = display_name;

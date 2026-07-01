@@ -49,6 +49,7 @@ export const logout = async (req: Request, res: Response, next: NextFunction) =>
       try {
         const userId = await authService.verifyRefreshToken(token);
         if (userId) logSecurityEvent({ event: SecurityEvent.LOGOUT, userId, ip: req.ip });
+        // eslint-disable-next-line @typescript-eslint/no-unused-vars
       } catch (e) {}
       await authService.revokeRefreshToken(token);
     }

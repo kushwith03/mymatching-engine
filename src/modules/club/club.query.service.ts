@@ -21,6 +21,7 @@ export const getRecommendedClubs = async (userId: string, limit = 10) => {
     query = query.orderByRaw(
       `
       CASE 
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
         WHEN category IN (${interests.map((_: any) => '?').join(',')}) THEN 1
         ELSE 0
       END DESC

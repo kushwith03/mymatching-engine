@@ -21,6 +21,7 @@ export interface User {
   gender?: string | null;
   languages?: string[];
   active_intents?: string[];
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   connection_preferences?: Record<string, any>;
   username_changed_at: Date | null;
   created_at: Date;
@@ -45,6 +46,7 @@ import {
   UpdateIntentsDTO,
 } from './user.types.js';
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 export const findByPhoneNumber = async (phoneNumber: string, trx?: any): Promise<User | null> => {
   const connection = trx || db;
   const user = await connection('users')
@@ -54,6 +56,7 @@ export const findByPhoneNumber = async (phoneNumber: string, trx?: any): Promise
   return user || null;
 };
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 export const findByPrimaryEmail = async (email: string, trx?: any): Promise<User | null> => {
   const connection = trx || db;
   const user = await connection('users')
@@ -63,6 +66,7 @@ export const findByPrimaryEmail = async (email: string, trx?: any): Promise<User
   return user || null;
 };
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 export const findByUsername = async (username: string, trx?: any): Promise<User | null> => {
   const connection = trx || db;
   const user = await connection('users')
@@ -76,6 +80,7 @@ export const searchUsers = async (currentUserId: string, query: string, limit?: 
   return userRepository.searchGlobalUsers(currentUserId, query, limit);
 };
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 export const findById = async (id: string, trx?: any): Promise<User | null> => {
   const connection = trx || db;
   const user = await connection('users').where({ id }).whereNull('deleted_at').first();
@@ -104,6 +109,7 @@ export const getUserBasicProfileCached = async (id: string) => {
   return user;
 };
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 export const exists = async (id: string, trx?: any): Promise<boolean> => {
   const connection = trx || db;
   const user = await connection('users').where({ id }).whereNull('deleted_at').select('id').first();
@@ -120,7 +126,9 @@ export interface CreateUserParams {
   passwordHash?: string | null;
 }
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 export const create = async (params: CreateUserParams, trx?: any): Promise<User> => {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const payload: any = {};
   if (params.phoneNumber) payload.phone_number = params.phoneNumber;
   if (params.primaryEmail) payload.primary_email = params.primaryEmail;
@@ -147,6 +155,7 @@ export const create = async (params: CreateUserParams, trx?: any): Promise<User>
 export const update = async (
   id: string,
   updates: Partial<User>,
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   trx?: any,
 ): Promise<User | null> => {
   const connection = trx || db;
@@ -160,6 +169,7 @@ export const update = async (
 /**
  * Normalizes and generates a unique username from a display name.
  */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 export const generateUniqueUsername = async (displayName: string, trx?: any): Promise<string> => {
   const connection = trx || db;
 
@@ -200,6 +210,7 @@ export const isUsernameAvailable = async (username: string): Promise<boolean> =>
 export const findIdentity = async (
   provider: string,
   providerId: string,
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   trx?: any,
 ): Promise<UserIdentity | null> => {
   const connection = trx || db;
@@ -214,6 +225,7 @@ export const linkIdentity = async (
   provider: string,
   providerId: string,
   providerEmail?: string | null,
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   trx?: any,
 ): Promise<UserIdentity> => {
   const connection = trx || db;

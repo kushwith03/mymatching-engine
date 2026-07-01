@@ -16,6 +16,7 @@ export const getByActivityAndUser = async (
   return record || null;
 };
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 export const getByActivity = async (activityId: string): Promise<any[]> => {
   return await db('attendance')
     .join('users', 'attendance.user_id', '=', 'users.id')

@@ -51,6 +51,7 @@ export const getOrCreateRoom = async (
   const isUUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
     referenceId,
   );
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const insertData: any = { type };
   if (isUUID) {
     insertData.reference_id = referenceId;

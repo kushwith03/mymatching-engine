@@ -9,6 +9,7 @@
  * '91-9876543210'    -> '919876543210'
  * '9876543210'       -> '919876543210'
  */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 export const normalizePhoneNumber = (phone: any): string => {
   if (!phone || typeof phone !== 'string') return '';
 

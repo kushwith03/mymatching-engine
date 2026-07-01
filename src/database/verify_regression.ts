@@ -79,6 +79,7 @@ async function runRegression() {
 
   // VERIFICATION FOR HOST
   const hostPast = await scheduleService.getMyPast(host.id, 50);
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const hostIds = hostPast.activities.map((a: any) => a.id);
 
   console.log(`[Host] Checking history...`);
@@ -88,6 +89,7 @@ async function runRegression() {
 
   // VERIFICATION FOR PARTICIPANT
   const partPast = await scheduleService.getMyPast(participant.id, 50);
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const partIds = partPast.activities.map((a: any) => a.id);
 
   console.log(`\n[Participant] Checking history...`);
@@ -98,12 +100,15 @@ async function runRegression() {
   console.log(`No-show exists: ${partIds.includes(noShowId)}`);
 
   // Check outcomes
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const noShowActivity = partPast.activities.find((a: any) => a.id === noShowId);
   console.log(`No-show outcome mapped correctly: ${noShowActivity?.outcome === 'NO_SHOW'}`);
 
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const attendedActivity = partPast.activities.find((a: any) => a.id === hostPartId);
   console.log(`Attended outcome mapped correctly: ${attendedActivity?.outcome === 'ATTENDED'}`);
 
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const hostOnlyActivity = hostPast.activities.find((a: any) => a.id === hostOnlyId);
   console.log(`Host only has no outcome: ${hostOnlyActivity?.outcome == null}`);
 

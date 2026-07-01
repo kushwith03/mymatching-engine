@@ -4,9 +4,11 @@ import db from '../../database/knex.js';
 
 export const generateTokens = (userId: string) => {
   const accessToken = jwt.sign({ sub: userId }, config.jwt.accessSecret, {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     expiresIn: config.jwt.accessExpiry as any,
   });
   const refreshToken = jwt.sign({ sub: userId }, config.jwt.refreshSecret, {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     expiresIn: config.jwt.refreshExpiry as any,
   });
   return { accessToken, refreshToken };

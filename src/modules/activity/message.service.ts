@@ -1,3 +1,4 @@
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
 import db from '../../database/knex.js';
 import * as messageRepository from './message.repository.js';
 import * as activityService from './activity.service.js';

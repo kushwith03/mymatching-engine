@@ -173,6 +173,7 @@ export const processActivityOutcomes = async (activityId: string) => {
   });
 };
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 export const handleHostGhosting = async (hostId: string, activityId: string, trx: any) => {
   const pointsDelta = TRUST_CONFIG.POINTS[TrustEventType.HOST_GHOSTED];
 
@@ -186,6 +187,7 @@ export const handleHostGhosting = async (hostId: string, activityId: string, trx
   });
 };
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 export const handleCancellation = async (activityId: string, userId: string, trx: any) => {
   const activity = await trx('activities').where({ id: activityId }).first();
   if (!activity) return;

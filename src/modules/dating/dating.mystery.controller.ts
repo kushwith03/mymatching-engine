@@ -16,6 +16,7 @@ export const initiateMysteryChallenge = async (req: AuthRequest, res: Response):
     const validatedData = initiateMysteryChallengeSchema.parse(req.body);
     const challenge = await mysteryChallengeService.initiateMysteryChallenge(userId, validatedData);
     res.status(StatusCodes.CREATED).json({ success: true, challenge });
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
   } catch (error: any) {
     handleDatingControllerError(res, error);
   }
@@ -32,6 +33,7 @@ export const respondToMysteryChallenge = async (req: AuthRequest, res: Response)
       action,
     );
     res.status(StatusCodes.OK).json({ success: true, challenge });
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
   } catch (error: any) {
     handleDatingControllerError(res, error);
   }
@@ -42,6 +44,7 @@ export const getMysteryInvitations = async (req: AuthRequest, res: Response): Pr
   try {
     const invitations = await mysteryChallengeService.listMysteryInvitations(userId);
     res.status(StatusCodes.OK).json({ success: true, invitations });
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
   } catch (error: any) {
     handleDatingControllerError(res, error);
   }
@@ -52,6 +55,7 @@ export const getMysteryHistory = async (req: AuthRequest, res: Response): Promis
   try {
     const history = await mysteryChallengeService.listMysteryHistory(userId);
     res.status(StatusCodes.OK).json({ success: true, history });
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
   } catch (error: any) {
     handleDatingControllerError(res, error);
   }
@@ -63,6 +67,7 @@ export const confirmMysteryVenue = async (req: AuthRequest, res: Response): Prom
   try {
     const challenge = await mysteryChallengeService.confirmVenue(userId, challengeId);
     res.status(StatusCodes.OK).json({ success: true, challenge });
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
   } catch (error: any) {
     handleDatingControllerError(res, error);
   }
@@ -75,6 +80,7 @@ export const getPartnerPhotoReveal = async (req: AuthRequest, res: Response): Pr
     const revealData = await mysteryChallengeService.getPartnerPhotoReveal(userId, challengeId);
     res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, private');
     res.status(StatusCodes.OK).json({ success: true, ...revealData });
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
   } catch (error: any) {
     handleDatingControllerError(res, error);
   }
@@ -86,6 +92,7 @@ export const simulateGpsCheckIn = async (req: AuthRequest, res: Response): Promi
   try {
     const challenge = await mysteryChallengeService.simulateGpsCheckIn(userId, challengeId);
     res.status(StatusCodes.OK).json({ success: true, challenge });
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
   } catch (error: any) {
     handleDatingControllerError(res, error);
   }
@@ -98,6 +105,7 @@ export const setMysteryMeetingPoint = async (req: AuthRequest, res: Response): P
     const validated = setMeetingPointSchema.parse(req.body);
     const challenge = await mysteryChallengeService.setMeetingPoint(userId, challengeId, validated);
     res.status(StatusCodes.OK).json({ success: true, challenge });
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
   } catch (error: any) {
     handleDatingControllerError(res, error);
   }
@@ -115,6 +123,7 @@ export const performMysteryGpsCheckIn = async (req: AuthRequest, res: Response):
       longitude,
     );
     res.status(StatusCodes.OK).json({ success: true, ...result });
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
   } catch (error: any) {
     handleDatingControllerError(res, error);
   }
@@ -126,6 +135,7 @@ export const completeMysteryChallenge = async (req: AuthRequest, res: Response):
   try {
     const challenge = await mysteryChallengeService.completeChallenge(userId, challengeId);
     res.status(StatusCodes.OK).json({ success: true, challenge });
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
   } catch (error: any) {
     handleDatingControllerError(res, error);
   }

@@ -2,6 +2,7 @@ import { Request, Response, NextFunction } from 'express';
 import { StatusCodes } from 'http-status-codes';
 import * as demoService from './demo.service.js';
 import * as userService from '../user/user.service.js';
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
 import logger from '../../utils/logger.js';
 
 export const generateDemoData = async (req: Request, res: Response, next: NextFunction) => {

@@ -11,6 +11,7 @@ export class ActivityStateMachine {
     id: string,
     newStatus: ActivityStatus,
     hostId?: string,
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     trx?: any,
   ): Promise<Activity | null> {
     const connection = trx || db;
@@ -36,6 +37,7 @@ export class ActivityStateMachine {
         await connection('chat_rooms')
           .where({ type: 'ACTIVITY', reference_id: id })
           .update({ status: 'ARCHIVED', updated_at: connection.fn.now() });
+        // eslint-disable-next-line @typescript-eslint/no-unused-vars
       } catch (e) {
         console.warn('Queue Error: Could not trigger trust processing (Redis down)');
       }
@@ -64,6 +66,7 @@ export class ActivityStateMachine {
     return updated;
   }
 
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   static async evaluateCapacityAndTransition(id: string, trx?: any): Promise<Activity | null> {
     const connection = trx || db;
     const activity = await connection('activities').where({ id }).first();

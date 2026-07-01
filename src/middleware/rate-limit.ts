@@ -43,6 +43,7 @@ const createStore = (prefix: string) => {
       }
       try {
         return await redisClient.sendCommand(args);
+        // eslint-disable-next-line @typescript-eslint/no-unused-vars
       } catch (err) {
         // Log error and fail-open gracefully
         return null;

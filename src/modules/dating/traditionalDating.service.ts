@@ -92,6 +92,7 @@ export const processSwipeAction = async (
   if (redisClient.isOpen) {
     try {
       await redisClient.del(`dating:discovery:${userId}:20:0`);
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
     } catch (err) {
       // Ignore cache invalidation errors
     }
@@ -142,8 +143,10 @@ export const processSwipeAction = async (
 /**
  * Retrieves mutual matches with joined partner profile and trust details.
  */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 export const getMutualMatches = async (userId: string): Promise<any[]> => {
   const matches = await db('dating_matches')
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     .where((builder: any) => {
       builder.where('sender_id', userId).orWhere('receiver_id', userId);
     })

@@ -3,6 +3,7 @@ import multer from 'multer';
 import * as authController from './auth.controller.js';
 import * as oauthController from './oauth.controller.js';
 import * as verificationController from './verification.controller.js';
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
 import { authMiddleware, optionalAuth } from '../../middleware/auth.js';
 import {
   otpRequestLimiter,

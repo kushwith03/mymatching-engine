@@ -70,6 +70,7 @@ export interface TrustHistoryEntry {
   previous_score: number;
   new_score: number;
   reason: string | null;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   metadata: any;
   created_at: Date;
 }

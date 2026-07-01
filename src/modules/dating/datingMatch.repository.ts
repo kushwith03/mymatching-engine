@@ -1,12 +1,14 @@
 import db from '../../database/knex.js';
 import { DatingMatch, MysteryChallenge, ChallengeStage, MatchStatus } from './dating.types.js';
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 export const createMatch = async (data: any, trx?: any): Promise<DatingMatch> => {
   const connection = trx || db;
   const { latitude, longitude, ...rest } = data;
 
   // Note: check_no_self_match is enforced at the DB level, no application-level check needed here
 
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const insertData: any = { ...rest };
   if (latitude !== undefined && longitude !== undefined) {
     insertData.venue_location = connection.raw(`ST_SetSRID(ST_MakePoint(?, ?), 4326)::geography`, [
@@ -19,6 +21,7 @@ export const createMatch = async (data: any, trx?: any): Promise<DatingMatch> =>
   return match;
 };
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 export const findMatchById = async (matchId: string, trx?: any): Promise<DatingMatch | null> => {
   const connection = trx || db;
   const match = await connection('dating_matches').where({ id: matchId }).first();
@@ -28,10 +31,12 @@ export const findMatchById = async (matchId: string, trx?: any): Promise<DatingM
 export const findMatchBetweenUsers = async (
   userA: string,
   userB: string,
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   trx?: any,
 ): Promise<DatingMatch | null> => {
   const connection = trx || db;
   const match = await connection('dating_matches')
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     .where((builder: any) => {
       builder
         .where({ sender_id: userA, receiver_id: userB })
@@ -44,6 +49,7 @@ export const findMatchBetweenUsers = async (
 export const updateMatchStatus = async (
   matchId: string,
   status: MatchStatus,
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   trx?: any,
 ): Promise<DatingMatch | null> => {
   const connection = trx || db;
@@ -54,6 +60,7 @@ export const updateMatchStatus = async (
   return updated || null;
 };
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 export const createMysteryChallenge = async (data: any, trx?: any): Promise<MysteryChallenge> => {
   const connection = trx || db;
   const [challenge] = await connection('mystery_challenges').insert(data).returning('*');
@@ -62,6 +69,7 @@ export const createMysteryChallenge = async (data: any, trx?: any): Promise<Myst
 
 export const findChallengeByMatchId = async (
   matchId: string,
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   trx?: any,
 ): Promise<MysteryChallenge | null> => {
   const connection = trx || db;
@@ -69,6 +77,7 @@ export const findChallengeByMatchId = async (
   return challenge || null;
 };
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 export const createChallengeStage = async (data: any, trx?: any): Promise<ChallengeStage> => {
   const connection = trx || db;
   const { latitude, longitude, ...rest } = data;
@@ -87,6 +96,7 @@ export const createChallengeStage = async (data: any, trx?: any): Promise<Challe
 
 export const findStagesByChallengeId = async (
   challengeId: string,
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   trx?: any,
 ): Promise<ChallengeStage[]> => {
   const connection = trx || db;
@@ -99,9 +109,11 @@ export const updateStageStatus = async (
   stageId: string,
   status: string,
   completedAt?: Date | null,
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   trx?: any,
 ): Promise<ChallengeStage | null> => {
   const connection = trx || db;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const updatePayload: any = { status };
   if (completedAt !== undefined) updatePayload.completed_at = completedAt;
 
@@ -120,6 +132,7 @@ export const checkStageGeofence = async (
   lat: number,
   lng: number,
   radiusMeters = 100,
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   trx?: any,
 ): Promise<boolean> => {
   const connection = trx || db;
@@ -139,7 +152,9 @@ export const findMysteryCompatibleCandidates = async (
   userGender: string,
   interestedIn: string[],
   minRs: number,
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   trx?: any,
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
 ): Promise<any[]> => {
   const connection = trx || db;
 
@@ -147,6 +162,7 @@ export const findMysteryCompatibleCandidates = async (
   const existingMatchUserIds = connection('dating_matches')
     .where('sender_id', userId)
     .select('receiver_id')
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     .union((builder: any) => {
       builder.select('sender_id').from('dating_matches').where('receiver_id', userId);
     });
@@ -170,6 +186,7 @@ export const findMysteryCompatibleCandidates = async (
 
 export const findMysteryChallengeById = async (
   challengeId: string,
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   trx?: any,
 ): Promise<MysteryChallenge | null> => {
   const connection = trx || db;
@@ -180,6 +197,7 @@ export const findMysteryChallengeById = async (
 export const updateMysteryChallengeStatus = async (
   challengeId: string,
   updates: Partial<MysteryChallenge>,
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   trx?: any,
 ): Promise<MysteryChallenge | null> => {
   const connection = trx || db;
@@ -190,58 +208,67 @@ export const updateMysteryChallengeStatus = async (
   return updated || null;
 };
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 export const findPendingMysteryInvitations = async (userId: string, trx?: any): Promise<any[]> => {
   const connection = trx || db;
-  return connection('mystery_challenges')
-    .join('dating_matches', 'mystery_challenges.match_id', 'dating_matches.id')
-    .join('users as sender', 'dating_matches.sender_id', 'sender.id')
-    .join('users as receiver', 'dating_matches.receiver_id', 'receiver.id')
-    .where('mystery_challenges.status', 'INVITATION_PENDING')
-    .andWhere((builder: any) => {
-      builder
-        .where('dating_matches.sender_id', userId)
-        .orWhere('dating_matches.receiver_id', userId);
-    })
-    .select(
-      'mystery_challenges.*',
-      'dating_matches.sender_id',
-      'dating_matches.receiver_id',
-      'sender.display_name as sender_name',
-      'sender.reliability_score as sender_rs',
-      'receiver.display_name as receiver_name',
-      'receiver.reliability_score as receiver_rs',
-    )
-    .orderBy('mystery_challenges.created_at', 'desc');
+  return (
+    connection('mystery_challenges')
+      .join('dating_matches', 'mystery_challenges.match_id', 'dating_matches.id')
+      .join('users as sender', 'dating_matches.sender_id', 'sender.id')
+      .join('users as receiver', 'dating_matches.receiver_id', 'receiver.id')
+      .where('mystery_challenges.status', 'INVITATION_PENDING')
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      .andWhere((builder: any) => {
+        builder
+          .where('dating_matches.sender_id', userId)
+          .orWhere('dating_matches.receiver_id', userId);
+      })
+      .select(
+        'mystery_challenges.*',
+        'dating_matches.sender_id',
+        'dating_matches.receiver_id',
+        'sender.display_name as sender_name',
+        'sender.reliability_score as sender_rs',
+        'receiver.display_name as receiver_name',
+        'receiver.reliability_score as receiver_rs',
+      )
+      .orderBy('mystery_challenges.created_at', 'desc')
+  );
 };
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 export const findMysteryHistory = async (userId: string, trx?: any): Promise<any[]> => {
   const connection = trx || db;
-  return connection('mystery_challenges')
-    .join('dating_matches', 'mystery_challenges.match_id', 'dating_matches.id')
-    .join('users as sender', 'dating_matches.sender_id', 'sender.id')
-    .join('users as receiver', 'dating_matches.receiver_id', 'receiver.id')
-    .whereIn('mystery_challenges.status', [
-      'ACTIVE',
-      'IN_PROGRESS',
-      'DECLINED',
-      'EXPIRED',
-      'COMPLETED',
-    ])
-    .andWhere((builder: any) => {
-      builder
-        .where('dating_matches.sender_id', userId)
-        .orWhere('dating_matches.receiver_id', userId);
-    })
-    .select(
-      'mystery_challenges.*',
-      'dating_matches.sender_id',
-      'dating_matches.receiver_id',
-      'sender.display_name as sender_name',
-      'receiver.display_name as receiver_name',
-    )
-    .orderBy('mystery_challenges.created_at', 'desc');
+  return (
+    connection('mystery_challenges')
+      .join('dating_matches', 'mystery_challenges.match_id', 'dating_matches.id')
+      .join('users as sender', 'dating_matches.sender_id', 'sender.id')
+      .join('users as receiver', 'dating_matches.receiver_id', 'receiver.id')
+      .whereIn('mystery_challenges.status', [
+        'ACTIVE',
+        'IN_PROGRESS',
+        'DECLINED',
+        'EXPIRED',
+        'COMPLETED',
+      ])
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      .andWhere((builder: any) => {
+        builder
+          .where('dating_matches.sender_id', userId)
+          .orWhere('dating_matches.receiver_id', userId);
+      })
+      .select(
+        'mystery_challenges.*',
+        'dating_matches.sender_id',
+        'dating_matches.receiver_id',
+        'sender.display_name as sender_name',
+        'receiver.display_name as receiver_name',
+      )
+      .orderBy('mystery_challenges.created_at', 'desc')
+  );
 };
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 export const expirePendingChallenges = async (trx?: any): Promise<number> => {
   const connection = trx || db;
   const now = new Date();
@@ -254,6 +281,7 @@ export const expirePendingChallenges = async (trx?: any): Promise<number> => {
     .returning('match_id');
 
   if (expired.length > 0) {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const matchIds = expired.map((e: any) => e.match_id);
     await connection('dating_matches').whereIn('id', matchIds).update({ status: 'CANCELLED' });
   }
@@ -263,6 +291,7 @@ export const expirePendingChallenges = async (trx?: any): Promise<number> => {
 
 export const findUserPhotoAndName = async (
   userId: string,
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   trx?: any,
 ): Promise<{ display_name: string; profile_photo_url: string | null } | null> => {
   const connection = trx || db;

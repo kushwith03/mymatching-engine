@@ -31,6 +31,7 @@ export const listParticipants = async (req: AuthRequest, res: Response, next: Ne
 
     // Only the host is allowed to see the private join messages
     if (activity.host_id !== req.user!.id) {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       participants.forEach((p: any) => {
         p.message = null;
       });

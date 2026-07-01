@@ -5,7 +5,9 @@ import { generateFutureDate, generatePastDate } from './seed_helpers.js';
 export const generateActivitiesAndParticipations = async (
   knex: Knex,
   totalActivities: number,
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   users: any[],
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   clubs: any[],
 ) => {
   console.log('Generating Activities (dynamic timeline)...');

@@ -33,6 +33,7 @@ export const createSafetyIncident = async (data: {
   challenge_id?: string;
   type: 'SOS' | 'FAKE_CHECKIN' | 'LOW_SAFETY' | 'REPORT';
   severity: 'HIGH' | 'MEDIUM' | 'LOW';
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   details?: any;
 }): Promise<SafetyIncident> => {
   const [incident] = await db('safety_incidents')

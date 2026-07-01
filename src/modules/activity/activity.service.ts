@@ -138,6 +138,7 @@ export const transitionStatus = async (
 
 export const evaluateCapacityAndTransition = async (
   id: string,
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   trx?: any,
 ): Promise<Activity | null> => {
   return await activityStateService.ActivityStateMachine.evaluateCapacityAndTransition(id, trx);
@@ -246,6 +247,7 @@ export const processAutoCompletion = async () => {
   await activityAutomationService.processAutoCompletion();
 };
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 export const listMarketplace = async (filters: any) => {
   return await activityQueryService.listMarketplace(filters);
 };

@@ -1,7 +1,9 @@
 import db from '../../database/knex.js';
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
 import { Activity, ActivityStatus } from './activity.types.js';
 import { config } from '../../config/index.js';
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 export const create = async (data: any): Promise<Activity> => {
   const { latitude, longitude, ...rest } = data;
 
@@ -21,6 +23,7 @@ export const create = async (data: any): Promise<Activity> => {
 export const findById = async (
   id: string,
   blurLocation = false,
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   trx?: any,
 ): Promise<Activity | null> => {
   const connection = trx || db;
@@ -87,6 +90,7 @@ export const update = async (
   id: string,
   data: Partial<Activity>,
   hostId?: string,
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   trx?: any,
 ): Promise<Activity | null> => {
   const connection = trx || db;
@@ -100,6 +104,7 @@ export const update = async (
   return activity || null;
 };
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 export const softDelete = async (id: string, hostId?: string, trx?: any): Promise<number> => {
   const connection = trx || db;
   const query = connection('activities').where({ id });

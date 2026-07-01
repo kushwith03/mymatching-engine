@@ -256,11 +256,13 @@ export const respondToMysteryChallenge = async (
   });
 };
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 export const listMysteryInvitations = async (userId: string): Promise<any[]> => {
   await datingMatchRepository.expirePendingChallenges();
   return datingMatchRepository.findPendingMysteryInvitations(userId);
 };
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 export const listMysteryHistory = async (userId: string): Promise<any[]> => {
   await datingMatchRepository.expirePendingChallenges();
   return datingMatchRepository.findMysteryHistory(userId);
@@ -346,6 +348,7 @@ export const simulateGpsCheckIn = async (
 
   const isSender = userId === match.sender_id;
   const now = new Date();
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const updates: any = {
     reveal_stage: 'REVEAL_100',
     [isSender ? 'sender_arrived_at' : 'receiver_arrived_at']: now,
@@ -381,6 +384,7 @@ export const setMeetingPoint = async (
     throw new Error('UNAUTHORIZED');
   }
 
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const updates: any = {
     venue_name: data.venue_name,
     venue_lat: data.venue_lat,
@@ -441,6 +445,7 @@ export const performGpsCheckIn = async (
     }
   }
 
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const updates: any = {
     reveal_stage: 'REVEAL_100',
     [isSender ? 'sender_arrived_at' : 'receiver_arrived_at']: now,

@@ -8,6 +8,7 @@ async function run() {
   if (clubsResult.total === 0) throw new Error('No clubs found');
 
   const firstClub = clubsResult.clubs[0];
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   console.log(`Sample Club: ${firstClub.name} (Members: ${(firstClub as any).member_count})`);
 
   console.log('\n--- Verifying Members ---');

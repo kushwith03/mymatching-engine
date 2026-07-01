@@ -13,6 +13,7 @@ export const createBullConnection = (name: string) => {
     retryStrategy: (times) => Math.min(times * 50, 2000),
   });
 
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   connection.on('error', (err: any) => {
     // Suppress connection spam in development, but surface it in production
     if (err.code === 'ECONNREFUSED' && config.nodeEnv !== 'production') {
@@ -23,5 +24,6 @@ export const createBullConnection = (name: string) => {
 
   // Cast to any internally to resolve IORedis/BullMQ type definition mismatches
   // without polluting the worker files.
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   return connection as any;
 };

@@ -1,6 +1,7 @@
 import db from '../../database/knex.js';
 import * as scheduleService from '../user/user.schedule.service.js';
 import { listDms } from './dm.service.js';
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
 import * as messageRepository from '../activity/message.repository.js';
 import { Activity } from '../activity/activity.types.js';
 

@@ -35,6 +35,7 @@ export const verifyAadhaar = async (req: AuthRequest, res: Response, next: NextF
     res
       .status(StatusCodes.OK)
       .json({ message: 'Identity verified successfully.', identity_tier: 2 });
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
   } catch (error: any) {
     if (error instanceof verificationService.VerificationError) {
       return res.status(error.statusCode).json({ error: error.message });
@@ -58,6 +59,7 @@ export const verifySelfie = async (req: AuthRequest, res: Response, next: NextFu
     await verificationService.processSelfieLiveness(userId);
 
     res.status(StatusCodes.OK).json({ message: 'Live selfie verified successfully.' });
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
   } catch (error: any) {
     logger.error('Selfie verification exception:', error);
     next(error);

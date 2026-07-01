@@ -16,6 +16,7 @@ describe('E2E QA Validation', () => {
   let activityId: string;
   let activityId2: string;
 
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const consoleLog = (...args: any[]) => {
     // Force logs to show up during jest run
     process.stdout.write(
@@ -147,10 +148,12 @@ describe('E2E QA Validation', () => {
 
     consoleLog(
       'HOST HISTORY:',
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       hostHist.body.activities.map((a: any) => a.id),
     );
     consoleLog(
       'PARTICIPANT HISTORY:',
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       partHist.body.activities.map((a: any) => a.id),
     );
   });
@@ -189,6 +192,7 @@ describe('E2E QA Validation', () => {
       .set('Cookie', [`access_token=${hostToken}`]);
     consoleLog(
       'HOST HISTORY INCLUDES CANCELLED:',
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       hostHist.body.activities.some((a: any) => a.id === activityId2),
     );
   });
@@ -205,6 +209,7 @@ describe('E2E QA Validation', () => {
       .get('/v1/users/me/activities/past')
       .set('Cookie', [`access_token=${hostToken}`]);
     consoleLog('\n--- TEST 5: No Duplicates ---');
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const ids = hostHist.body.activities.filter((a: any) => a.id === activityId);
     consoleLog('COUNT IN HISTORY:', ids.length);
     expect(ids.length).toBe(1);

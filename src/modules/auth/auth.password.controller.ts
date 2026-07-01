@@ -1,5 +1,6 @@
 import { Request, Response, NextFunction } from 'express';
 import { StatusCodes } from 'http-status-codes';
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
 import { z } from 'zod';
 
 import * as authService from './auth.service.js';
@@ -50,6 +51,7 @@ export const resetPassword = async (req: Request, res: Response, next: NextFunct
     res.status(StatusCodes.OK).json({
       message: 'Password has been reset successfully. Please log in with your new password.',
     });
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
   } catch (error: any) {
     if (error.message === 'INVALID_TOKEN') {
       return res

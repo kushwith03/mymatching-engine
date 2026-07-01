@@ -14,6 +14,7 @@ export const addEmergencyContact = async (req: Request, res: Response): Promise<
     const validated = addEmergencyContactSchema.parse(req.body);
     const contact = await safetyService.addEmergencyContact(userId, validated);
     res.status(StatusCodes.CREATED).json({ contact });
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
   } catch (error: any) {
     res.status(StatusCodes.BAD_REQUEST).json({ error: error.message });
   }
@@ -24,6 +25,7 @@ export const listEmergencyContacts = async (req: Request, res: Response): Promis
     const userId = req.user!.id;
     const contacts = await safetyService.listEmergencyContacts(userId);
     res.status(StatusCodes.OK).json({ contacts });
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
   } catch (error: any) {
     res.status(StatusCodes.INTERNAL_SERVER_ERROR).json({ error: error.message });
   }
@@ -35,6 +37,7 @@ export const deleteEmergencyContact = async (req: Request, res: Response): Promi
     const contactId = req.params.id as string;
     await safetyService.deleteEmergencyContact(userId, contactId);
     res.status(StatusCodes.OK).json({ message: 'Emergency contact removed' });
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
   } catch (error: any) {
     res.status(StatusCodes.BAD_REQUEST).json({ error: error.message });
   }
@@ -46,6 +49,7 @@ export const triggerSos = async (req: Request, res: Response): Promise<void> => 
     const validated = triggerSosSchema.parse(req.body);
     const result = await safetyService.triggerSos(userId, validated);
     res.status(StatusCodes.OK).json(result);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
   } catch (error: any) {
     res.status(StatusCodes.BAD_REQUEST).json({ error: error.message });
   }
@@ -58,6 +62,7 @@ export const submitChallengeRating = async (req: Request, res: Response): Promis
     const validated = submitChallengeRatingSchema.parse(req.body);
     const rating = await safetyService.submitChallengeRating(challengeId, userId, validated);
     res.status(StatusCodes.OK).json({ rating });
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
   } catch (error: any) {
     res.status(StatusCodes.BAD_REQUEST).json({ error: error.message });
   }
@@ -70,6 +75,7 @@ export const cancelChallenge = async (req: Request, res: Response): Promise<void
     const validated = cancelChallengeSchema.parse(req.body);
     const result = await safetyService.cancelChallenge(userId, challengeId, validated);
     res.status(StatusCodes.OK).json(result);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
   } catch (error: any) {
     res.status(StatusCodes.BAD_REQUEST).json({ error: error.message });
   }
@@ -80,6 +86,7 @@ export const listIncidents = async (req: Request, res: Response): Promise<void> 
     const status = req.query.status as string | undefined;
     const incidents = await safetyService.listIncidents(status);
     res.status(StatusCodes.OK).json({ incidents });
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
   } catch (error: any) {
     res.status(StatusCodes.INTERNAL_SERVER_ERROR).json({ error: error.message });
   }
@@ -95,6 +102,7 @@ export const resolveIncident = async (req: Request, res: Response): Promise<void
     }
     const incident = await safetyService.resolveIncident(incidentId, status);
     res.status(StatusCodes.OK).json({ incident });
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
   } catch (error: any) {
     res.status(StatusCodes.BAD_REQUEST).json({ error: error.message });
   }
