@@ -9,6 +9,7 @@ The backend operates as a highly cohesive Node.js/Express monolith.
 - **Completed:** The core Activity Lifecycle (Create -> Join -> Check-in -> Outcome) is stable.
 - **Completed:** The Trust Engine reliably processes scores and executes Waitlist promotions via BullMQ.
 - **Completed:** Geospatial querying (PostGIS) and Location Blurring are highly optimized.
+- **Completed:** Improved TypeScript strictness across Demo controllers and core data generators.
 - **Pending:** The Socket.io integration requires formal connection to the generic `chat_rooms` schema.
 
 ---
