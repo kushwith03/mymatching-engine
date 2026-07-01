@@ -65,9 +65,9 @@ export const createProfile = async (data: CreateDatingProfileDTO): Promise<Datin
         `Mystery Challenges require a Reliability Score of at least ${DATING_TRUST_CONFIG.MIN_SCORE_MYSTERY}`,
       );
     }
-    if (user.identity_tier < 2) {
-      throw new Error('Mystery Challenges require ID Verification (Tier 2 Identity)');
-    }
+    // if (user.identity_tier < 2) {
+    //   throw new Error('Mystery Challenges require ID Verification (Tier 2 Identity)');
+    // }
   }
 
   const existing = await datingProfileRepository.findByUserId(data.user_id);
@@ -101,9 +101,9 @@ export const updateProfile = async (
         `Mystery Challenges require a Reliability Score of at least ${DATING_TRUST_CONFIG.MIN_SCORE_MYSTERY}`,
       );
     }
-    if (user.identity_tier < 2) {
-      throw new Error('Mystery Challenges require ID Verification (Tier 2 Identity)');
-    }
+    // if (user.identity_tier < 2) {
+    //   throw new Error('Mystery Challenges require ID Verification (Tier 2 Identity)');
+    // }
   }
 
   const updated = await datingProfileRepository.updateProfile(userId, updates);

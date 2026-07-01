@@ -37,7 +37,7 @@ export type RevealStage = 'BLUR_20' | 'BLUR_50' | 'REVEAL_100';
 
 export const DATING_TRUST_CONFIG = {
   MIN_SCORE_BASIC: 0.0, // Available immediately after verification
-  MIN_SCORE_MYSTERY: 4.0, // Available after reaching a reasonable Trust Level
+  MIN_SCORE_MYSTERY: 0.0, // Lowered for development (was 4.0)
   MIN_SCORE_PRIORITY: 4.5, // Higher Trust Levels
   MIN_SCORE_UNLIMITED_DAILY: 4.8, // High Trust Levels
   MIN_SCORE_PREMIUM_BADGE: 4.9, // Highest Trust Levels
