@@ -11,5 +11,6 @@ router.get('/inbox', dmController.getUnifiedInbox);
 router.post('/initiate', dmController.getOrCreateDm);
 router.get('/:roomId/messages', dmController.getDmMessages);
 router.post('/:roomId/messages', dmController.postDmMessage);
+router.delete('/:roomId/messages/:messageId', dmController.deleteDmMessage);
 
 export default router;
