@@ -25,7 +25,7 @@ export const listForUser = async (
     .offset(offset);
 };
 
-export const getUnreadCount = async (userId: string): Promise<number> => {
+export const getUnseenCount = async (userId: string): Promise<number> => {
   const result = await db('notifications')
     .where({ recipient_id: userId, is_seen: false })
     .whereNull('deleted_at')

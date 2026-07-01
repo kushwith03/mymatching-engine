@@ -18,9 +18,9 @@ export const listMyNotifications = async (req: AuthRequest, res: Response, next:
   }
 };
 
-export const getUnreadCount = async (req: AuthRequest, res: Response, next: NextFunction) => {
+export const getUnseenCount = async (req: AuthRequest, res: Response, next: NextFunction) => {
   try {
-    const count = await notificationService.getMyUnreadCount(req.user!.id);
+    const count = await notificationService.getMyUnseenCount(req.user!.id);
     res.status(StatusCodes.OK).json({ count });
   } catch (error) {
     next(error);

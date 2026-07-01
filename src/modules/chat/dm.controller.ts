@@ -4,6 +4,7 @@ import * as dmService from './dm.service.js';
 import * as chatService from './chat.service.js';
 import * as userService from '../user/user.service.js';
 import * as messageRepository from '../activity/message.repository.js';
+import db from '../../database/knex.js';
 
 export const getOrCreateDm = async (req: AuthRequest, res: Response) => {
   try {
@@ -44,7 +45,6 @@ export const getDmMessages = async (req: AuthRequest, res: Response) => {
   try {
     const roomId = req.params.roomId as string;
     const currentUserId = req.user!.id;
-    const db = (await import('../../database/knex.js')).default;
 
     // ensure user is part of the room
     const member = await db('chat_members')
@@ -66,7 +66,6 @@ export const postDmMessage = async (req: AuthRequest, res: Response) => {
     const currentUserId = req.user!.id;
     const roomId = req.params.roomId as string;
     const { content, reply_to_id } = req.body;
-    const db = (await import('../../database/knex.js')).default;
 
     // ensure user is part of the room and room is active
     const member = await db('chat_members')
@@ -91,18 +90,10 @@ export const postDmMessage = async (req: AuthRequest, res: Response) => {
     });
 
     // Attach user details for the real-time payload in the background
-    userService
-      .getUserBasicProfileCached(currentUserId)
-      .then((senderUser) => {
-        const socketPayload = {
-          ...message,
-          display_name: senderUser?.display_name,
-          username: senderUser?.username,
-          profile_photo_url: senderUser?.profile_photo_url,
-        };
-        import('../../socket.js').then((socketModule) => {
-          socketModule.io.to(`room_${roomId}`).emit('new_message', socketPayload);
-        });
+    // Since message from repository already has joined fields, we can emit directly
+    import('../../socket.js')
+      .then((socketModule) => {
+        socketModule.io.to(`room_${roomId}`).emit('new_message', message);
       })
       .catch((err) => console.error('DM Socket Error:', err));
 
@@ -117,7 +108,6 @@ export const deleteDmMessage = async (req: AuthRequest, res: Response) => {
     const currentUserId = req.user!.id;
     const roomId = req.params.roomId as string;
     const messageId = req.params.messageId as string;
-    const db = (await import('../../database/knex.js')).default;
 
     // ensure user is part of the room
     const member = await db('chat_members')
@@ -160,7 +150,6 @@ export const editDmMessage = async (req: AuthRequest, res: Response) => {
     const roomId = req.params.roomId as string;
     const messageId = req.params.messageId as string;
     const { content } = req.body;
-    const db = (await import('../../database/knex.js')).default;
 
     if (!content || !content.trim()) {
       return res.status(400).json({ error: 'Message content is required.' });

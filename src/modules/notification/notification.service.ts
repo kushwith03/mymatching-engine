@@ -37,8 +37,8 @@ export const listMyNotifications = async (
   return await notificationRepository.listForUser(userId, limit, offset);
 };
 
-export const getMyUnreadCount = async (userId: string): Promise<number> => {
-  return await notificationRepository.getUnreadCount(userId);
+export const getMyUnseenCount = async (userId: string): Promise<number> => {
+  return await notificationRepository.getUnseenCount(userId);
 };
 
 export const markAsRead = async (id: string, userId: string): Promise<void> => {
