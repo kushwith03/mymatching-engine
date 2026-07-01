@@ -4,7 +4,6 @@ import * as dmService from './dm.service.js';
 import * as chatService from './chat.service.js';
 import * as userService from '../user/user.service.js';
 import * as messageRepository from '../activity/message.repository.js';
-import { io } from '../../socket.js';
 
 export const getOrCreateDm = async (req: AuthRequest, res: Response) => {
   try {
@@ -101,7 +100,9 @@ export const postDmMessage = async (req: AuthRequest, res: Response) => {
           username: senderUser?.username,
           profile_photo_url: senderUser?.profile_photo_url,
         };
-        io.to(`room_${roomId}`).emit('new_message', socketPayload);
+        import('../../socket.js').then((socketModule) => {
+          socketModule.io.to(`room_${roomId}`).emit('new_message', socketPayload);
+        });
       })
       .catch((err) => console.error('DM Socket Error:', err));
 
@@ -136,10 +137,71 @@ export const deleteDmMessage = async (req: AuthRequest, res: Response) => {
       return res.status(403).json({ error: 'Unauthorized: Only the author can delete this message.' });
     }
 
+    const messageAgeInMinutes = (Date.now() - new Date(message.created_at).getTime()) / (1000 * 60);
+    if (messageAgeInMinutes > 15) {
+      return res.status(403).json({ error: 'Messages can only be deleted within 15 minutes of sending.' });
+    }
+
     await messageRepository.softDelete(messageId);
     
     // Notify room that message was deleted
-    io.to(`room_${roomId}`).emit('message_deleted', messageId);
+    const socketModule = await import('../../socket.js');
+    socketModule.io.to(`room_${roomId}`).emit('message_deleted', messageId);
+
+    res.status(204).send();
+  } catch (error: any) {
+    res.status(500).json({ error: error.message });
+  }
+};
+
+export const editDmMessage = async (req: AuthRequest, res: Response) => {
+  try {
+    const currentUserId = req.user!.id;
+    const roomId = req.params.roomId as string;
+    const messageId = req.params.messageId as string;
+    const { content } = req.body;
+    const db = (await import('../../database/knex.js')).default;
+
+    if (!content || !content.trim()) {
+      return res.status(400).json({ error: 'Message content is required.' });
+    }
+
+    // ensure user is part of the room
+    const member = await db('chat_members')
+      .where({ room_id: roomId, user_id: currentUserId })
+      .first();
+
+    if (!member) {
+      return res.status(403).json({ error: 'Not a member of this chat room' });
+    }
+
+    const message = await messageRepository.findById(messageId);
+    if (!message) {
+      return res.status(404).json({ error: 'Message not found' });
+    }
+
+    if (message.user_id !== currentUserId) {
+      return res.status(403).json({ error: 'Unauthorized: Only the author can edit this message.' });
+    }
+
+    if (message.deleted_at) {
+      return res.status(403).json({ error: 'Cannot edit a deleted message.' });
+    }
+
+    const messageAgeInMinutes = (Date.now() - new Date(message.created_at).getTime()) / (1000 * 60);
+    if (messageAgeInMinutes > 15) {
+      return res.status(403).json({ error: 'Messages can only be edited within 15 minutes of sending.' });
+    }
+
+    const updatedMessage = await messageRepository.update(messageId, content);
+    
+    // Notify room that message was edited
+    const socketModule = await import('../../socket.js');
+    socketModule.io.to(`room_${roomId}`).emit('message_edited', {
+      id: messageId,
+      content: updatedMessage.content,
+      updated_at: updatedMessage.updated_at
+    });
 
     res.status(204).send();
   } catch (error: any) {
