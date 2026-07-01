@@ -23,7 +23,13 @@ export async function up(knex: Knex): Promise<void> {
   const hasStatus = await knex.schema.hasColumn('message_read_receipts', 'status');
   if (!hasStatus) {
     await knex.schema.alterTable('message_read_receipts', (table) => {
-      table.enum('status', ['DELIVERED', 'READ', 'FAILED'], { useNative: true, enumName: 'message_read_receipt_status_enum' }).notNullable().defaultTo('DELIVERED');
+      table
+        .enum('status', ['DELIVERED', 'READ', 'FAILED'], {
+          useNative: true,
+          enumName: 'message_read_receipt_status_enum',
+        })
+        .notNullable()
+        .defaultTo('DELIVERED');
       table.timestamp('delivered_at').defaultTo(knex.fn.now());
     });
   }

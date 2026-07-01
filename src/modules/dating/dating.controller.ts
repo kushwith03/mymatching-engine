@@ -74,7 +74,6 @@ export const discoverCandidates = async (req: AuthRequest, res: Response): Promi
   }
 };
 
-
 export const swipe = async (req: AuthRequest, res: Response): Promise<void> => {
   const userId = req.user!.id;
   try {
@@ -176,5 +175,3 @@ export const getUnreadCount = async (req: AuthRequest, res: Response): Promise<v
     handleDatingControllerError(res, error);
   }
 };
-
-

@@ -7,15 +7,16 @@ export const createProfile = async (
   existingUser?: any,
 ): Promise<DatingProfile> => {
   const connection = trx || db;
-  const user = existingUser || await connection('users').where({ id: data.user_id }).first();
+  const user = existingUser || (await connection('users').where({ id: data.user_id }).first());
   if (!user) throw new Error('User not found');
 
   const intents = user.active_intents || [];
   const updatedIntents = intents.includes('DATING') ? intents : [...intents, 'DATING'];
 
-  const prefs = typeof user.connection_preferences === 'string'
-    ? JSON.parse(user.connection_preferences)
-    : user.connection_preferences || {};
+  const prefs =
+    typeof user.connection_preferences === 'string'
+      ? JSON.parse(user.connection_preferences)
+      : user.connection_preferences || {};
 
   const newPrefs = {
     ...prefs,
@@ -27,13 +28,15 @@ export const createProfile = async (
     min_required_rs: data.min_required_rs ?? 4.0,
   };
 
-  await connection('users').where({ id: data.user_id }).update({
-    bio: data.bio ?? user.bio,
-    gender: data.gender ?? user.gender,
-    active_intents: updatedIntents,
-    connection_preferences: newPrefs,
-    updated_at: connection.fn.now(),
-  });
+  await connection('users')
+    .where({ id: data.user_id })
+    .update({
+      bio: data.bio ?? user.bio,
+      gender: data.gender ?? user.gender,
+      active_intents: updatedIntents,
+      connection_preferences: newPrefs,
+      updated_at: connection.fn.now(),
+    });
 
   const profile = await findByUserId(data.user_id, trx);
   if (!profile) throw new Error('Failed to create or fetch profile');
@@ -55,16 +58,20 @@ export const updateProfile = async (
   const existingUser = await connection('users').where({ id: userId }).first();
   if (!existingUser) return null;
 
-  const prefs = typeof existingUser.connection_preferences === 'string'
-    ? JSON.parse(existingUser.connection_preferences)
-    : existingUser.connection_preferences || {};
+  const prefs =
+    typeof existingUser.connection_preferences === 'string'
+      ? JSON.parse(existingUser.connection_preferences)
+      : existingUser.connection_preferences || {};
 
   const newPrefs = { ...prefs };
   if (updates.interested_in !== undefined) newPrefs.interested_in = updates.interested_in;
-  if (updates.min_age_preference !== undefined) newPrefs.min_age_preference = updates.min_age_preference;
-  if (updates.max_age_preference !== undefined) newPrefs.max_age_preference = updates.max_age_preference;
+  if (updates.min_age_preference !== undefined)
+    newPrefs.min_age_preference = updates.min_age_preference;
+  if (updates.max_age_preference !== undefined)
+    newPrefs.max_age_preference = updates.max_age_preference;
   if (updates.max_distance_km !== undefined) newPrefs.max_distance_km = updates.max_distance_km;
-  if (updates.is_mystery_opt_in !== undefined) newPrefs.is_mystery_opt_in = updates.is_mystery_opt_in;
+  if (updates.is_mystery_opt_in !== undefined)
+    newPrefs.is_mystery_opt_in = updates.is_mystery_opt_in;
   if (updates.min_required_rs !== undefined) newPrefs.min_required_rs = updates.min_required_rs;
 
   const userUpdates: any = {
@@ -111,18 +118,25 @@ export const findCandidates = async (
     .join('users', 'dating_profiles.user_id', 'users.id')
     .whereIn('dating_profiles.gender', interestedIn)
     .andWhere('dating_profiles.user_id', '!=', userId)
-    .whereNotIn('dating_profiles.user_id', connection('user_blocks').where('user_id', userId).select('blocked_user_id'))
-    .whereNotIn('dating_profiles.user_id', connection('user_blocks').where('blocked_user_id', userId).select('user_id'))
+    .whereNotIn(
+      'dating_profiles.user_id',
+      connection('user_blocks').where('user_id', userId).select('blocked_user_id'),
+    )
+    .whereNotIn(
+      'dating_profiles.user_id',
+      connection('user_blocks').where('blocked_user_id', userId).select('user_id'),
+    )
     .andWhere('users.reliability_score', '>=', minRs);
 
   if (latitude !== undefined && longitude !== undefined) {
     qb = qb.whereRaw(
       'ST_DWithin(users.last_known_location, ST_SetSRID(ST_MakePoint(?, ?), 4326), ?)',
-      [longitude, latitude, maxDistanceKm * 1000]
+      [longitude, latitude, maxDistanceKm * 1000],
     );
   }
 
-  return qb.select(
+  return qb
+    .select(
       'dating_profiles.*',
       'users.username',
       'users.display_name',

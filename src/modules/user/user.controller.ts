@@ -6,7 +6,13 @@ import * as scheduleService from './user.schedule.service.js';
 import { logSecurityEvent, SecurityEvent } from '../../utils/security.logger.js';
 import { enrichUserProfile } from '../auth/auth.utils.js';
 
-import { updateMeSchema, createReportSchema, createBlockSchema, updateUniversalProfileSchema, updateIntentsSchema } from './user.validation.js';
+import {
+  updateMeSchema,
+  createReportSchema,
+  createBlockSchema,
+  updateUniversalProfileSchema,
+  updateIntentsSchema,
+} from './user.validation.js';
 
 export const getScheduleCounts = async (req: AuthRequest, res: Response, next: NextFunction) => {
   try {
@@ -194,7 +200,11 @@ export const listBlocks = async (req: AuthRequest, res: Response, next: NextFunc
   }
 };
 
-export const updateUniversalProfile = async (req: AuthRequest, res: Response, next: NextFunction) => {
+export const updateUniversalProfile = async (
+  req: AuthRequest,
+  res: Response,
+  next: NextFunction,
+) => {
   try {
     const userId = req.user!.id;
     const validated = updateUniversalProfileSchema.parse(req.body);

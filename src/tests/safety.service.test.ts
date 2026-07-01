@@ -34,16 +34,26 @@ describe('Safety & Trust Service Integration', () => {
     userBId = uB.id;
 
     // Setup Universal Profile intents & connection preferences
-    await db('users').where({ id: userAId }).update({
-      gender: 'MALE',
-      active_intents: ['DATING'],
-      connection_preferences: JSON.stringify({ interested_in: ['FEMALE'], is_mystery_opt_in: true }),
-    });
-    await db('users').where({ id: userBId }).update({
-      gender: 'FEMALE',
-      active_intents: ['DATING'],
-      connection_preferences: JSON.stringify({ interested_in: ['MALE'], is_mystery_opt_in: true }),
-    });
+    await db('users')
+      .where({ id: userAId })
+      .update({
+        gender: 'MALE',
+        active_intents: ['DATING'],
+        connection_preferences: JSON.stringify({
+          interested_in: ['FEMALE'],
+          is_mystery_opt_in: true,
+        }),
+      });
+    await db('users')
+      .where({ id: userBId })
+      .update({
+        gender: 'FEMALE',
+        active_intents: ['DATING'],
+        connection_preferences: JSON.stringify({
+          interested_in: ['MALE'],
+          is_mystery_opt_in: true,
+        }),
+      });
 
     // Create Match
     const [match] = await db('dating_matches')
@@ -136,7 +146,7 @@ describe('Safety & Trust Service Integration', () => {
         ratee_id: userBId,
         safety_rating: 5,
         trust_rating: 5,
-      })
+      }),
     ).rejects.toThrow('You have already submitted a rating for this challenge');
   });
 });

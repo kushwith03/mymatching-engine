@@ -8,7 +8,12 @@
  * @param lon2 Longitude of point 2
  * @returns Distance in meters
  */
-export function calculateDistanceInMeters(lat1: number, lon1: number, lat2: number, lon2: number): number {
+export function calculateDistanceInMeters(
+  lat1: number,
+  lon1: number,
+  lat2: number,
+  lon2: number,
+): number {
   const R = 6371e3; // metres
   const φ1 = (lat1 * Math.PI) / 180;
   const φ2 = (lat2 * Math.PI) / 180;

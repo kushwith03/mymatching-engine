@@ -53,4 +53,3 @@ router.get('/safety/incidents', safetyController.listIncidents);
 router.patch('/safety/incidents/:id/resolve', safetyController.resolveIncident);
 
 export default router;
-

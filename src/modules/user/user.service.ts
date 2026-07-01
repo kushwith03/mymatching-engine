@@ -37,7 +37,13 @@ export interface UserIdentity {
 }
 
 import * as userRepository from './user.repository.js';
-import { UserReport, UserBlock, CreateReportDTO, UpdateUniversalProfileDTO, UpdateIntentsDTO } from './user.types.js';
+import {
+  UserReport,
+  UserBlock,
+  CreateReportDTO,
+  UpdateUniversalProfileDTO,
+  UpdateIntentsDTO,
+} from './user.types.js';
 
 export const findByPhoneNumber = async (phoneNumber: string, trx?: any): Promise<User | null> => {
   const connection = trx || db;
@@ -249,14 +255,14 @@ export const isUserBlocked = async (userId: string, targetUserId: string): Promi
 
 export const updateUniversalProfile = async (
   userId: string,
-  data: UpdateUniversalProfileDTO
+  data: UpdateUniversalProfileDTO,
 ): Promise<User | null> => {
   return update(userId, data as Partial<User>);
 };
 
 export const toggleIntents = async (
   userId: string,
-  data: UpdateIntentsDTO
+  data: UpdateIntentsDTO,
 ): Promise<User | null> => {
   const existing = await findById(userId);
   if (!existing) return null;
@@ -268,7 +274,7 @@ export const toggleIntents = async (
   if (data.connection_preferences !== undefined) {
     updates.connection_preferences = {
       ...(existing.connection_preferences || {}),
-      ...data.connection_preferences
+      ...data.connection_preferences,
     };
   }
   return update(userId, updates);

@@ -17,7 +17,8 @@ export const config = {
   jwt: {
     accessSecret: process.env.JWT_ACCESS_SECRET || 'supersecretaccess',
     refreshSecret: process.env.JWT_REFRESH_SECRET || 'supersecretrefresh',
-    accessExpiry: process.env.NODE_ENV === 'production' ? (process.env.JWT_ACCESS_EXPIRY || '15m') : '30d',
+    accessExpiry:
+      process.env.NODE_ENV === 'production' ? process.env.JWT_ACCESS_EXPIRY || '15m' : '30d',
     refreshExpiry: '7d',
   },
   cors: {

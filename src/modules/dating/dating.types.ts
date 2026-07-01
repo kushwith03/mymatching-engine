@@ -32,7 +32,6 @@ export type ChallengeStatus =
   | 'CANCELLED'
   | 'EMERGENCY_CANCELLED';
 
-
 export type RevealStage = 'BLUR_20' | 'BLUR_50' | 'REVEAL_100';
 
 export const DATING_TRUST_CONFIG = {
@@ -214,4 +213,3 @@ export interface SafetyIncident {
   created_at: Date;
   updated_at: Date;
 }
-

@@ -54,9 +54,26 @@ export async function up(knex: Knex): Promise<void> {
         .references('id')
         .inTable('mystery_challenges')
         .onDelete('SET NULL');
-      table.enum('type', ['SOS', 'FAKE_CHECKIN', 'LOW_SAFETY', 'REPORT'], { useNative: true, enumName: 'safety_incident_type_enum' }).notNullable();
-      table.enum('severity', ['HIGH', 'MEDIUM', 'LOW'], { useNative: true, enumName: 'safety_incident_severity_enum' }).notNullable().defaultTo('MEDIUM');
-      table.enum('status', ['NEW', 'UNDER_REVIEW', 'RESOLVED', 'DISMISSED'], { useNative: true, enumName: 'safety_incident_status_enum' }).notNullable().defaultTo('NEW');
+      table
+        .enum('type', ['SOS', 'FAKE_CHECKIN', 'LOW_SAFETY', 'REPORT'], {
+          useNative: true,
+          enumName: 'safety_incident_type_enum',
+        })
+        .notNullable();
+      table
+        .enum('severity', ['HIGH', 'MEDIUM', 'LOW'], {
+          useNative: true,
+          enumName: 'safety_incident_severity_enum',
+        })
+        .notNullable()
+        .defaultTo('MEDIUM');
+      table
+        .enum('status', ['NEW', 'UNDER_REVIEW', 'RESOLVED', 'DISMISSED'], {
+          useNative: true,
+          enumName: 'safety_incident_status_enum',
+        })
+        .notNullable()
+        .defaultTo('NEW');
       table.text('details').nullable();
       table.timestamps(true, true);
       table.index(['status', 'severity']);

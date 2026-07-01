@@ -99,4 +99,3 @@ export const resolveIncident = async (req: Request, res: Response): Promise<void
     res.status(StatusCodes.BAD_REQUEST).json({ error: error.message });
   }
 };
-

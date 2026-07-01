@@ -25,9 +25,14 @@ export const discoverCandidates = async (query: CandidateDiscoveryQueryDTO): Pro
   }
 
   if (query.latitude !== undefined && query.longitude !== undefined) {
-    await db('users').where({ id: query.user_id }).update({
-      last_known_location: db.raw('ST_SetSRID(ST_MakePoint(?, ?), 4326)', [query.longitude, query.latitude])
-    });
+    await db('users')
+      .where({ id: query.user_id })
+      .update({
+        last_known_location: db.raw('ST_SetSRID(ST_MakePoint(?, ?), 4326)', [
+          query.longitude,
+          query.latitude,
+        ]),
+      });
   }
 
   // Use repository findCandidates with memory/PostGIS filtering

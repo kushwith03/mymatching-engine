@@ -37,7 +37,7 @@ describe('Dating Onboarding & Trust Lifecycle Refactor', () => {
         interested_in: ['FEMALE'],
         community_guidelines_accepted: true,
         age_confirmed: true,
-      })
+      }),
     ).rejects.toThrow('Gov ID / Live Selfie Verification is required as the final step');
   });
 

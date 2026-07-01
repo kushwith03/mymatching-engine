@@ -15,7 +15,12 @@ export async function up(knex: Knex): Promise<void> {
       .inTable('users')
       .onDelete('RESTRICT');
     table.text('bio').nullable();
-    table.enum('gender', ['MALE', 'FEMALE', 'NON_BINARY', 'OTHER'], { useNative: true, enumName: 'dating_gender_enum' }).notNullable();
+    table
+      .enum('gender', ['MALE', 'FEMALE', 'NON_BINARY', 'OTHER'], {
+        useNative: true,
+        enumName: 'dating_gender_enum',
+      })
+      .notNullable();
     table.specificType('interested_in', 'text[]').notNullable();
     table.integer('min_age_preference').notNullable().defaultTo(18);
     table.integer('max_age_preference').notNullable().defaultTo(99);
@@ -30,19 +35,15 @@ export async function up(knex: Knex): Promise<void> {
   // 2. Dating Matches Table
   await knex.schema.createTable('dating_matches', (table) => {
     table.uuid('id').primary().defaultTo(knex.raw('gen_random_uuid()'));
+    table.uuid('sender_id').notNullable().references('id').inTable('users').onDelete('RESTRICT');
+    table.uuid('receiver_id').notNullable().references('id').inTable('users').onDelete('RESTRICT');
     table
-      .uuid('sender_id')
+      .enum('status', ['PENDING', 'ACCEPTED', 'REJECTED', 'COMMITTED', 'COMPLETED', 'CANCELLED'], {
+        useNative: true,
+        enumName: 'dating_match_status_enum',
+      })
       .notNullable()
-      .references('id')
-      .inTable('users')
-      .onDelete('RESTRICT');
-    table
-      .uuid('receiver_id')
-      .notNullable()
-      .references('id')
-      .inTable('users')
-      .onDelete('RESTRICT');
-    table.enum('status', ['PENDING', 'ACCEPTED', 'REJECTED', 'COMMITTED', 'COMPLETED', 'CANCELLED'], { useNative: true, enumName: 'dating_match_status_enum' }).notNullable().defaultTo('PENDING');
+      .defaultTo('PENDING');
     table.boolean('is_mystery').notNullable().defaultTo(false);
     table.timestamp('scheduled_at').nullable();
     table.string('venue_name').nullable();
@@ -92,7 +93,13 @@ export async function up(knex: Knex): Promise<void> {
     table.text('hint_description').notNullable();
     table.specificType('secret_location', 'geography(point, 4326)').notNullable();
     table.timestamp('unlock_time').nullable();
-    table.enum('status', ['LOCKED', 'UNLOCKED', 'COMPLETED'], { useNative: true, enumName: 'challenge_stage_status_enum' }).notNullable().defaultTo('LOCKED');
+    table
+      .enum('status', ['LOCKED', 'UNLOCKED', 'COMPLETED'], {
+        useNative: true,
+        enumName: 'challenge_stage_status_enum',
+      })
+      .notNullable()
+      .defaultTo('LOCKED');
     table.timestamp('completed_at').nullable();
 
     table.unique(['challenge_id', 'stage_number']);

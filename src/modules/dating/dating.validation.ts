@@ -166,4 +166,3 @@ export const swipeSchema = z.object({
   target_user_id: z.string().uuid(),
   action: z.enum(['LIKE', 'PASS', 'SUPER_LIKE']),
 });
-

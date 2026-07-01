@@ -66,7 +66,8 @@ export const triggerSos = async (userId: string, data: TriggerSosDTO) => {
   return {
     success: true,
     incident_id: incident.id,
-    message: 'SOS Emergency Protocol Activated. Alert dispatched to safety team and trusted contacts.',
+    message:
+      'SOS Emergency Protocol Activated. Alert dispatched to safety team and trusted contacts.',
     notified_contacts_count: contacts.length,
   };
 };
@@ -135,7 +136,11 @@ export const submitChallengeRating = async (
   return rating;
 };
 
-export const cancelChallenge = async (userId: string, challengeId: string, data: CancelChallengeDTO) => {
+export const cancelChallenge = async (
+  userId: string,
+  challengeId: string,
+  data: CancelChallengeDTO,
+) => {
   const challenge = await db('mystery_challenges')
     .join('dating_matches', 'mystery_challenges.match_id', 'dating_matches.id')
     .where('mystery_challenges.id', challengeId)
@@ -156,7 +161,11 @@ export const cancelChallenge = async (userId: string, challengeId: string, data:
 
   // Check if reason implies fake check-in or safety issue
   const lowerReason = data.reason.toLowerCase();
-  if (lowerReason.includes('fake') || lowerReason.includes('spoof') || lowerReason.includes('never showed')) {
+  if (
+    lowerReason.includes('fake') ||
+    lowerReason.includes('spoof') ||
+    lowerReason.includes('never showed')
+  ) {
     await logTrustEvent({
       user_id: partnerId,
       event_type: TrustEventType.NO_SHOW,
@@ -191,4 +200,3 @@ export const resolveIncident = async (
   }
   return resolved;
 };
-

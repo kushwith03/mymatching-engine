@@ -22,12 +22,16 @@ export const createProfile = async (data: CreateDatingProfileDTO): Promise<Datin
     .first();
   const hasVerifiedEmail = user.primary_email || googleIdentity;
   if (!hasVerifiedEmail) {
-    throw new Error('Google/Email Verification is required as the first step to join the Dating Module');
+    throw new Error(
+      'Google/Email Verification is required as the first step to join the Dating Module',
+    );
   }
 
   // 2. Phone Number Verification
   if (!user.phone_number) {
-    throw new Error('Phone Number Verification is required as the second step after Email/Google Verification');
+    throw new Error(
+      'Phone Number Verification is required as the second step after Email/Google Verification',
+    );
   }
 
   // 3. Gov ID / Liveness Verification & Age Confirmation (18+)
@@ -35,7 +39,7 @@ export const createProfile = async (data: CreateDatingProfileDTO): Promise<Datin
     .select('type', 'status', 'metadata')
     .from('user_verifications')
     .where({ user_id: user.id, status: 'VERIFIED' });
-    
+
   const hasSelfieOrGovId = verifications.some(
     (v) => v.type === 'LIVENESS_SELFIE' || v.type === 'IDENTITY_GOV',
   );

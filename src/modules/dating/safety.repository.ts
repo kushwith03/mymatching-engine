@@ -1,9 +1,5 @@
 import db from '../../database/knex.js';
-import {
-  UserEmergencyContact,
-  AddEmergencyContactDTO,
-  SafetyIncident,
-} from './dating.types.js';
+import { UserEmergencyContact, AddEmergencyContactDTO, SafetyIncident } from './dating.types.js';
 
 export const addEmergencyContact = async (
   userId: string,
@@ -24,7 +20,10 @@ export const listEmergencyContacts = async (userId: string): Promise<UserEmergen
   return db('user_emergency_contacts').where({ user_id: userId }).orderBy('created_at', 'asc');
 };
 
-export const deleteEmergencyContact = async (userId: string, contactId: string): Promise<number> => {
+export const deleteEmergencyContact = async (
+  userId: string,
+  contactId: string,
+): Promise<number> => {
   return db('user_emergency_contacts').where({ id: contactId, user_id: userId }).del();
 };
 
@@ -92,7 +91,10 @@ export const submitChallengeRating = async (data: {
   return rating;
 };
 
-export const hasSubmittedRating = async (challengeId: string, raterId: string): Promise<boolean> => {
+export const hasSubmittedRating = async (
+  challengeId: string,
+  raterId: string,
+): Promise<boolean> => {
   const existing = await db('challenge_ratings')
     .where({ challenge_id: challengeId, rater_id: raterId })
     .first();

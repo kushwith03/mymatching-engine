@@ -68,7 +68,10 @@ export async function seed(knex: Knex): Promise<void> {
     chatMembers.push({ room_id: room.id, user_id: activity.host_id, role: 'OWNER' });
 
     const participantsCount = faker.number.int({ min: 1, max: activity.max_participants + 5 });
-    const selectedUsers = faker.helpers.arrayElements(users, Math.min(participantsCount, users.length));
+    const selectedUsers = faker.helpers.arrayElements(
+      users,
+      Math.min(participantsCount, users.length),
+    );
     let approvedCount = 0;
 
     for (const user of selectedUsers as any[]) {

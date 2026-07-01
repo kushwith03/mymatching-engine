@@ -1,14 +1,13 @@
 import { z } from 'zod';
 
-export const updateMeSchema = z
-  .object({
-    display_name: z.string().min(3).max(50).optional(),
-    username: z
-      .string()
-      .regex(/^[a-z0-9._]{3,30}$/)
-      .optional(),
-    profile_photo_url: z.string().url().nullable().optional(),
-  });
+export const updateMeSchema = z.object({
+  display_name: z.string().min(3).max(50).optional(),
+  username: z
+    .string()
+    .regex(/^[a-z0-9._]{3,30}$/)
+    .optional(),
+  profile_photo_url: z.string().url().nullable().optional(),
+});
 
 export const updateUniversalProfileSchema = z.object({
   display_name: z.string().min(3).max(50).optional(),
