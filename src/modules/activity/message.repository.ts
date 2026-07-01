@@ -76,16 +76,22 @@ export const create = async (data: {
 };
 
 export const findById = async (id: string): Promise<ActivityMessage | null> => {
-  return await buildFullMessageQuery().where({ 'cm.id': id }).first();
+  const msg = await buildFullMessageQuery().where({ 'cm.id': id }).first();
+  if (msg && msg.deleted_at) {
+    msg.content = "";
+  }
+  return msg;
 };
 
 export const listByRoom = async (roomId: string, limit = 50): Promise<ActivityMessage[]> => {
-  return await buildFullMessageQuery()
+  const messages = await buildFullMessageQuery()
     .where({ 'cm.room_id': roomId })
     .whereNull('cm.deleted_at')
     .orderBy('cm.is_pinned', 'desc')
     .orderBy('cm.created_at', 'asc')
     .limit(limit);
+    
+  return messages;
 };
 
 export const update = async (id: string, content: string): Promise<ActivityMessage> => {
