@@ -6,9 +6,7 @@ import logger from '../../utils/logger.js';
 
 export const generateDemoData = async (req: Request, res: Response, next: NextFunction) => {
   try {
-    if (process.env.NODE_ENV === 'production') {
-      return res.status(StatusCodes.FORBIDDEN).json({ error: 'Demo data management is disabled in production' });
-    }
+
 
     const authUser = req.user;
     if (!authUser || !authUser.id) {
@@ -34,9 +32,7 @@ export const generateDemoData = async (req: Request, res: Response, next: NextFu
 
 export const removeDemoData = async (req: Request, res: Response, next: NextFunction) => {
   try {
-    if (process.env.NODE_ENV === 'production') {
-      return res.status(StatusCodes.FORBIDDEN).json({ error: 'Demo data management is disabled in production' });
-    }
+
 
     const authUser = req.user;
     if (!authUser || !authUser.id) {
@@ -67,9 +63,7 @@ import db from '../../database/knex.js';
 
 export const deleteAccount = async (req: Request, res: Response, next: NextFunction) => {
   try {
-    if (process.env.NODE_ENV === 'production') {
-      return res.status(StatusCodes.FORBIDDEN).json({ error: 'Not allowed in production' });
-    }
+
     const authUser = req.user;
     if (!authUser || !authUser.id) return res.status(StatusCodes.UNAUTHORIZED).json({ error: 'Not authenticated' });
     
@@ -83,13 +77,13 @@ export const deleteAccount = async (req: Request, res: Response, next: NextFunct
 
 export const resetDb = async (req: Request, res: Response, next: NextFunction) => {
   try {
-    if (process.env.NODE_ENV === 'production') {
-      return res.status(StatusCodes.FORBIDDEN).json({ error: 'Not allowed in production' });
-    }
+
+    
+    const knexfilePath = process.env.NODE_ENV === 'production' ? 'dist/database/knexfile.js' : 'src/database/knexfile.ts';
     
     // Run rollback all and then migrate latest
-    await execPromise('npx knex migrate:rollback --all --knexfile src/database/knexfile.ts');
-    const { stdout } = await execPromise('npx knex migrate:latest --knexfile src/database/knexfile.ts');
+    await execPromise(`npx knex migrate:rollback --all --knexfile ${knexfilePath}`);
+    const { stdout } = await execPromise(`npx knex migrate:latest --knexfile ${knexfilePath}`);
     
     res.status(StatusCodes.OK).json({ success: true, message: 'DB Reset successfully', output: stdout });
   } catch (error: any) {
