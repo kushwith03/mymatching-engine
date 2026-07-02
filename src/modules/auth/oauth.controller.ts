@@ -58,6 +58,7 @@ export const initiateGoogleOAuth = (req: Request, res: Response) => {
 };
 
 export const googleCallback = async (req: Request, res: Response, next: NextFunction) => {
+  let redirectBase = `${config.frontendUrl}/auth/login`;
   try {
     const { code, state, error } = req.query;
 
@@ -76,7 +77,9 @@ export const googleCallback = async (req: Request, res: Response, next: NextFunc
         codeChallenge = decodedState.codeChallenge;
       }
     }
-    const redirectBase = source === 'desktop' ? 'mymatching://auth' : `${config.frontendUrl}/auth/login`;
+    if (source === 'desktop') {
+      redirectBase = 'mymatching://auth';
+    }
 
     if (error) {
       logger.warn(`Google OAuth error from provider: ${error}`);
