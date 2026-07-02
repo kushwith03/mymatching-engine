@@ -1,10 +1,8 @@
 import request from 'supertest';
 import app from '../app.js';
 import db from '../database/knex.js';
-import { generateTokens } from '../modules/auth/auth.service.js';
-import { redisClient } from '../database/redis.js';
-import { closeTrustWorker } from '../workers/trust.worker.js';
 import { jest } from '@jest/globals';
+import { setupE2ETestData, teardownE2ETestData, consoleLog } from './e2e_qa_utils.js';
 
 jest.setTimeout(60000);
 
@@ -16,44 +14,16 @@ describe('E2E QA Validation', () => {
   let activityId: string;
   let activityId2: string;
 
-  const consoleLog = (...args: any[]) => {
-    // Force logs to show up during jest run
-    process.stdout.write(
-      args.map((a) => (typeof a === 'object' ? JSON.stringify(a, null, 2) : a)).join(' ') + '\n',
-    );
-  };
-
   beforeAll(async () => {
-    const [host] = await db('users')
-      .insert({
-        phone_number: '+18888888888',
-        display_name: 'QA Host',
-        identity_tier: 2,
-      })
-      .returning('*');
-    hostId = host.id;
-    hostToken = generateTokens(hostId).accessToken;
-
-    const [participant] = await db('users')
-      .insert({
-        phone_number: '+17777777777',
-        display_name: 'QA Participant',
-        identity_tier: 1,
-      })
-      .returning('*');
-    participantId = participant.id;
-    participantToken = generateTokens(participantId).accessToken;
+    const data = await setupE2ETestData();
+    hostId = data.hostId;
+    hostToken = data.hostToken;
+    participantId = data.participantId;
+    participantToken = data.participantToken;
   });
 
   afterAll(async () => {
-    await db('activity_participants').where({ user_id: participantId }).del();
-    await db('activities').whereIn('host_id', [hostId, participantId]).del();
-    await db('users').whereIn('id', [hostId, participantId]).del();
-    await db.destroy();
-    try {
-      await redisClient.disconnect();
-      await closeTrustWorker();
-    } catch {}
+    await teardownE2ETestData(hostId, participantId);
   });
 
   it('1. Create Activity & Verify History Visibility', async () => {
