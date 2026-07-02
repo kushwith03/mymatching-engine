@@ -22,10 +22,10 @@ const COOKIE_OPTIONS = {
  * Creates a stateless signed state to prevent CSRF without relying on cookies.
  * We use the server's refresh secret as a salt and a timestamp for expiry.
  */
-const generateStatelessState = () => {
+const generateStatelessState = (source: string = 'web') => {
   const timestamp = Date.now();
   const nonce = crypto.randomBytes(16).toString('hex');
-  const payload = `${timestamp}:${nonce}`;
+  const payload = `${timestamp}:${nonce}:${source}`;
   const signature = crypto
     .createHmac('sha256', config.jwt.refreshSecret)
     .update(payload)
@@ -33,33 +33,34 @@ const generateStatelessState = () => {
   return `${payload}:${signature}`;
 };
 
-const verifyStatelessState = (state: string) => {
+const verifyStatelessState = (state: string): string | null => {
   try {
     const parts = state.split(':');
-    if (parts.length !== 3) return false;
+    if (parts.length !== 4) return null;
 
-    const [timestamp, nonce, signature] = parts;
-    const payload = `${timestamp}:${nonce}`;
+    const [timestamp, nonce, source, signature] = parts;
+    const payload = `${timestamp}:${nonce}:${source}`;
     const expectedSignature = crypto
       .createHmac('sha256', config.jwt.refreshSecret)
       .update(payload)
       .digest('hex');
 
-    if (signature !== expectedSignature) return false;
+    if (signature !== expectedSignature) return null;
 
     // State expires after 15 minutes
     const age = Date.now() - parseInt(timestamp);
-    if (age > 15 * 60 * 1000) return false;
+    if (age > 15 * 60 * 1000) return null;
 
-    return true;
+    return source;
   } catch (error) {
-    return false;
+    return null;
   }
 };
 
 export const initiateGoogleOAuth = (req: Request, res: Response) => {
-  const state = generateStatelessState();
-  logger.info(`OAuth Stateless State Generated: ${state.substring(0, 12)}...`);
+  const source = req.query.source === 'desktop' ? 'desktop' : 'web';
+  const state = generateStatelessState(source);
+  logger.info(`OAuth Stateless State Generated: ${state.substring(0, 12)}... (Source: ${source})`);
 
   // Force browser to fetch fresh URL (prevents redirect_uri_mismatch caching)
   res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
@@ -79,6 +80,13 @@ export const googleCallback = async (req: Request, res: Response, next: NextFunc
       `OAuth Callback Received - State: ${state ? (state as string).substring(0, 12) : 'MISSING'}...`,
     );
 
+    let source = 'web';
+    if (state) {
+      const parsedSource = verifyStatelessState(state as string);
+      if (parsedSource) source = parsedSource;
+    }
+    const redirectBase = source === 'desktop' ? 'mymatching://auth' : `${config.frontendUrl}/auth/login`;
+
     if (error) {
       logger.warn(`Google OAuth error from provider: ${error}`);
       logSecurityEvent({
@@ -88,7 +96,7 @@ export const googleCallback = async (req: Request, res: Response, next: NextFunc
         reason: `Provider error: ${error}`,
       });
       return res.redirect(
-        `${config.frontendUrl}/auth/login?error=${encodeURIComponent('Google authentication failed.')}`,
+        `${redirectBase}?error=${encodeURIComponent('Google authentication failed.')}`,
       );
     }
 
@@ -102,7 +110,7 @@ export const googleCallback = async (req: Request, res: Response, next: NextFunc
         reason: 'Invalid stateless security state',
       });
       return res.redirect(
-        `${config.frontendUrl}/auth/login?error=${encodeURIComponent('Invalid security state. Please try again.')}`,
+        `${redirectBase}?error=${encodeURIComponent('Invalid security state. Please try again.')}`,
       );
     }
 
@@ -114,7 +122,7 @@ export const googleCallback = async (req: Request, res: Response, next: NextFunc
         reason: 'Missing authorization code',
       });
       return res.redirect(
-        `${config.frontendUrl}/auth/login?error=${encodeURIComponent('No authorization code provided.')}`,
+        `${redirectBase}?error=${encodeURIComponent('No authorization code provided.')}`,
       );
     }
 
@@ -176,12 +184,15 @@ export const googleCallback = async (req: Request, res: Response, next: NextFunc
       provider: 'GOOGLE',
     });
 
-    setAuthCookies(res, accessToken, refreshToken);
+    logger.info(`OAuth Success - User: ${user.id}. Source: ${source}`);
 
-    logger.info(`OAuth Success - User: ${user.id}. Redirecting to: ${config.frontendUrl}`);
-
-    // 6. Redirect to Frontend Dashboard
-    res.redirect(config.frontendUrl);
+    // 6. Redirect to Frontend Dashboard or Desktop App
+    if (source === 'desktop') {
+      res.redirect(`mymatching://auth?accessToken=${accessToken}&refreshToken=${refreshToken}`);
+    } else {
+      setAuthCookies(res, accessToken, refreshToken);
+      res.redirect(config.frontendUrl);
+    }
   } catch (error: any) {
     if (error instanceof identityService.IdentityError) {
       // 409 and 403 explicit handling mapped back to frontend UI
@@ -192,12 +203,12 @@ export const googleCallback = async (req: Request, res: Response, next: NextFunc
         reason: `Identity error: ${error.message}`,
       });
       return res.redirect(
-        `${config.frontendUrl}/auth/login?error=${encodeURIComponent(error.message)}`,
+        `${redirectBase}?error=${encodeURIComponent(error.message)}`,
       );
     }
     logger.error('Google callback exception:', error);
     return res.redirect(
-      `${config.frontendUrl}/auth/login?error=${encodeURIComponent('An unexpected error occurred during authentication.')}`,
+      `${redirectBase}?error=${encodeURIComponent('An unexpected error occurred during authentication.')}`,
     );
   }
 };
