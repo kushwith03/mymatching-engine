@@ -7,7 +7,7 @@ export async function up(knex: Knex): Promise<void> {
     table.string('name', 100).notNullable().unique();
     table.string('slug', 100).notNullable().unique();
     table.text('description').notNullable();
-    table.specificType('category', 'activity_category_enum').notNullable();
+    table.string('category').notNullable();
     table.string('city', 100).notNullable().index();
     table.string('cover_image_url', 255).nullable();
     table.string('logo_url', 255).nullable();
