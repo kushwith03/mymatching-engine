@@ -59,3 +59,40 @@ export const removeDemoData = async (req: Request, res: Response, next: NextFunc
     next(error);
   }
 };
+
+import { exec } from 'child_process';
+import util from 'util';
+const execPromise = util.promisify(exec);
+import db from '../../database/knex.js';
+
+export const deleteAccount = async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    if (process.env.NODE_ENV === 'production') {
+      return res.status(StatusCodes.FORBIDDEN).json({ error: 'Not allowed in production' });
+    }
+    const authUser = req.user;
+    if (!authUser || !authUser.id) return res.status(StatusCodes.UNAUTHORIZED).json({ error: 'Not authenticated' });
+    
+    // Hard delete user to clear everything out via cascade
+    await db('users').where({ id: authUser.id }).del();
+    res.status(StatusCodes.OK).json({ success: true, message: 'Account deleted' });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const resetDb = async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    if (process.env.NODE_ENV === 'production') {
+      return res.status(StatusCodes.FORBIDDEN).json({ error: 'Not allowed in production' });
+    }
+    
+    // Run rollback all and then migrate latest
+    await execPromise('npx knex migrate:rollback --all --knexfile src/database/knexfile.ts');
+    const { stdout } = await execPromise('npx knex migrate:latest --knexfile src/database/knexfile.ts');
+    
+    res.status(StatusCodes.OK).json({ success: true, message: 'DB Reset successfully', output: stdout });
+  } catch (error: any) {
+    res.status(StatusCodes.INTERNAL_SERVER_ERROR).json({ error: error.message });
+  }
+};

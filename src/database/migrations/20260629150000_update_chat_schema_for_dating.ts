@@ -45,6 +45,7 @@ export async function down(knex: Knex): Promise<void> {
     table.dropColumn('message_type');
   });
 
+  await knex.raw('DELETE FROM chat_rooms WHERE type NOT IN (\'ACTIVITY\', \'GROUP\', \'CLUB\', \'DM\', \'VETTING\')');
   await knex.raw('ALTER TABLE chat_rooms DROP CONSTRAINT IF EXISTS chat_rooms_type_check');
   await knex.raw(
     `ALTER TABLE chat_rooms ADD CONSTRAINT chat_rooms_type_check CHECK (type IN ('ACTIVITY', 'GROUP', 'CLUB', 'DM', 'VETTING'))`,
