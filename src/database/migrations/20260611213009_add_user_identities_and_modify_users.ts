@@ -23,10 +23,11 @@ export async function up(knex: Knex): Promise<void> {
 export async function down(knex: Knex): Promise<void> {
   await knex.schema.dropTableIfExists('user_identities');
 
-  await knex.schema.alterTable('users', (table) => {
-    table.dropColumn('primary_email');
-    // Note: Reverting phone_number to notNullable might fail if there are nulls.
-    // In a strict rollback, we'd delete nulls or assign a placeholder before altering.
-    table.string('phone_number').notNullable().alter();
+    // Delete users that have a null phone number, as they cannot exist in the old schema
+    await knex.raw('DELETE FROM users WHERE phone_number IS NULL');
+    
+    await knex.schema.alterTable('users', (table) => {
+      table.dropColumn('primary_email');
+      table.string('phone_number').notNullable().alter();
   });
 }
