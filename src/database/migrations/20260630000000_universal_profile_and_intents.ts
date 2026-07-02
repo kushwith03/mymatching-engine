@@ -87,20 +87,30 @@ export async function down(knex: Knex): Promise<void> {
   // Drop view
   await knex.raw('DROP VIEW IF EXISTS dating_profiles');
 
-  // Recreate dating_profiles table
-  await knex.schema.createTable('dating_profiles', (table) => {
-    table.uuid('id').primary().defaultTo(knex.raw('gen_random_uuid()'));
-    table.uuid('user_id').notNullable().unique().references('id').inTable('users').onDelete('RESTRICT');
-    table.text('bio').nullable();
-    table.enum('gender', ['MALE', 'FEMALE', 'NON_BINARY', 'OTHER'], { useNative: true, enumName: 'dating_gender_enum' }).notNullable();
-    table.specificType('interested_in', 'text[]').notNullable();
-    table.integer('min_age_preference').notNullable().defaultTo(18);
-    table.integer('max_age_preference').notNullable().defaultTo(99);
-    table.integer('max_distance_km').notNullable().defaultTo(25);
-    table.boolean('is_mystery_opt_in').notNullable().defaultTo(false);
-    table.decimal('min_required_rs', 5, 2).notNullable().defaultTo(4.0);
-    table.timestamps(true, true);
-  });
+  // Rename dating_profiles_legacy back to dating_profiles
+  const hasLegacy = await knex.schema.hasTable('dating_profiles_legacy');
+  if (hasLegacy) {
+    await knex.raw('ALTER TABLE dating_profiles_legacy RENAME TO dating_profiles');
+  } else {
+    // Recreate dating_profiles table
+    await knex.schema.createTable('dating_profiles', (table) => {
+      table.uuid('id').primary().defaultTo(knex.raw('gen_random_uuid()'));
+      table.uuid('user_id').notNullable().unique().references('id').inTable('users').onDelete('RESTRICT');
+      table.text('bio').nullable();
+      table.specificType('gender', 'dating_gender_enum').notNullable();
+      table.specificType('interested_in', 'text[]').notNullable();
+      table.integer('min_age_preference').notNullable().defaultTo(18);
+      table.integer('max_age_preference').notNullable().defaultTo(99);
+      table.integer('max_distance_km').notNullable().defaultTo(25);
+      table.boolean('is_mystery_opt_in').notNullable().defaultTo(false);
+      table.decimal('min_required_rs', 5, 2).notNullable().defaultTo(4.0);
+      table.timestamps(true, true);
+    });
+  }
+
+  // Clean up any dating_matches that might cause foreign key constraint violations
+  await knex.raw('DELETE FROM dating_matches WHERE sender_id NOT IN (SELECT user_id FROM dating_profiles)');
+  await knex.raw('DELETE FROM dating_matches WHERE receiver_id NOT IN (SELECT user_id FROM dating_profiles)');
 
   // Re-point foreign keys
   await knex.raw('ALTER TABLE dating_matches DROP CONSTRAINT IF EXISTS dating_matches_sender_id_foreign');
