@@ -3,11 +3,13 @@ import * as scheduleService from '../user/user.schedule.service.js';
 import { listDms } from './dm.service.js';
 import * as messageRepository from '../activity/message.repository.js';
 import { Activity } from '../activity/activity.types.js';
+import { listDatingChats } from '../dating/datingChat.service.js';
 
 export interface UnifiedChat {
   id: string;
   room_id: string | null;
   is_dm: boolean;
+  type?: 'DM' | 'ACTIVITY' | 'DATING';
   title: string;
   category: string;
   other_user?: {
@@ -15,6 +17,8 @@ export interface UnifiedChat {
     username?: string;
     display_name?: string;
     profile_photo_url?: string | null;
+    reliability_score?: number;
+    identity_tier?: string;
     [key: string]: unknown;
   };
   latest_message: {
@@ -28,14 +32,18 @@ export interface UnifiedChat {
   host_id?: string;
   current_user_id?: string;
   approved_count?: number;
+  unread_count?: number;
+  match_id?: string;
+  match_status?: string;
 }
 
 export const getUnifiedInbox = async (userId: string): Promise<UnifiedChat[]> => {
-  // Fetch Activities and DMs in parallel
-  const [dms, hosting, upcoming] = await Promise.all([
+  // Fetch Activities, DMs, and Dating Chats in parallel
+  const [dms, hosting, upcoming, datingChats] = await Promise.all([
     listDms(userId),
     scheduleService.getMyHosting(userId, 50),
     scheduleService.getMyUpcoming(userId, 50),
+    listDatingChats(userId),
   ]);
 
   const allChats: UnifiedChat[] = [];
@@ -46,11 +54,34 @@ export const getUnifiedInbox = async (userId: string): Promise<UnifiedChat[]> =>
       id: dm.room_id,
       room_id: dm.room_id,
       is_dm: true,
+      type: 'DM',
       title: dm.other_user.display_name,
       other_user: dm.other_user,
       latest_message: dm.latest_message,
       start_time: dm.latest_message ? dm.latest_message.created_at : new Date(0).toISOString(),
       category: 'DM',
+    });
+  }
+
+  // Add Dating Chats to the unified list
+  for (const dc of datingChats) {
+    allChats.push({
+      id: dc.room_id,
+      room_id: dc.room_id,
+      is_dm: true,
+      type: 'DATING',
+      title: dc.partner?.display_name || dc.partner?.username || 'Dating Match',
+      other_user: dc.partner,
+      latest_message: dc.latest_message,
+      start_time: dc.latest_message
+        ? (dc.latest_message.created_at instanceof Date
+            ? dc.latest_message.created_at.toISOString()
+            : dc.latest_message.created_at)
+        : new Date(0).toISOString(),
+      category: 'DATING',
+      unread_count: dc.unread_count,
+      match_id: dc.match_id,
+      match_status: dc.match_status,
     });
   }
 
@@ -94,6 +125,7 @@ export const getUnifiedInbox = async (userId: string): Promise<UnifiedChat[]> =>
       id: act.id,
       room_id: room_id,
       is_dm: false,
+      type: 'ACTIVITY',
       title: act.title,
       category: act.category,
       host_id: act.host_id,
