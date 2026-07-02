@@ -1,7 +1,9 @@
 import { Request, Response, NextFunction } from 'express';
 import { StatusCodes } from 'http-status-codes';
 import crypto from 'crypto';
+import jwt from 'jsonwebtoken';
 import { config } from '../../config/index.js';
+import { redisClient } from '../../database/redis.js';
 import * as googleOAuthService from './google.oauth.service.js';
 import * as identityService from './identity.service.js';
 import * as authService from './auth.service.js';
@@ -20,38 +22,19 @@ const COOKIE_OPTIONS = {
 
 /**
  * Creates a stateless signed state to prevent CSRF without relying on cookies.
- * We use the server's refresh secret as a salt and a timestamp for expiry.
+ * We use JWT for secure state passing, including the PKCE challenge.
  */
-const generateStatelessState = (source: string = 'web') => {
-  const timestamp = Date.now();
-  const nonce = crypto.randomBytes(16).toString('hex');
-  const payload = `${timestamp}:${nonce}:${source}`;
-  const signature = crypto
-    .createHmac('sha256', config.jwt.refreshSecret)
-    .update(payload)
-    .digest('hex');
-  return `${payload}:${signature}`;
+const generateStatelessState = (source: string = 'web', codeChallenge?: string) => {
+  return jwt.sign(
+    { source, codeChallenge },
+    config.jwt.refreshSecret,
+    { expiresIn: '15m' }
+  );
 };
 
-const verifyStatelessState = (state: string): string | null => {
+const verifyStatelessState = (state: string): any | null => {
   try {
-    const parts = state.split(':');
-    if (parts.length !== 4) return null;
-
-    const [timestamp, nonce, source, signature] = parts;
-    const payload = `${timestamp}:${nonce}:${source}`;
-    const expectedSignature = crypto
-      .createHmac('sha256', config.jwt.refreshSecret)
-      .update(payload)
-      .digest('hex');
-
-    if (signature !== expectedSignature) return null;
-
-    // State expires after 15 minutes
-    const age = Date.now() - parseInt(timestamp);
-    if (age > 15 * 60 * 1000) return null;
-
-    return source;
+    return jwt.verify(state, config.jwt.refreshSecret);
   } catch (error) {
     return null;
   }
@@ -59,8 +42,10 @@ const verifyStatelessState = (state: string): string | null => {
 
 export const initiateGoogleOAuth = (req: Request, res: Response) => {
   const source = req.query.source === 'desktop' ? 'desktop' : 'web';
-  const state = generateStatelessState(source);
-  logger.info(`OAuth Stateless State Generated: ${state.substring(0, 12)}... (Source: ${source})`);
+  const codeChallenge = req.query.code_challenge as string | undefined;
+
+  const state = generateStatelessState(source, codeChallenge);
+  logger.info(`OAuth Stateless State Generated (Source: ${source}, PKCE: ${!!codeChallenge})`);
 
   // Force browser to fetch fresh URL (prevents redirect_uri_mismatch caching)
   res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
@@ -81,9 +66,15 @@ export const googleCallback = async (req: Request, res: Response, next: NextFunc
     );
 
     let source = 'web';
+    let codeChallenge: string | undefined;
+    let decodedState: any = null;
+
     if (state) {
-      const parsedSource = verifyStatelessState(state as string);
-      if (parsedSource) source = parsedSource;
+      decodedState = verifyStatelessState(state as string);
+      if (decodedState && decodedState.source) {
+        source = decodedState.source;
+        codeChallenge = decodedState.codeChallenge;
+      }
     }
     const redirectBase = source === 'desktop' ? 'mymatching://auth' : `${config.frontendUrl}/auth/login`;
 
@@ -101,7 +92,7 @@ export const googleCallback = async (req: Request, res: Response, next: NextFunc
     }
 
     // 1. Stateless State Verification (Bypasses cookie blocking)
-    if (!state || !verifyStatelessState(state as string)) {
+    if (!decodedState) {
       logger.warn(`OAuth state validation failed logic. State present: ${!!state}`);
       logSecurityEvent({
         event: SecurityEvent.LOGIN_FAILURE,
@@ -188,7 +179,10 @@ export const googleCallback = async (req: Request, res: Response, next: NextFunc
 
     // 6. Redirect to Frontend Dashboard or Desktop App
     if (source === 'desktop') {
-      res.redirect(`mymatching://auth?accessToken=${accessToken}&refreshToken=${refreshToken}`);
+      const exchangeToken = crypto.randomBytes(32).toString('hex');
+      const payload = JSON.stringify({ accessToken, refreshToken, codeChallenge });
+      await redisClient.setEx(`desktop_exchange:${exchangeToken}`, 300, payload);
+      res.redirect(`mymatching://auth?exchangeToken=${exchangeToken}`);
     } else {
       setAuthCookies(res, accessToken, refreshToken);
       res.redirect(config.frontendUrl);
@@ -210,5 +204,44 @@ export const googleCallback = async (req: Request, res: Response, next: NextFunc
     return res.redirect(
       `${redirectBase}?error=${encodeURIComponent('An unexpected error occurred during authentication.')}`,
     );
+  }
+};
+
+export const exchangeDesktopToken = async (req: Request, res: Response) => {
+  try {
+    const { exchangeToken, code_verifier } = req.body;
+    if (!exchangeToken || !code_verifier) {
+      return res.status(StatusCodes.BAD_REQUEST).json({ error: 'Missing exchange parameters' });
+    }
+
+    const redisKey = `desktop_exchange:${exchangeToken}`;
+    const payloadStr = await redisClient.get(redisKey);
+    if (!payloadStr) {
+      return res.status(StatusCodes.UNAUTHORIZED).json({ error: 'Invalid or expired exchange token' });
+    }
+
+    // Delete token immediately (single-use)
+    await redisClient.del(redisKey);
+
+    const payload = JSON.parse(payloadStr);
+    const { accessToken, refreshToken, codeChallenge } = payload;
+
+    if (codeChallenge) {
+      const hash = crypto.createHash('sha256').update(code_verifier).digest('hex');
+      if (hash !== codeChallenge) {
+        logSecurityEvent({
+          event: SecurityEvent.LOGIN_FAILURE,
+          ip: req.ip,
+          provider: 'GOOGLE',
+          reason: 'PKCE challenge verification failed',
+        });
+        return res.status(StatusCodes.UNAUTHORIZED).json({ error: 'PKCE verification failed' });
+      }
+    }
+
+    res.status(StatusCodes.OK).json({ accessToken, refreshToken });
+  } catch (error) {
+    logger.error('Desktop exchange error:', error);
+    res.status(StatusCodes.INTERNAL_SERVER_ERROR).json({ error: 'Exchange failed' });
   }
 };
