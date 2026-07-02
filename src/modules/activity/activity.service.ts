@@ -3,6 +3,7 @@ import * as activityQueryService from './activity.query.service.js';
 import * as activityStateService from './activity.state.service.js';
 import * as activityAutomationService from './activity.automation.service.js';
 import * as activityReminderService from './activity.reminder.service.js';
+import * as activityNotificationService from './activity.notification.service.js';
 import * as messageRepository from './message.repository.js';
 import * as notificationService from '../notification/notification.service.js';
 import { NotificationType } from '../notification/notification.types.js';
@@ -66,7 +67,7 @@ export const create = async (data: CreateActivityDTO): Promise<Activity> => {
   if (!fullActivity) throw new Error('Failed to retrieve created activity');
 
   // Broadcast new activity notification
-  broadcastNewActivityNotification(fullActivity).catch(console.error);
+  activityNotificationService.broadcastNewActivityNotification(fullActivity).catch(console.error);
 
   return fullActivity;
 };
@@ -177,66 +178,13 @@ export const toggleUrgency = async (
 
   if (isUrgent && updated) {
     // 5. Broadcast Notifications
-    await broadcastUrgencyNotification(updated);
+    await activityNotificationService.broadcastUrgencyNotification(updated);
   }
 
   return updated;
 };
 
-const broadcastUrgencyNotification = async (activity: Activity) => {
-  const nearbyUsers = await db('users')
-    .join('demand_signals', 'users.id', '=', 'demand_signals.user_id')
-    .where('users.identity_tier', '>=', 0)
-    .where('users.reliability_score', '>=', 4.5)
-    .whereNot('users.id', activity.host_id)
-    .whereRaw(
-      `ST_DWithin(demand_signals.location, (SELECT location_point FROM activities WHERE id = ?), demand_signals.radius_km * 1000)`,
-      [activity.id],
-    )
-    .select('users.id')
-    .distinct();
 
-  const categoryName = activity.sub_category || activity.category;
-  const capitalizedCategory =
-    categoryName.charAt(0).toUpperCase() + categoryName.slice(1).toLowerCase();
-
-  for (const user of nearbyUsers) {
-    await notificationService.createNotification({
-      recipient_id: user.id,
-      type: NotificationType.ACTIVITY_REMINDER, // Re-using type for now
-      title: `Urgent ${capitalizedCategory} Activity Nearby!`,
-      body: `"${activity.title}" needs players now! It starts in ${Math.round((new Date(activity.start_time).getTime() - Date.now()) / 60000)} minutes.`,
-      activity_id: activity.id,
-    });
-  }
-};
-
-const broadcastNewActivityNotification = async (activity: Activity) => {
-  const nearbyUsers = await db('users')
-    .join('demand_signals', 'users.id', '=', 'demand_signals.user_id')
-    .where('users.identity_tier', '>=', 0)
-    .whereNot('users.id', activity.host_id)
-    .whereRaw(
-      `ST_DWithin(demand_signals.location, (SELECT location_point FROM activities WHERE id = ?), demand_signals.radius_km * 1000)`,
-      [activity.id],
-    )
-    .select('users.id')
-    .distinct();
-
-  const categoryName = activity.sub_category || activity.category;
-  const capitalizedCategory =
-    categoryName.charAt(0).toUpperCase() + categoryName.slice(1).toLowerCase();
-
-  for (const user of nearbyUsers) {
-    await notificationService.createNotification({
-      recipient_id: user.id,
-      type: NotificationType.NEW_ACTIVITY_CREATED,
-      title: `New ${capitalizedCategory} Activity Nearby`,
-      body: `"${activity.title}" was just created by ${activity.host_display_name || 'someone'}. Check it out!`,
-      activity_id: activity.id,
-    });
-  }
-};
 
 export const softDelete = async (id: string, hostId?: string): Promise<void> => {
   await activityRepository.softDelete(id, hostId);
