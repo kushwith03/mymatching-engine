@@ -45,6 +45,7 @@ router.get('/me', authMiddleware, authController.getMe);
 // OAuth Routes
 router.get('/google', oauthController.initiateGoogleOAuth);
 router.get('/google/callback', oauthController.googleCallback);
+router.post('/desktop/exchange', oauthController.exchangeDesktopToken);
 
 // Identity Verification Routes
 router.post(
