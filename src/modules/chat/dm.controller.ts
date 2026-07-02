@@ -4,6 +4,7 @@ import * as dmService from './dm.service.js';
 import * as chatService from './chat.service.js';
 import * as userService from '../user/user.service.js';
 import * as messageRepository from '../activity/message.repository.js';
+import * as datingChatService from '../dating/datingChat.service.js';
 import db from '../../database/knex.js';
 
 export const getOrCreateDm = async (req: AuthRequest, res: Response) => {
@@ -48,10 +49,17 @@ export const getDmMessages = async (req: AuthRequest, res: Response) => {
 
     // ensure user is part of the room
     const member = await db('chat_members')
-      .where({ room_id: roomId, user_id: currentUserId })
+      .join('chat_rooms', 'chat_members.room_id', 'chat_rooms.id')
+      .where({ 'chat_members.room_id': roomId, 'chat_members.user_id': currentUserId })
+      .select('chat_members.*', 'chat_rooms.type as room_type')
       .first();
     if (!member) {
       return res.status(403).json({ error: 'Not a member of this chat room' });
+    }
+
+    if (member.room_type === 'DATING') {
+      const messages = await datingChatService.getDatingMessages(roomId, currentUserId);
+      return res.json({ data: messages });
     }
 
     const messages = await messageRepository.listByRoom(roomId);
@@ -71,7 +79,7 @@ export const postDmMessage = async (req: AuthRequest, res: Response) => {
     const member = await db('chat_members')
       .join('chat_rooms', 'chat_members.room_id', 'chat_rooms.id')
       .where({ 'chat_members.room_id': roomId, 'chat_members.user_id': currentUserId })
-      .select('chat_members.*', 'chat_rooms.status as room_status')
+      .select('chat_members.*', 'chat_rooms.status as room_status', 'chat_rooms.type as room_type')
       .first();
 
     if (!member) {
@@ -80,6 +88,17 @@ export const postDmMessage = async (req: AuthRequest, res: Response) => {
 
     if (member.room_status === 'ARCHIVED') {
       return res.status(403).json({ error: 'This chat room is archived and read-only' });
+    }
+
+    if (member.room_type === 'DATING') {
+      const message = await datingChatService.postDatingMessage(
+        roomId,
+        currentUserId,
+        content,
+        req.body.message_type || 'text',
+        req.body.attachment_url,
+      );
+      return res.status(201).json({ message });
     }
 
     const message = await messageRepository.create({
