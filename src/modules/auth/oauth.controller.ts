@@ -74,12 +74,12 @@ const sendDesktopRedirectHtml = (res: Response, deepLink: string, title: string)
 };
 
 export const googleCallback = async (req: Request, res: Response, next: NextFunction) => {
-  let redirectBase = \`\${config.frontendUrl}/auth/login\`;
+  let redirectBase = `${config.frontendUrl}/auth/login`;
   try {
     const { code, state, error } = req.query;
 
     logger.info(
-      \`OAuth Callback Received - State: \${state ? (state as string).substring(0, 12) : 'MISSING'}...\`,
+      `OAuth Callback Received - State: ${state ? (state as string).substring(0, 12) : 'MISSING'}...`,
     );
 
     let source = 'web';
@@ -98,27 +98,27 @@ export const googleCallback = async (req: Request, res: Response, next: NextFunc
     }
 
     if (error) {
-      logger.warn(\`Google OAuth error from provider: \${error}\`);
+      logger.warn(`Google OAuth error from provider: ${error}`);
       logSecurityEvent({
         event: SecurityEvent.LOGIN_FAILURE,
         ip: req.ip,
         provider: 'GOOGLE',
-        reason: \`Provider error: \${error}\`,
+        reason: `Provider error: ${error}`,
       });
-      const errUrl = \`\${redirectBase}?error=\${encodeURIComponent('Google authentication failed.')}\`;
+      const errUrl = `${redirectBase}?error=${encodeURIComponent('Google authentication failed.')}`;
       return source === 'desktop' ? sendDesktopRedirectHtml(res, errUrl, 'Authentication Failed') : res.redirect(errUrl);
     }
 
     // 1. Stateless State Verification (Bypasses cookie blocking)
     if (!decodedState) {
-      logger.warn(\`OAuth state validation failed logic. State present: \${!!state}\`);
+      logger.warn(`OAuth state validation failed logic. State present: ${!!state}`);
       logSecurityEvent({
         event: SecurityEvent.LOGIN_FAILURE,
         ip: req.ip,
         provider: 'GOOGLE',
         reason: 'Invalid stateless security state',
       });
-      const errUrl = \`\${redirectBase}?error=\${encodeURIComponent('Invalid security state. Please try again.')}\`;
+      const errUrl = `${redirectBase}?error=${encodeURIComponent('Invalid security state. Please try again.')}`;
       return source === 'desktop' ? sendDesktopRedirectHtml(res, errUrl, 'Authentication Failed') : res.redirect(errUrl);
     }
 
@@ -129,7 +129,7 @@ export const googleCallback = async (req: Request, res: Response, next: NextFunc
         provider: 'GOOGLE',
         reason: 'Missing authorization code',
       });
-      const errUrl = \`\${redirectBase}?error=\${encodeURIComponent('No authorization code provided.')}\`;
+      const errUrl = `${redirectBase}?error=${encodeURIComponent('No authorization code provided.')}`;
       return source === 'desktop' ? sendDesktopRedirectHtml(res, errUrl, 'Authentication Failed') : res.redirect(errUrl);
     }
 
@@ -146,7 +146,7 @@ export const googleCallback = async (req: Request, res: Response, next: NextFunc
         if (userExists) {
           currentUserId = decodedUserId;
         } else {
-          logger.warn(\`JWT contains non-existent user ID: \${decodedUserId}. Ignoring token.\`);
+          logger.warn(`JWT contains non-existent user ID: ${decodedUserId}. Ignoring token.`);
         }
       }
     }
@@ -191,14 +191,14 @@ export const googleCallback = async (req: Request, res: Response, next: NextFunc
       provider: 'GOOGLE',
     });
 
-    logger.info(\`OAuth Success - User: \${user.id}. Source: \${source}\`);
+    logger.info(`OAuth Success - User: ${user.id}. Source: ${source}`);
 
     // 6. Redirect to Frontend Dashboard or Desktop App
     if (source === 'desktop') {
       const exchangeToken = crypto.randomBytes(32).toString('hex');
       const payload = JSON.stringify({ accessToken, refreshToken, codeChallenge });
-      await redisClient.setEx(\`desktop_exchange:\${exchangeToken}\`, 300, payload);
-      const deepLink = \`mymatching://auth?exchangeToken=\${exchangeToken}\`;
+      await redisClient.setEx(`desktop_exchange:${exchangeToken}`, 300, payload);
+      const deepLink = `mymatching://auth?exchangeToken=${exchangeToken}`;
       return sendDesktopRedirectHtml(res, deepLink, 'Login Successful!');
     } else {
       setAuthCookies(res, accessToken, refreshToken);
@@ -211,13 +211,13 @@ export const googleCallback = async (req: Request, res: Response, next: NextFunc
         event: SecurityEvent.LOGIN_FAILURE,
         ip: req.ip,
         provider: 'GOOGLE',
-        reason: \`Identity error: \${error.message}\`,
+        reason: `Identity error: ${error.message}`,
       });
-      const errUrl = \`\${redirectBase}?error=\${encodeURIComponent(error.message)}\`;
+      const errUrl = `${redirectBase}?error=${encodeURIComponent(error.message)}`;
       return source === 'desktop' ? sendDesktopRedirectHtml(res, errUrl, 'Authentication Failed') : res.redirect(errUrl);
     }
     logger.error('Google callback exception:', error);
-    const errUrl = \`\${redirectBase}?error=\${encodeURIComponent('An unexpected error occurred during authentication.')}\`;
+    const errUrl = `${redirectBase}?error=${encodeURIComponent('An unexpected error occurred during authentication.')}`;
     return source === 'desktop' ? sendDesktopRedirectHtml(res, errUrl, 'Authentication Failed') : res.redirect(errUrl);
   }
 };
@@ -260,3 +260,4 @@ export const exchangeDesktopToken = async (req: Request, res: Response) => {
     res.status(StatusCodes.INTERNAL_SERVER_ERROR).json({ error: 'Exchange failed' });
   }
 };
+
