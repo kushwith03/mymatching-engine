@@ -35,17 +35,17 @@ const escapeHtml = (unsafe: string) => {
 };
 
 export const sendDesktopRedirectHtml = (res: Response, deepLink: string, title: string) => {
-  const safeTitle = escapeHtml(title);
-  // Use JSON.stringify for safe Javascript string interpolation
+  const safeTitle = String(title).replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;');
   const safeDeepLink = JSON.stringify(deepLink);
-  
+  const escapedDeepLink = String(deepLink).replace(/"/g, '&quot;');
+
   res.send(`
     <html>
       <body style="font-family: sans-serif; text-align: center; padding-top: 50px; color: #333;">
         <h2>${safeTitle}</h2>
         <p>Redirecting you back to MyMatching...</p>
         <p>You can close this tab if it doesn't close automatically.</p>
-        <a href=${safeDeepLink} style="display: inline-block; margin-top: 20px; padding: 10px 20px; background-color: #064E3B; color: white; text-decoration: none; border-radius: 5px; font-weight: bold;">Return to App</a>
+        <a href="${escapedDeepLink}" style="display: inline-block; margin-top: 20px; padding: 10px 20px; background-color: #064E3B; color: white; text-decoration: none; border-radius: 5px; font-weight: bold;">Return to App</a>
         <script>
           window.location.href = ${safeDeepLink};
           setTimeout(() => { window.close(); }, 1500);
