@@ -25,6 +25,35 @@ export const clearAuthCookies = (res: Response) => {
   res.clearCookie('oauth_state', COOKIE_OPTIONS);
 };
 
+const escapeHtml = (unsafe: string) => {
+  return unsafe
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#039;');
+};
+
+export const sendDesktopRedirectHtml = (res: Response, deepLink: string, title: string) => {
+  const safeTitle = escapeHtml(title);
+  // Use JSON.stringify for safe Javascript string interpolation
+  const safeDeepLink = JSON.stringify(deepLink);
+  
+  res.send(`
+    <html>
+      <body style="font-family: sans-serif; text-align: center; padding-top: 50px; color: #333;">
+        <h2>${safeTitle}</h2>
+        <p>Redirecting you back to MyMatching...</p>
+        <p>You can close this tab if it doesn't close automatically.</p>
+        <script>
+          window.location.href = ${safeDeepLink};
+          setTimeout(() => { window.close(); }, 1500);
+        </script>
+      </body>
+    </html>
+  `);
+};
+
 /**
  * Utility to build a comprehensive user profile.
  * WARNING: This performs multiple database queries. While acceptable for single user fetches (e.g., getMe),
