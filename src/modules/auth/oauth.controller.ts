@@ -12,7 +12,7 @@ import logger from '../../utils/logger.js';
 import { verifyTokenQuietly } from '../../utils/jwt.js';
 import db from '../../database/knex.js';
 import { logSecurityEvent, SecurityEvent } from '../../utils/security.logger.js';
-import { setAuthCookies } from './auth.utils.js';
+import { setAuthCookies, sendDesktopRedirectHtml } from './auth.utils.js';
 
 const COOKIE_OPTIONS = {
   httpOnly: true,
@@ -57,21 +57,7 @@ export const initiateGoogleOAuth = (req: Request, res: Response) => {
   res.redirect(url);
 };
 
-const sendDesktopRedirectHtml = (res: Response, deepLink: string, title: string) => {
-  res.send(`
-    <html>
-      <body style="font-family: sans-serif; text-align: center; padding-top: 50px; color: #333;">
-        <h2>${title}</h2>
-        <p>Redirecting you back to MyMatching...</p>
-        <p>You can close this tab if it doesn't close automatically.</p>
-        <script>
-          window.location.href = "${deepLink}";
-          setTimeout(() => { window.close(); }, 1500);
-        </script>
-      </body>
-    </html>
-  `);
-};
+
 
 export const googleCallback = async (req: Request, res: Response, next: NextFunction) => {
   let redirectBase = `${config.frontendUrl}/auth/login`;
