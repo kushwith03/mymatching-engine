@@ -61,6 +61,7 @@ export const initiateGoogleOAuth = (req: Request, res: Response) => {
 
 export const googleCallback = async (req: Request, res: Response, next: NextFunction) => {
   let redirectBase = `${config.frontendUrl}/auth/login`;
+  let source = 'web';
   try {
     const { code, state, error } = req.query;
 
@@ -68,7 +69,6 @@ export const googleCallback = async (req: Request, res: Response, next: NextFunc
       `OAuth Callback Received - State: ${state ? (state as string).substring(0, 12) : 'MISSING'}...`,
     );
 
-    let source = 'web';
     let codeChallenge: string | undefined;
     let decodedState: any = null;
 
