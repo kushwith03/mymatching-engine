@@ -2,6 +2,11 @@
 
 Append-only log of significant technical or product decisions.
 
+### [2026-07-04] Adopted GSD-PI Workflow Architecture
+- **Decision:** Implemented a strict Milestone → Slice → Task process (documented in `WORKFLOW.md`).
+- **Why:** To completely isolate backend development chunks, preventing merge conflicts on core database migrations and controllers, ensuring reviewability by Kushwith and Aditya.
+- **Rejected Alternatives:** Unstructured development cycles which lead to massive PRs and merge conflict nightmares.
+
 ### [2026-07-03] Adopted `project-brain`
 - **Decision:** Implemented a standard `brain/` directory structure.
 - **Why:** To provide a persistent memory protocol for AI assistants, ensuring they can seamlessly read context without suffering from AI amnesia or context bloat.
